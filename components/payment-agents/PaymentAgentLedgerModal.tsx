@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
+import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary/image";
 import { formatAmount } from "@/lib/data";
 import { formatIndianDate } from "@/lib/dateFormat";
 import type { Customer, Order, PaymentAgent, PaymentAgentLedgerEntry } from "@/lib/types";
@@ -54,6 +56,7 @@ type OrderRow = {
   date: string;
   orderNumber: string;
   customer: string;
+  productImage: string;
   lineLabel: string;
   amount: number;
   showOrderNumber: boolean;
@@ -77,6 +80,7 @@ const getOrderCustomerSummary = (order: Order, customers: Customer[]) =>
 export function PaymentAgentLedgerModal({ open, summary, entries, orders, customers, error, onClose, onExport, onAddPayment, onDeletePayment }: Props) {
   const PAGE_SIZE = 100;
   const [addPaymentOpen, setAddPaymentOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [transactionsPage, setTransactionsPage] = useState(1);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [ordersPage, setOrdersPage] = useState(1);
@@ -205,6 +209,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
           date: orderDate,
           orderNumber,
           customer,
+          productImage: line?.productPhotoUrl || line?.photoUrl || "",
           lineLabel:
             line
               ? [line.marka, line.detail1 || line.details, line.detail2, line.detail3].filter(Boolean).join(" · ") || `Line ${index + 1}`
@@ -457,6 +462,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
                       <th className="px-3 py-2 text-left">Date</th>
                       <th className="px-3 py-2 text-left">Order No</th>
                       <th className="px-3 py-2 text-left">Customer</th>
+                      <th className="px-3 py-2 text-left">Image</th>
                       <th className="px-3 py-2 text-left">Line</th>
                       <th className="px-3 py-2 text-right">Amount</th>
                     </tr>
@@ -467,6 +473,29 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
                         <td className="px-3 py-2.5">{formatDateLabel(row.date)}</td>
                         <td className="px-3 py-2.5 font-semibold">{row.showOrderNumber ? row.orderNumber : ""}</td>
                         <td className="px-3 py-2.5">{row.customer}</td>
+                        <td className="px-3 py-2.5">
+                          <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg border border-border bg-bg-subtle">
+                            {row.productImage ? (
+                              <button
+                                type="button"
+                                title="Open image preview"
+                                aria-label="Open image preview"
+                                className="h-full w-full cursor-zoom-in"
+                                onClick={() => setPreviewImage(row.productImage)}
+                              >
+                                <img
+                                  src={getCloudinaryOptimizedUrl(row.productImage, { width: 120, height: 120, crop: "fit" })}
+                                  alt="Order line"
+                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-fg-subtle">-</span>
+                            )}
+                          </div>
+                        </td>
                         <td className="px-3 py-2.5 text-fg-subtle">{row.lineLabel}</td>
                         <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{formatAmount(row.amount)}</td>
                       </tr>
@@ -499,6 +528,8 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
           </div>
         </div>
       ) : null}
+
+      <ImageLightbox src={previewImage} alt="Payment agent order image" open={Boolean(previewImage)} onClose={() => setPreviewImage(null)} />
     </div>
   );
 }
