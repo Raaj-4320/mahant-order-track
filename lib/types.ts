@@ -19,6 +19,8 @@ export type {
   OrderNumberSeries,
   PaymentAgentSplitSettlementSnapshot,
   PaymentAgentOrderSplit,
+  PaymentAgentPaymentEventSource,
+  PaymentAgentPaymentEvent,
   PaymentAgentLedgerEntry,
   CustomerLedgerEntry,
   OrderLine,

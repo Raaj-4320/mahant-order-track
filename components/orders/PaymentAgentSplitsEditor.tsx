@@ -16,6 +16,7 @@ type Props = {
   onManualAmountEdit?: (splitId: string) => void;
   expanded?: boolean;
   onToggleExpand?: () => void;
+  readOnly?: boolean;
 };
 
 const normalizeValue = (value?: string | null) => (value || "").trim().toLowerCase();
@@ -38,6 +39,7 @@ export function PaymentAgentSplitsEditor({
   onManualAmountEdit,
   expanded = false,
   onToggleExpand,
+  readOnly = false,
 }: Props) {
   const visibleSplits = useMemo(() => {
     const hasMeaningfulSplit = (split: PaymentAgentOrderSplit) =>
@@ -134,26 +136,32 @@ export function PaymentAgentSplitsEditor({
                   <div className="mt-0.5 text-[11px] text-fg-subtle">{index === 0 ? "Primary payment agent" : `Payment agent ${index + 1}`}</div>
                 </div>
 
-                <label className="block min-w-0">
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    value={split.paidNow ? String(split.paidNow) : ""}
-                    onChange={(event) => {
-                      const nextValue = event.target.value;
-                      if (nextValue === "" || /^\d*\.?\d*$/.test(nextValue)) {
-                        onManualAmountEdit?.(split.id);
-                        updateSplit(split.id, (current) => ({
-                          ...current,
-                          assignedAmount: nextValue === "" ? 0 : Number(nextValue),
-                          paidNow: nextValue === "" ? 0 : Number(nextValue),
-                        }));
-                      }
-                    }}
-                    placeholder="0"
-                    className={cn("h-9 w-full min-w-0 rounded-xl border-border/55 bg-bg-card px-3 text-[12px] shadow-none", expanded && "h-10 text-[13px]")}
-                  />
-                </label>
+                {readOnly ? (
+                  <div className={cn("rounded-xl border border-border/55 bg-bg-card px-3 py-2 text-right text-[12px] font-semibold tabular-nums text-fg", expanded && "py-2.5 text-[13px]")}>
+                    {fmt(paidAmount)}
+                  </div>
+                ) : (
+                  <label className="block min-w-0">
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      value={split.paidNow ? String(split.paidNow) : ""}
+                      onChange={(event) => {
+                        const nextValue = event.target.value;
+                        if (nextValue === "" || /^\d*\.?\d*$/.test(nextValue)) {
+                          onManualAmountEdit?.(split.id);
+                          updateSplit(split.id, (current) => ({
+                            ...current,
+                            assignedAmount: nextValue === "" ? 0 : Number(nextValue),
+                            paidNow: nextValue === "" ? 0 : Number(nextValue),
+                          }));
+                        }
+                      }}
+                      placeholder="0"
+                      className={cn("h-9 w-full min-w-0 rounded-xl border-border/55 bg-bg-card px-3 text-[12px] shadow-none", expanded && "h-10 text-[13px]")}
+                    />
+                  </label>
+                )}
 
                 <div className={cn(VALUE_BOX_CLASS, "min-w-0 border border-sky-500/20 bg-sky-500/10 text-sky-700", expanded && "py-2.5 text-[13px]")}>{fmt(remainingCredit)}</div>
               </div>

@@ -26,6 +26,7 @@ type Props = {
   onPaymentAgentSplitManualAmountEdit?: (splitId: string) => void;
   onViewDetails: () => void;
   onShippingPriceChange: (value: number) => void;
+  paymentBreakdownReadOnly?: boolean;
 };
 
 const fmtFinal = (value: number) => formatWholeMoney(value);
@@ -88,6 +89,7 @@ export function OrderFooter({
   onPaymentAgentSplitManualAmountEdit,
   onViewDetails,
   onShippingPriceChange,
+  paymentBreakdownReadOnly = false,
 }: Props) {
   const [shippingInput, setShippingInput] = useState(shippingPrice ? String(shippingPrice) : "");
   const [isBreakdownExpanded, setIsBreakdownExpanded] = useState(false);
@@ -181,6 +183,7 @@ export function OrderFooter({
                 onManualAmountEdit={onPaymentAgentSplitManualAmountEdit}
                 expanded={isBreakdownExpanded}
                 onToggleExpand={() => setIsBreakdownExpanded((current) => !current)}
+                readOnly={paymentBreakdownReadOnly}
               />
             </div>
           </div>

@@ -14,6 +14,7 @@ import { TablePagination } from "@/components/table/TablePagination";
 import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { getPaymentAgentDirectOrderFacts } from "@/services/paymentAgentDirectFinanceSync";
+import { getOrderPaymentAgentPaymentEvents } from "@/services/settlement/paymentAgentSplits";
 
 type AgentSummary = {
   agent: PaymentAgent;
@@ -62,6 +63,15 @@ type OrderRow = {
   showOrderNumber: boolean;
 };
 
+type PaymentEventRow = {
+  id: string;
+  date: string;
+  orderNumber: string;
+  customer: string;
+  amount: number;
+  note: string;
+};
+
 const formatDateLabel = (value?: string) => {
   if (!value) return "-";
   return formatIndianDate(value);
@@ -84,6 +94,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
   const [transactionsPage, setTransactionsPage] = useState(1);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [ordersPage, setOrdersPage] = useState(1);
+  const [paymentEventsPage, setPaymentEventsPage] = useState(1);
   const [paymentForm, setPaymentForm] = useState({
     paymentDate: new Date().toISOString().slice(0, 10),
     amount: "",
@@ -226,6 +237,27 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
         return left.id.localeCompare(right.id);
       });
   }, [customers, directOrderFacts]);
+  const paymentEventRows = useMemo<PaymentEventRow[]>(() => {
+    if (!summary) return [];
+    return orders
+      .filter((order) => order.status === "saved")
+      .flatMap((order) =>
+        getOrderPaymentAgentPaymentEvents(order)
+          .filter((event) => {
+            const eventAgentId = event.paymentAgentId?.trim() || event.paymentBy?.trim() || event.paymentAgentSnapshot?.id?.trim() || "";
+            return eventAgentId === summary.agent.id;
+          })
+          .map((event) => ({
+            id: `${order.id}-${event.id}`,
+            date: event.updatedAt || event.createdAt || order.updatedAt || order.createdAt || order.date || "",
+            orderNumber: order.number || order.orderNumber || "-",
+            customer: getOrderCustomerSummary(order, customers),
+            amount: clampMoney(event.amount),
+            note: event.note?.trim() || "-",
+          })),
+      )
+      .sort((left, right) => sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
+  }, [customers, orders, summary]);
   const pagedTransactionRows = useMemo(
     () => transactionRows.slice((transactionsPage - 1) * PAGE_SIZE, transactionsPage * PAGE_SIZE),
     [transactionRows, transactionsPage],
@@ -238,12 +270,17 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
     () => orderRows.slice((ordersPage - 1) * PAGE_SIZE, ordersPage * PAGE_SIZE),
     [orderRows, ordersPage],
   );
+  const pagedPaymentEventRows = useMemo(
+    () => paymentEventRows.slice((paymentEventsPage - 1) * PAGE_SIZE, paymentEventsPage * PAGE_SIZE),
+    [paymentEventRows, paymentEventsPage],
+  );
 
   useEffect(() => {
     if (!open) return;
     setTransactionsPage(1);
     setPaymentsPage(1);
     setOrdersPage(1);
+    setPaymentEventsPage(1);
   }, [open, summary?.agent.id]);
 
   useEffect(() => {
@@ -257,6 +294,10 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
   useEffect(() => {
     setOrdersPage((page) => Math.min(page, Math.max(1, Math.ceil(orderRows.length / PAGE_SIZE))));
   }, [orderRows.length]);
+
+  useEffect(() => {
+    setPaymentEventsPage((page) => Math.min(page, Math.max(1, Math.ceil(paymentEventRows.length / PAGE_SIZE))));
+  }, [paymentEventRows.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -505,6 +546,40 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
               </div>
             )}
             <TablePagination total={orderRows.length} currentPage={ordersPage} pageSize={PAGE_SIZE} onPageChange={setOrdersPage} label="orders" />
+          </section>
+          <section className="mt-3 min-w-0 min-h-[170px] self-start overflow-hidden rounded-2xl border border-border bg-bg-card">
+            <div className="border-b border-border px-4 py-3">
+              <div className="text-[16px] font-semibold leading-tight text-fg">Order Payment Events</div>
+            </div>
+            {paymentEventRows.length === 0 ? (
+              <div className="px-4 py-8 text-center text-[12px] text-fg-subtle">No order payment events found for this payment agent.</div>
+            ) : (
+              <div className="max-h-[30vh] overflow-y-auto overflow-x-hidden">
+                <table className="w-full text-[12px]">
+                  <thead className="sticky top-0 z-30 bg-bg-card/95 shadow-[0_1px_0_rgba(15,23,42,0.06)] backdrop-blur">
+                    <tr className="border-b border-border text-[10px] uppercase tracking-[0.01em] text-fg-muted">
+                      <th className="px-3 py-2 text-left">Date</th>
+                      <th className="px-3 py-2 text-left">Order No</th>
+                      <th className="px-3 py-2 text-left">Customer</th>
+                      <th className="px-3 py-2 text-left">Note</th>
+                      <th className="px-3 py-2 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedPaymentEventRows.map((row) => (
+                      <tr key={row.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-bg-subtle/40">
+                        <td className="px-3 py-2.5">{formatDateLabel(row.date)}</td>
+                        <td className="px-3 py-2.5 font-semibold">{row.orderNumber}</td>
+                        <td className="px-3 py-2.5">{row.customer}</td>
+                        <td className="px-3 py-2.5 text-fg-subtle">{row.note}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{formatAmount(row.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <TablePagination total={paymentEventRows.length} currentPage={paymentEventsPage} pageSize={PAGE_SIZE} onPageChange={setPaymentEventsPage} label="payment events" />
           </section>
           {error ? <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">{error}</div> : null}
           {actionError ? <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{actionError}</div> : null}

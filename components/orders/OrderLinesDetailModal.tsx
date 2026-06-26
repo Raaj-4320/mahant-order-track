@@ -1,18 +1,24 @@
 ﻿"use client";
 
+import { PaymentAgentEventsEditor } from "@/components/orders/PaymentAgentEventsEditor";
 import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary/image";
 import { formatRate, formatWholeMoney } from "@/lib/numbers";
-import { Order, lineTotalPcs, lineTotalRmb, orderShippingPrice, orderTotal } from "@/lib/types";
+import { Order, PaymentAgent, PaymentAgentPaymentEvent, lineTotalPcs, lineTotalRmb, orderShippingPrice, orderTotal } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Copy, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getLineDetailsParts } from "@/lib/orderLineDetails";
 
 type OrderLinesDetailModalProps = {
   order: Order | null;
   isOpen: boolean;
   onClose: () => void;
+  paymentAgents?: PaymentAgent[];
+  paymentAgentEvents?: PaymentAgentPaymentEvent[];
+  createPaymentEvent?: (seed?: Partial<PaymentAgentPaymentEvent>) => PaymentAgentPaymentEvent;
+  onSavePaymentAgentEvents?: (events: PaymentAgentPaymentEvent[]) => Promise<void>;
+  paymentEventsSaving?: boolean;
 };
 
 const formatFinalAmount = (value: number) => formatWholeMoney(value);
@@ -26,11 +32,25 @@ const TwoLineHeader = ({ zh, en }: { zh: string; en?: string }) => (
   </div>
 );
 
-export function OrderLinesDetailModal({ order, isOpen, onClose }: OrderLinesDetailModalProps) {
+export function OrderLinesDetailModal({
+  order,
+  isOpen,
+  onClose,
+  paymentAgents = [],
+  paymentAgentEvents = [],
+  createPaymentEvent,
+  onSavePaymentAgentEvents,
+  paymentEventsSaving = false,
+}: OrderLinesDetailModalProps) {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [jpgState, setJpgState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  const [editableEvents, setEditableEvents] = useState<PaymentAgentPaymentEvent[]>(paymentAgentEvents);
   const exportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setEditableEvents(paymentAgentEvents);
+  }, [paymentAgentEvents, order?.id, isOpen]);
 
   if (!isOpen || !order) return null;
 
@@ -450,6 +470,28 @@ export function OrderLinesDetailModal({ order, isOpen, onClose }: OrderLinesDeta
               </table>
               </div>
             </div>
+            {createPaymentEvent && onSavePaymentAgentEvents ? (
+              <div className="rounded-xl border-2 border-border bg-bg-card p-3">
+                <PaymentAgentEventsEditor
+                  events={editableEvents}
+                  paymentAgents={paymentAgents}
+                  totalAmount={orderTotal(order)}
+                  onChange={setEditableEvents}
+                  createEvent={createPaymentEvent}
+                  title="Order Payment Events"
+                />
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={paymentEventsSaving}
+                    onClick={() => void onSavePaymentAgentEvents(editableEvents)}
+                  >
+                    {paymentEventsSaving ? "Saving..." : "Save Payment Updates"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

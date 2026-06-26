@@ -1,4 +1,4 @@
-import { orderTotal, type Order, type PaymentAgentOrderSplit } from "@/lib/types";
+import { orderTotal, type Order, type PaymentAgentOrderSplit, type PaymentAgentPaymentEvent } from "@/lib/types";
 
 const normalizeAmount = (value: number | undefined) => {
   const next = Number(value);
@@ -12,6 +12,41 @@ export type PaymentAgentSplitValidationResult = {
   issues: string[];
   totalAssignedAmount: number;
   expectedAmount: number;
+};
+
+const normalizeEvent = (event: PaymentAgentPaymentEvent): PaymentAgentPaymentEvent => ({
+  ...event,
+  id: trimValue(event.id),
+  paymentAgentId: trimValue(event.paymentAgentId),
+  paymentBy: trimValue(event.paymentBy),
+  paymentAgentName: trimValue(event.paymentAgentName),
+  paymentAgentSnapshot: event.paymentAgentSnapshot
+    ? {
+        id: trimValue(event.paymentAgentSnapshot.id),
+        name: trimValue(event.paymentAgentSnapshot.name),
+        code: trimValue(event.paymentAgentSnapshot.code) || undefined,
+      }
+    : undefined,
+  amount: normalizeAmount(event.amount),
+  note: trimValue(event.note) || undefined,
+  createdAt: trimValue(event.createdAt) || undefined,
+  updatedAt: trimValue(event.updatedAt) || undefined,
+  source: event.source,
+});
+
+const getPaymentEventAgentGroupKey = (event: Pick<PaymentAgentPaymentEvent, "paymentAgentId" | "paymentBy" | "paymentAgentSnapshot" | "paymentAgentName">) =>
+  trimValue(event.paymentAgentId)
+  || trimValue(event.paymentBy)
+  || trimValue(event.paymentAgentSnapshot?.id)
+  || trimValue(event.paymentAgentName);
+
+const buildDerivedSplitId = (agentKey: string) => {
+  const normalized = agentKey
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `group-${normalized || "payment-agent"}`;
 };
 
 export const isVirtualLegacyPaymentAgentSplit = (order: Pick<Order, "paymentAgentSplits">, split: Pick<PaymentAgentOrderSplit, "id">) =>
@@ -89,11 +124,46 @@ const createVirtualLegacySplit = (order: Order): PaymentAgentOrderSplit | null =
   };
 };
 
+const createVirtualLegacyEvent = (order: Order, split: PaymentAgentOrderSplit, index: number): PaymentAgentPaymentEvent => ({
+  id: trimValue(split.id) || `legacy-virtual-${index + 1}`,
+  paymentAgentId: trimValue(split.paymentAgentId),
+  paymentBy: trimValue(split.paymentBy) || trimValue(split.paymentAgentId),
+  paymentAgentName:
+    trimValue(split.paymentAgentName)
+    || trimValue(split.paymentAgentSnapshot?.name)
+    || trimValue(split.paymentBy)
+    || trimValue(split.paymentAgentId),
+  paymentAgentSnapshot: split.paymentAgentSnapshot
+    ? {
+        id: trimValue(split.paymentAgentSnapshot.id),
+        name: trimValue(split.paymentAgentSnapshot.name),
+        code: trimValue(split.paymentAgentSnapshot.code) || undefined,
+      }
+    : undefined,
+  amount: normalizeAmount(split.assignedAmount || split.paidNow),
+  note: trimValue(split.note) || undefined,
+  createdAt: split.createdAt,
+  updatedAt: split.updatedAt,
+  source: "legacy_virtual",
+});
+
 export function hasRealPaymentAgentSplits(order: Pick<Order, "paymentAgentSplits">): boolean {
   return Array.isArray(order.paymentAgentSplits) && order.paymentAgentSplits.length > 0;
 }
 
-export function getOrderPaymentAgentSplits(order: Order): PaymentAgentOrderSplit[] {
+export function getOrderPaymentAgentPaymentEvents(order: Order): PaymentAgentPaymentEvent[] {
+  if (Array.isArray(order.paymentAgentPaymentEvents) && order.paymentAgentPaymentEvents.length > 0) {
+    return order.paymentAgentPaymentEvents
+      .filter((event) => event && trimValue(event.id))
+      .map(normalizeEvent);
+  }
+
+  return getOrderPaymentAgentSplitsFromLegacy(order)
+    .map((split, index) => createVirtualLegacyEvent(order, split, index))
+    .filter((event) => event.amount > 0);
+}
+
+function getOrderPaymentAgentSplitsFromLegacy(order: Order): PaymentAgentOrderSplit[] {
   if (hasRealPaymentAgentSplits(order)) {
     return order.paymentAgentSplits!
       .filter((split) => split && trimValue(split.id))
@@ -130,6 +200,82 @@ export function getOrderPaymentAgentSplits(order: Order): PaymentAgentOrderSplit
 
   const legacySplit = createVirtualLegacySplit(order);
   return legacySplit ? [legacySplit] : [];
+}
+
+export function groupPaymentEventsToSplits(
+  events: PaymentAgentPaymentEvent[],
+  order?: Pick<Order, "paymentAgentSplits">,
+): PaymentAgentOrderSplit[] {
+  const groups = new Map<string, PaymentAgentOrderSplit>();
+
+  events
+    .map(normalizeEvent)
+    .filter((event) => event.id && event.amount > 0)
+    .forEach((event) => {
+      const agentKey = getPaymentEventAgentGroupKey(event);
+      if (!agentKey) return;
+
+      const existing = groups.get(agentKey);
+      if (!existing) {
+        const splitId = order?.paymentAgentSplits?.find((split) =>
+          getPaymentAgentSplitAgentId(split) === agentKey
+          || trimValue(split.paymentAgentName) === trimValue(event.paymentAgentName),
+        )?.id || buildDerivedSplitId(agentKey);
+
+        groups.set(agentKey, {
+          id: splitId,
+          paymentAgentId: event.paymentAgentId,
+          paymentBy: event.paymentBy || event.paymentAgentId,
+          paymentAgentName:
+            event.paymentAgentName
+            || event.paymentAgentSnapshot?.name
+            || event.paymentBy
+            || event.paymentAgentId,
+          paymentAgentSnapshot: event.paymentAgentSnapshot
+            ? {
+                id: trimValue(event.paymentAgentSnapshot.id),
+                name: trimValue(event.paymentAgentSnapshot.name),
+                code: trimValue(event.paymentAgentSnapshot.code) || undefined,
+              }
+            : undefined,
+          assignedAmount: event.amount,
+          paidNow: event.amount,
+          note: undefined,
+          createdAt: event.createdAt,
+          updatedAt: event.updatedAt,
+        });
+        return;
+      }
+
+      existing.assignedAmount = normalizeAmount(existing.assignedAmount) + event.amount;
+      existing.paidNow = normalizeAmount(existing.paidNow) + event.amount;
+      existing.updatedAt = event.updatedAt || existing.updatedAt;
+      existing.createdAt = existing.createdAt || event.createdAt;
+      if (!existing.paymentAgentSnapshot && event.paymentAgentSnapshot) {
+        existing.paymentAgentSnapshot = {
+          id: trimValue(event.paymentAgentSnapshot.id),
+          name: trimValue(event.paymentAgentSnapshot.name),
+          code: trimValue(event.paymentAgentSnapshot.code) || undefined,
+        };
+      }
+      if (!existing.paymentAgentName) {
+        existing.paymentAgentName =
+          event.paymentAgentName
+          || event.paymentAgentSnapshot?.name
+          || event.paymentBy
+          || event.paymentAgentId;
+      }
+    });
+
+  return Array.from(groups.values());
+}
+
+export function getOrderPaymentAgentSplits(order: Order): PaymentAgentOrderSplit[] {
+  const paymentEvents = getOrderPaymentAgentPaymentEvents(order);
+  if (paymentEvents.length > 0) {
+    return groupPaymentEventsToSplits(paymentEvents, order);
+  }
+  return getOrderPaymentAgentSplitsFromLegacy(order);
 }
 
 export function getPaymentAgentSplitTotal(order: Order): number {
