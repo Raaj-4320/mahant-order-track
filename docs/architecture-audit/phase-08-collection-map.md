@@ -1,0 +1,17 @@
+# Phase 8: Collection Map
+
+| Collection | Purpose | Who writes | Who reads |
+|---|---|---|---|
+| `businesses/{businessId}/orders` | Primary persisted orders, embedded order lines, payment-agent splits/events, lifecycle map | `ordersFirebaseService.upsertOrder`, dashboard customer-rate save, order repair apply | orders/dashboard/payment-agents/customers/products/suppliers pages; lifecycle service; repair flows |
+| `businesses/{businessId}/orderNumberSeries` | Order-number series registry and next-number metadata | `orderNumberSeriesFirebaseService.create/delete/sync` | orders page series picker; order-series reload |
+| `businesses/{businessId}/counters/orderNumbers` | Legacy/simple YY order-number counter | `ordersFirebaseService.allocateNextOrderNumber` | `peekNextOrderNumber`, `allocateNextOrderNumber` |
+| `businesses/{businessId}/paymentAgents` | Payment-agent master records plus cached aggregate finance fields | payment-agent create/edit, settlement apply/reverse, manual payment, repair/recompute, lifecycle delete/restore | payment-agents/orders/dashboard/customers pages; accounting/live-finance helpers |
+| `businesses/{businessId}/paymentAgentLedger` | Manual payment rows, opening credit rows, order settlement rows, reversal rows | `recordPaymentToAgent`, `applyOrderSettlement`, `reverseOrderSettlement`, repair flows, payment delete reversal | payment-agents page/modals, live-finance recompute, accounting summary, repair report |
+| `businesses/{businessId}/customers` | Customer master records plus cached receivable/store-credit aggregates | order customer resolution/create, receive payment, customer ledger reconciliation, lifecycle delete/restore | orders/customers/dashboard/products/payment-agents pages |
+| `businesses/{businessId}/customerLedger` | Customer receivable ledger rows and customer payment rows | `applyOrderCustomerReceivables`, `reverseOrderCustomerReceivables`, `recordPaymentToCustomer`, repair flow | customer ledger service, reconciliation, customers page reports |
+| `businesses/{businessId}/products` | Manual products, generated order-line products, product-discovery records | products page save, product-discovery save, productCatalogSync, lifecycle delete/restore | products page, orders page generated-product lookup, lifecycle service |
+| `businesses/{businessId}/referenceRecords` | Normalized registry for WeChat IDs, marka values, detail values, and order numbers | `referenceRecordsFirebaseService.ensure/upsert`, lifecycle delete/restore | lifecycle sync and restore flows |
+| `businesses/{businessId}/recycleBin` | Soft-deleted snapshots for orders/products/customers/paymentAgents/reference records | lifecycle service and recycle-bin service | recycle-bin page and restore flows |
+| `businesses/{businessId}/members` | business member records for app access / auth bootstrapping | app access/bootstrap services | business access/auth hooks and shells |
+| `businesses/{businessId}/settings` | app settings documents including workspace password metadata | `appAccessFirebaseService.saveAppAccessPassword` and related setup services | settings page, app access shell/business access |
+| `businesses/{businessId}/suppliers` | Path helper exists, but active supplier page derives suppliers from orders instead of using this collection | No active write path found in current app code | No active read path found in current app screens |

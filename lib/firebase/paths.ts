@@ -3,6 +3,8 @@ export const membersPath = (businessId: string) => `${businessPath(businessId)}/
 export const memberPath = (businessId: string, uid: string) => `${membersPath(businessId)}/${uid}`;
 export const settingsPath = (businessId: string) => `${businessPath(businessId)}/settings`;
 export const settingsDocPath = (businessId: string, docId: string) => `${settingsPath(businessId)}/${docId}`;
+export const dashboardLoadingNotesPath = (businessId: string) => `${businessPath(businessId)}/dashboardLoadingNotes`;
+export const dashboardLoadingNotePath = (businessId: string, loadingDateId: string) => `${dashboardLoadingNotesPath(businessId)}/${loadingDateId}`;
 
 export const productsPath = (businessId: string) => `${businessPath(businessId)}/products`;
 export const productPath = (businessId: string, productId: string) => `${productsPath(businessId)}/${productId}`;

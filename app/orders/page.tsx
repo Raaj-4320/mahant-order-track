@@ -411,17 +411,17 @@ const getOrderPaymentStatusBreakdown = (order: Order) => {
     });
   } else {
     getOrderPaymentAgentSplits(order).forEach((split) => {
-      const creditUsed = Number(split.settlementSnapshot?.creditUsed);
-      const paidNow = Number(split.settlementSnapshot?.paidNow);
-      const legacyPaidNow = Number(split.paidNow);
-      const amountPaid = Number.isFinite(creditUsed)
-        ? Math.max(0, creditUsed)
-        : Number.isFinite(paidNow)
-          ? Math.max(0, paidNow)
-          : Number.isFinite(legacyPaidNow)
-            ? Math.max(0, legacyPaidNow)
+      const assignedAmount = Number(split.settlementSnapshot?.orderPortionTotal);
+      const legacyAssignedAmount = Number(split.assignedAmount);
+      const fallbackLegacyPaidNow = Number(split.paidNow);
+      const splitAmount = Number.isFinite(assignedAmount)
+        ? Math.max(0, assignedAmount)
+        : Number.isFinite(legacyAssignedAmount)
+          ? Math.max(0, legacyAssignedAmount)
+          : Number.isFinite(fallbackLegacyPaidNow)
+            ? Math.max(0, fallbackLegacyPaidNow)
             : 0;
-      if (amountPaid <= 0) return;
+      if (splitAmount <= 0) return;
       const agentName =
         split.paymentAgentSnapshot?.name?.trim()
         || split.paymentAgentName?.trim()
@@ -430,7 +430,7 @@ const getOrderPaymentStatusBreakdown = (order: Order) => {
         || "Payment Agent";
       const key = normalizePaymentAgentValue(split.paymentAgentId || split.paymentBy || agentName);
       const current = grouped.get(key) || { agentName, amount: 0 };
-      current.amount += amountPaid;
+      current.amount += splitAmount;
       grouped.set(key, current);
     });
   }
@@ -442,7 +442,16 @@ const getOrderPaymentStatusBreakdown = (order: Order) => {
   return { paidAmount, paymentBreakdown, paymentAgentSummary };
 };
 const calculateOrderAgentPaidTotal = (splits: PaymentAgentOrderSplit[]) =>
-  splits.reduce((sum, split) => sum + normalizePaymentSplitAmount(split.paidNow), 0);
+  splits.reduce(
+    (sum, split) =>
+      sum
+      + normalizePaymentSplitAmount(
+        split.settlementSnapshot?.orderPortionTotal
+        ?? split.assignedAmount
+        ?? split.paidNow,
+      ),
+    0,
+  );
 const calculateOrderRemainingPayable = (orderAmount: number, splits: PaymentAgentOrderSplit[]) =>
   Math.max(0, orderAmount - calculateOrderAgentPaidTotal(splits));
 const getOrderPaymentStatusFromDue = (totalAmount: number, dueAmount: number) => {
@@ -1794,12 +1803,12 @@ export default function OrdersPage() {
       });
     }
 
-    const groupedByAgent = new Map<string, { agent: PaymentAgent; totalCreditUsedNow: number; events: PaymentAgentPaymentEvent[] }>();
+    const groupedByAgent = new Map<string, { agent: PaymentAgent; totalAssignedAmount: number; events: PaymentAgentPaymentEvent[] }>();
     resolvedEvents.forEach((event) => {
       const agent = localAgents.find((candidate) => candidate.id === event.paymentAgentId) ?? null;
       if (!agent) return;
-      const current = groupedByAgent.get(agent.id) || { agent, totalCreditUsedNow: 0, events: [] };
-      current.totalCreditUsedNow += normalizePaymentEventAmount(event.amount);
+      const current = groupedByAgent.get(agent.id) || { agent, totalAssignedAmount: 0, events: [] };
+      current.totalAssignedAmount += normalizePaymentEventAmount(event.amount);
       current.events.push(event);
       groupedByAgent.set(agent.id, current);
     });
@@ -1809,22 +1818,18 @@ export default function OrdersPage() {
       .filter((split) => !isPaymentAgentSplitEmpty(split));
 
     const resolvedAgentGroups = Array.from(groupedByAgent.values());
-    const hasSingleResolvedAgent = resolvedAgentGroups.length === 1;
 
-    const resolvedSplits: PaymentAgentOrderSplit[] = resolvedAgentGroups.map(({ agent, totalCreditUsedNow, events }) => {
+    const resolvedSplits: PaymentAgentOrderSplit[] = resolvedAgentGroups.map(({ agent, totalAssignedAmount, events }) => {
       const sourceSplit = normalizedSourceSplits.find((split) =>
         normalizePaymentAgentValue(split.paymentAgentId || split.paymentBy || split.paymentAgentName || split.paymentAgentSnapshot?.name) ===
         normalizePaymentAgentValue(agent.id || agent.name),
       ) ?? null;
       const existingCredit = composerPaymentAgentLiveFinanceById.get(agent.id)?.available ?? 0;
-      const explicitAssignedAmount = normalizePaymentSplitAmount(sourceSplit?.assignedAmount);
-      const assignedAmount = hasSingleResolvedAgent
-        ? expectedTotal
-        : Math.max(explicitAssignedAmount, totalCreditUsedNow);
-      if (!hasSingleResolvedAgent && assignedAmount <= 0) {
+      const assignedAmount = totalAssignedAmount;
+      if (assignedAmount <= 0) {
         throw new Error(`Payment split for ${agent.name} is missing an assigned order amount.`);
       }
-      const creditUsed = Math.min(totalCreditUsedNow, existingCredit, assignedAmount);
+      const creditUsed = Math.min(existingCredit, assignedAmount);
       const remainingPayable = Math.max(0, assignedAmount - creditUsed);
       const splitStatus: "paid" | "partial" | "unpaid" = assignedAmount <= 0 ? "unpaid" : remainingPayable > 0 ? "partial" : "paid";
       const firstEvent = events[0];
@@ -1835,7 +1840,7 @@ export default function OrdersPage() {
         paymentAgentName: agent.name,
         paymentAgentSnapshot: { id: agent.id, name: agent.name, code: agent.agentCode },
         assignedAmount,
-        paidNow: creditUsed,
+        paidNow: 0,
         note: events.map((entry) => entry.note?.trim()).filter(Boolean).join(" | ") || undefined,
         settlementSnapshot: {
           orderPortionTotal: assignedAmount,
@@ -1854,12 +1859,8 @@ export default function OrdersPage() {
     });
 
     const assignedTotal = resolvedSplits.reduce((sum, split) => sum + normalizePaymentSplitAmount(split.assignedAmount), 0);
-    const usedTotal = calculateOrderAgentPaidTotal(resolvedSplits);
     if (assignedTotal > expectedTotal) {
       throw new Error(`Total assigned amount cannot exceed order total ${expectedTotal}.`);
-    }
-    if (usedTotal > expectedTotal) {
-      throw new Error(`Total paid amount cannot exceed order total ${expectedTotal}.`);
     }
     resolvedSplits.forEach((split, index) => {
       const assignedAmount = normalizePaymentSplitAmount(split.assignedAmount);
@@ -1951,7 +1952,6 @@ export default function OrdersPage() {
               return {
                 ...split,
                 assignedAmount: safeAutoAmount,
-                paidNow: safeAutoAmount,
               };
             })
           : normalizedSplits;
@@ -3198,11 +3198,12 @@ try {
 
     return paymentSplits.map((split) => {
       const orderAmount = Math.max(0, splitOrderPortionAmount(order, split));
-      const paidAmount = Math.max(0, splitUsedAmount(split));
+      const paidAmount = orderAmount;
+      const usedAmount = Math.max(0, splitUsedAmount(split));
       const remainingFromSnapshot = Number(split.settlementSnapshot?.remainingPayable);
       const remainingPayable = Math.max(
         0,
-        Number.isFinite(remainingFromSnapshot) ? remainingFromSnapshot : Math.max(0, orderAmount - paidAmount),
+        Number.isFinite(remainingFromSnapshot) ? remainingFromSnapshot : Math.max(0, orderAmount - usedAmount),
       );
       const agentName =
         split.paymentAgentSnapshot?.name?.trim()

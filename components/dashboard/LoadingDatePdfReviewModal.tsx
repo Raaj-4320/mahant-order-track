@@ -27,7 +27,7 @@ type Props = {
   busy?: boolean;
   onClose: () => void;
   onSaveChanges: (rows: LoadingDatePdfPreviewRow[]) => Promise<void> | void;
-  onGenerate: (rows: LoadingDatePdfPreviewRow[], includeCustomerRate: boolean) => void;
+  onGenerate: (rows: LoadingDatePdfPreviewRow[], includeCustomerRate: boolean) => Promise<void> | void;
 };
 
 export function LoadingDatePdfReviewModal({

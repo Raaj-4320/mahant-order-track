@@ -24,6 +24,7 @@ import { getLineCustomerDisplay } from "@/services/customers/customerResolution"
 import { measurePerfSync } from "@/lib/perfDebug";
 import { getOrderPaymentAgentLinkedAgentIds, getOrderPaymentAgentSplitSettlementEntryId, getOrderPaymentAgentSplits, hasRealPaymentAgentSplits, isVirtualLegacyPaymentAgentSplit } from "@/services/settlement/paymentAgentSplits";
 import { calculatePaymentAgentLiveFinance, type PaymentAgentLiveFinance } from "@/services/paymentAgentDirectFinanceSync";
+import { buildRepairViewOrderFromEvents } from "@/services/firebase/paymentAgentsFirebaseService";
 
 const ALL_LEDGER_ROWS_KEY = "__all__";
 type LedgerViewRow = {
@@ -123,6 +124,7 @@ export default function PaymentAgentsPage() {
   const [repairReportBusy, setRepairReportBusy] = useState(false);
   const [repairReportError, setRepairReportError] = useState<string | null>(null);
   const [repairApplyBusy, setRepairApplyBusy] = useState(false);
+  const [repairSnapshotBusy, setRepairSnapshotBusy] = useState(false);
   const [repairApplyResult, setRepairApplyResult] = useState<PaymentAgentRepairApplyResult | null>(null);
   const [pendingRepairRescan, setPendingRepairRescan] = useState(false);
   const [deleteTyped, setDeleteTyped] = useState("");
@@ -207,7 +209,7 @@ export default function PaymentAgentsPage() {
           customer: order.lines.map((line) => getLineCustomerDisplay(line, customers)).filter(Boolean).join(", ") || "-",
           products: order.lines.map((line) => line.marka || "").filter(Boolean).join(", ") || "-",
           orderAmount: row.assigned,
-          agentPaid: row.creditUsed,
+          agentPaid: row.assigned,
           remaining: row.remaining,
           productImage: firstLine?.productPhotoUrl || firstLine?.photoUrl || "",
           marka: firstLine?.marka,
@@ -531,7 +533,8 @@ export default function PaymentAgentsPage() {
         .filter((entry) => entry.type === "order_settlement" && entry.active !== false && entry.isReversed !== true)
         .map((entry) => entry.id),
     );
-    const liveOrders = sourceOrders.filter((order) => {
+    const correctedOrders = sourceOrders.map((order) => buildRepairViewOrderFromEvents(order));
+    const liveOrders = correctedOrders.filter((order) => {
       const status = (order.status || "").trim().toLowerCase();
       return status === "saved" || status === "";
     });
@@ -540,7 +543,7 @@ export default function PaymentAgentsPage() {
       const splits = getOrderPaymentAgentSplits(order);
       const events = (order.paymentAgentPaymentEvents ?? []).filter((event) => Number(event.amount) > 0);
       const eventTotalsByAgent = new Map<string, number>();
-      const splitUsedByAgent = new Map<string, number>();
+      const splitAssignedByAgent = new Map<string, number>();
 
       events.forEach((event) => {
         const agentKey = (event.paymentAgentId || event.paymentBy || event.paymentAgentSnapshot?.id || event.paymentAgentName || "").trim().toLowerCase();
@@ -551,18 +554,18 @@ export default function PaymentAgentsPage() {
       splits.forEach((split) => {
         const agentKey = (split.paymentAgentId || split.paymentBy || split.paymentAgentSnapshot?.id || split.paymentAgentName || "").trim().toLowerCase();
         if (!agentKey) return;
-        const splitUsed = Number(split.settlementSnapshot?.creditUsed ?? split.paidNow ?? split.settlementSnapshot?.paidNow ?? 0) || 0;
-        splitUsedByAgent.set(agentKey, (splitUsedByAgent.get(agentKey) ?? 0) + splitUsed);
+        const splitAssigned = Number(split.settlementSnapshot?.orderPortionTotal ?? split.assignedAmount ?? split.paidNow ?? 0) || 0;
+        splitAssignedByAgent.set(agentKey, (splitAssignedByAgent.get(agentKey) ?? 0) + splitAssigned);
       });
 
       eventTotalsByAgent.forEach((eventsTotal, agentKey) => {
-        const splitsTotal = splitUsedByAgent.get(agentKey) ?? 0;
+        const splitsTotal = splitAssignedByAgent.get(agentKey) ?? 0;
         if (eventsTotal === splitsTotal) return;
         findings.push({
           id: `events-vs-splits:${order.id}:${agentKey}`,
           title: `Stale split total in ${order.number || order.orderNumber || order.id}`,
-          details: `Grouped payment events total ${formatAmount(eventsTotal)} but saved split used total is ${formatAmount(splitsTotal)} for agent ${agentKey}.`,
-          proposedFix: `Rebuild paymentAgentSplits from paymentAgentPaymentEvents so the saved split used total becomes ${formatAmount(eventsTotal)}.`,
+          details: `Grouped payment events total ${formatAmount(eventsTotal)} but saved split assigned total is ${formatAmount(splitsTotal)} for agent ${agentKey}.`,
+          proposedFix: `Rebuild paymentAgentSplits from paymentAgentPaymentEvents so the saved split assigned total becomes ${formatAmount(eventsTotal)}.`,
         });
       });
 
@@ -604,7 +607,7 @@ export default function PaymentAgentsPage() {
     });
 
     agents.forEach((agent) => {
-      const liveFinance: PaymentAgentLiveFinance = calculatePaymentAgentLiveFinance(agent, sourceOrders, allLedger);
+      const liveFinance: PaymentAgentLiveFinance = calculatePaymentAgentLiveFinance(agent, correctedOrders, allLedger);
       const cacheAdvance = clampMoney((agent.openingCreditBalance ?? 0) + (agent.totalPaidAmount ?? 0));
       const cacheUsed = clampMoney(agent.totalUsedAmount);
       const cacheDue = clampMoney(agent.currentDuePayable ?? agent.currentPayable);
@@ -653,6 +656,38 @@ export default function PaymentAgentsPage() {
   const openRepairReport = async () => {
     setRepairReportOpen(true);
     await runRepairReportScan();
+  };
+
+  const downloadRepairSnapshot = async () => {
+    setRepairSnapshotBusy(true);
+    setRepairReportError(null);
+    try {
+      const paymentAgentLedger = await loadAllLedgerRows();
+      const dryRunReport = buildRepairReport(paymentAgentLedger);
+      const generatedAt = new Date().toISOString();
+      const snapshot = {
+        generatedAt,
+        paymentAgents: agents,
+        paymentAgentLedger,
+        orders: sourceOrders,
+        repairDryRunReport: dryRunReport,
+      };
+      const safeTimestamp = generatedAt.slice(0, 16).replace(/:/g, "-");
+      const filename = `payment-agent-repair-snapshot-${safeTimestamp}.json`;
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+      const objectUrl = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      setRepairReportError(error instanceof Error ? error.message : "Could not build repair snapshot.");
+    } finally {
+      setRepairSnapshotBusy(false);
+    }
   };
 
   const applyRepairReport = async () => {
@@ -1124,6 +1159,9 @@ export default function PaymentAgentsPage() {
                   <div className="text-[12px] text-fg-subtle">{testingRepairApplyEnabled === true ? "Dry-run report with optional Apply." : "Dry-run only. No writes are applied."}</div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Button variant="secondary" disabled={repairSnapshotBusy || repairReportBusy || repairApplyBusy} onClick={() => void downloadRepairSnapshot()}>
+                    {repairSnapshotBusy ? "Preparing Snapshot..." : "Download Data Snapshot"}
+                  </Button>
                   {testingRepairApplyEnabled === true ? (
                     <Button variant="primary" disabled={repairApplyBusy || repairReportBusy} onClick={() => void applyRepairReport()}>
                       {repairApplyBusy ? "Applying..." : "Apply Repair"}

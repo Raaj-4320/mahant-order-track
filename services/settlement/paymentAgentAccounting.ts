@@ -154,13 +154,19 @@ const splitBelongsToAgent = (agent: PaymentAgent, split: PaymentAgentOrderSplit)
 const buildFallbackSettlementEntries = (order: Order, agent: PaymentAgent): PaymentAgentLedgerEntry[] => {
   const matchedSplits = getOrderPaymentAgentSplits(order).filter((split) => splitBelongsToAgent(agent, split));
   return matchedSplits.flatMap((split) => {
+    const hasExplicitAssignedAmount =
+      clamp(split.settlementSnapshot?.orderPortionTotal ?? 0) > 0
+      || clamp(split.assignedAmount ?? 0) > 0;
     const orderPortionTotal = clamp(
       split.settlementSnapshot?.orderPortionTotal
       ?? split.assignedAmount
       ?? split.paidNow
       ?? (matchedSplits.length === 1 ? orderTotal(order) : 0),
     );
-    const creditUsed = clamp(split.settlementSnapshot?.creditUsed ?? split.paidNow ?? 0);
+    const creditUsed = clamp(
+      split.settlementSnapshot?.creditUsed
+      ?? (!hasExplicitAssignedAmount ? split.paidNow ?? 0 : 0),
+    );
     const remainingPayable = clamp(split.settlementSnapshot?.remainingPayable ?? Math.max(0, orderPortionTotal - creditUsed));
     if (orderPortionTotal <= 0 && creditUsed <= 0 && remainingPayable <= 0) {
       return [];
@@ -359,7 +365,7 @@ const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "ag
       runningBalanceByPaymentId.set(event.paymentId, runningCredit);
     }
 
-    if (event.kind === "usage" || event.kind === "pending" || event.kind === "adjustment" || event.kind === "reversal") {
+    if (event.kind === "usage" || event.kind === "pending" || event.kind === "adjustment") {
       const displayAmount = event.kind === "pending" ? uncoveredAmount : event.amount;
       if (event.kind === "pending" && displayAmount <= 0) {
         return;
@@ -454,7 +460,9 @@ const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "ag
         customer: getOrderCustomerSummary(order, summaryBase.customers),
         products: firstProduct ? (lines.length > 1 ? `${firstProduct} + ${lines.length - 1} more` : firstProduct) : (lines.length > 1 ? `${lines.length} products` : "-"),
         orderAmount,
-        agentPaid: settlements.reduce((sum, entry) => sum + clamp(entry.creditUsed ?? 0) + clamp(entry.paidNow ?? 0), 0),
+        agentPaid: settlements.length > 0
+          ? settlements.reduce((sum, entry) => sum + clamp(entry.amount), 0)
+          : splitPortionAmount,
         remaining: settlements.reduce((sum, entry) => sum + clamp(entry.remainingPayable ?? 0), 0),
         productImage: firstLine?.productPhotoUrl || firstLine?.photoUrl || "",
         loadingDate: order.loadingDate || "",
@@ -711,7 +719,7 @@ export const buildPaymentAgentTransactionRows = (summary: PaymentAgentAccounting
     }
   });
 
-  summary.reversalEntries.forEach((entry) => {
+  summary.reversalEntries.forEach((entry) => { return;
     const linkedOrder = orderById.get(entry.sourceOrderId || "") || null;
     rows.push({
       id: entry.id,

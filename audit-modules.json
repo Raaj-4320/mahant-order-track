@@ -1,0 +1,2541 @@
+[
+  {
+    "path": "app/api/app-update/route.ts",
+    "exports": [
+      "GET"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "lib/appUpdateManifest.ts"
+    ]
+  },
+  {
+    "path": "app/customers/page.tsx",
+    "exports": [
+      "CustomersPage"
+    ],
+    "functions": 12,
+    "callers": [],
+    "callees": [
+      "components/table/TablePagination.tsx",
+      "components/ui/ConfirmDialog.tsx",
+      "components/ui/ImageLightbox.tsx",
+      "components/ui/Input.tsx",
+      "components/ui/Select.tsx",
+      "components/ui/Button.tsx",
+      "hooks/useCustomers.ts",
+      "hooks/useOrders.ts",
+      "hooks/usePaymentAgents.ts",
+      "lib/cloudinary/image.ts",
+      "lib/data.ts",
+      "lib/numbers.ts",
+      "lib/orderLineDetails.ts",
+      "lib/orderDisplay.ts",
+      "lib/types.ts",
+      "services/settlement/customerReceivableLedger.ts",
+      "lib/store.tsx",
+      "lib/runtimeConfig.ts",
+      "services/orderLifecycleService.ts",
+      "lib/perfDebug.ts"
+    ]
+  },
+  {
+    "path": "app/dashboard/page.tsx",
+    "exports": [
+      "DashboardPage"
+    ],
+    "functions": 9,
+    "callers": [],
+    "callees": [
+      "components/PageShell.tsx",
+      "lib/store.tsx",
+      "lib/data.ts",
+      "hooks/useCustomers.ts",
+      "hooks/useOrders.ts",
+      "hooks/usePaymentAgents.ts",
+      "lib/types.ts",
+      "services/selectors.ts",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "lib/logger.ts",
+      "lib/runtimeConfig.ts",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "components/dashboard/LoadingDatePdfReviewModal.tsx",
+      "services/customers/customerResolution.ts",
+      "lib/cloudinary/image.ts",
+      "lib/orderDisplay.ts",
+      "services/ordersService.ts",
+      "components/auth/DashboardVisibilityContext.tsx"
+    ]
+  },
+  {
+    "path": "app/layout.tsx",
+    "exports": [
+      "RootLayout"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/auth/AppAuthShell.tsx",
+      "components/ThemeProvider.tsx",
+      "lib/store.tsx",
+      "components/ui/Toasts.tsx",
+      "components/DebugAppLoaded.tsx",
+      "components/app/AppUpdateNotifier.tsx",
+      "lib/appUpdateManifest.ts"
+    ]
+  },
+  {
+    "path": "app/loading.tsx",
+    "exports": [
+      "Loading"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": []
+  },
+  {
+    "path": "app/orders/page.tsx",
+    "exports": [
+      "OrdersPage"
+    ],
+    "functions": 57,
+    "callers": [],
+    "callees": [
+      "lib/store.tsx",
+      "components/orders/OrderForm.tsx",
+      "components/orders/OrderFooter.tsx",
+      "lib/data.ts",
+      "lib/numbers.ts",
+      "lib/dateFormat.ts",
+      "lib/types.ts",
+      "services/productCatalogSync.ts",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "hooks/usePaymentAgents.ts",
+      "hooks/useOrders.ts",
+      "hooks/useOrderNumberSeries.ts",
+      "hooks/useDraftAutosave.ts",
+      "services/orderValidation.ts",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "hooks/useCustomers.ts",
+      "services/customerLedgerService.ts",
+      "services/customers/customerResolution.ts",
+      "services/customers/customerIdentity.ts",
+      "lib/logger.ts",
+      "lib/cn.ts",
+      "lib/orderDisplay.ts",
+      "lib/cloudinary/image.ts",
+      "components/ThemeProvider.tsx",
+      "components/ui/ImageLightbox.tsx",
+      "components/ui/ConfirmDialog.tsx",
+      "components/ui/LoadingOverlay.tsx",
+      "components/table/TablePagination.tsx",
+      "lib/runtimeConfig.ts",
+      "components/orders/LoadingDateControl.tsx",
+      "components/orders/OrderStatusControl.tsx",
+      "components/orders/PaymentAgentHeaderPicker.tsx",
+      "services/settlement/orderCreditEligibility.ts",
+      "lib/orderLineDetails.ts",
+      "services/orderLifecycleService.ts",
+      "lib/orderNumberSeries.ts",
+      "services/orderNumberSeriesService.ts",
+      "services/ordersService.ts",
+      "services/paymentAgentsService.ts",
+      "lib/perfDebug.ts",
+      "services/settlement/paymentAgentSplits.ts",
+      "services/paymentAgentDirectFinanceSync.ts"
+    ]
+  },
+  {
+    "path": "app/page.tsx",
+    "exports": [
+      "Home"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": []
+  },
+  {
+    "path": "app/payment-agents/page.tsx",
+    "exports": [
+      "PaymentAgentsPage"
+    ],
+    "functions": 6,
+    "callers": [],
+    "callees": [
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "components/table/TablePagination.tsx",
+      "components/ui/Select.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "hooks/usePaymentAgents.ts",
+      "hooks/useCustomers.ts",
+      "hooks/useOrders.ts",
+      "lib/store.tsx",
+      "lib/data.ts",
+      "lib/dateFormat.ts",
+      "lib/logger.ts",
+      "lib/types.ts",
+      "lib/runtimeConfig.ts",
+      "services/statementPdf.ts",
+      "services/orderLifecycleService.ts",
+      "services/settlement/paymentAgentAccounting.ts",
+      "services/customers/customerResolution.ts",
+      "lib/perfDebug.ts",
+      "services/settlement/paymentAgentSplits.ts",
+      "services/paymentAgentDirectFinanceSync.ts"
+    ]
+  },
+  {
+    "path": "app/payment-agents-v2/page.tsx",
+    "exports": [
+      "PaymentAgentsV2Page"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": []
+  },
+  {
+    "path": "app/product-discovery/page.tsx",
+    "exports": [
+      "ProductDiscoveryPage"
+    ],
+    "functions": 5,
+    "callers": [],
+    "callees": [
+      "components/PageShell.tsx",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "components/ui/ConfirmDialog.tsx",
+      "components/ui/ImageLightbox.tsx",
+      "components/table/TablePagination.tsx",
+      "components/orders/PhotoUpload.tsx",
+      "hooks/useProducts.ts",
+      "lib/store.tsx",
+      "lib/cn.ts",
+      "lib/dateFormat.ts",
+      "lib/numbers.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "app/products/page.tsx",
+    "exports": [
+      "ProductsPage"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/PageShell.tsx",
+      "hooks/useProducts.ts",
+      "hooks/usePaymentAgents.ts",
+      "hooks/useSuppliers.ts",
+      "hooks/useCustomers.ts",
+      "hooks/useOrders.ts",
+      "lib/store.tsx",
+      "services/selectors.ts",
+      "components/StatCard.tsx",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "components/ui/Select.tsx",
+      "components/ui/ConfirmDialog.tsx",
+      "components/table/TablePagination.tsx",
+      "lib/data.ts",
+      "lib/numbers.ts",
+      "lib/cloudinary/client.ts",
+      "lib/types.ts",
+      "lib/logger.ts",
+      "components/ui/ImageLightbox.tsx",
+      "lib/orderDisplay.ts",
+      "lib/orderLineDetails.ts",
+      "lib/runtimeConfig.ts",
+      "services/orderLifecycleService.ts",
+      "services/customers/customerResolution.ts",
+      "lib/perfDebug.ts"
+    ]
+  },
+  {
+    "path": "app/recycle-bin/page.tsx",
+    "exports": [
+      "RecycleBinPage"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/PageShell.tsx",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "services/orderLifecycleService.ts",
+      "lib/types.ts",
+      "lib/dateFormat.ts",
+      "lib/store.tsx",
+      "lib/userFacingText.ts",
+      "components/table/TablePagination.tsx"
+    ]
+  },
+  {
+    "path": "app/settings/page.tsx",
+    "exports": [
+      "SettingsPage"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/PageShell.tsx",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "hooks/useBusinessAccess.ts",
+      "lib/appAccess.ts",
+      "services/firebase/appAccessFirebaseService.ts"
+    ]
+  },
+  {
+    "path": "app/suppliers/page.tsx",
+    "exports": [
+      "SuppliersPage"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/PageShell.tsx",
+      "lib/data.ts",
+      "lib/numbers.ts",
+      "lib/store.tsx",
+      "hooks/useSuppliers.ts",
+      "services/supplierSelectors.ts",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "components/StatCard.tsx",
+      "components/table/TablePagination.tsx",
+      "lib/logger.ts",
+      "hooks/useOrders.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "components/app/AppUpdateNotifier.tsx",
+    "exports": [
+      "AppUpdateNotifier"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/layout.tsx"
+    ],
+    "callees": [
+      "components/ui/Button.tsx",
+      "lib/cn.ts",
+      "lib/appUpdateManifest.ts"
+    ]
+  },
+  {
+    "path": "components/auth/AppAuthShell.tsx",
+    "exports": [
+      "AppAuthShell"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/layout.tsx"
+    ],
+    "callees": [
+      "components/Sidebar.tsx",
+      "components/auth/DashboardVisibilityContext.tsx"
+    ]
+  },
+  {
+    "path": "components/auth/DashboardVisibilityContext.tsx",
+    "exports": [
+      "DashboardVisibilityProvider",
+      "useDashboardVisibility"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "components/auth/AppAuthShell.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "components/dashboard/LoadingDatePdfReviewModal.tsx",
+    "exports": [
+      "LoadingDatePdfReviewModal"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/dashboard/page.tsx"
+    ],
+    "callees": [
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "lib/cloudinary/image.ts",
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "components/DebugAppLoaded.tsx",
+    "exports": [
+      "DebugAppLoaded"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/layout.tsx"
+    ],
+    "callees": [
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "components/orders/LoadingDateControl.tsx",
+    "exports": [
+      "LoadingDateControl"
+    ],
+    "functions": 4,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/dateFormat.ts",
+      "lib/cn.ts",
+      "components/ui/FloatingPortal.tsx"
+    ]
+  },
+  {
+    "path": "components/orders/OrderFooter.tsx",
+    "exports": [
+      "OrderFooter"
+    ],
+    "functions": 3,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "components/orders/PaymentAgentSplitsEditor.tsx",
+      "components/ui/Button.tsx",
+      "lib/cn.ts",
+      "lib/numbers.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "components/orders/OrderForm.tsx",
+    "exports": [
+      "newLine",
+      "OrderForm"
+    ],
+    "functions": 3,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "components/ui/Input.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "lib/types.ts",
+      "lib/orderDisplay.ts"
+    ]
+  },
+  {
+    "path": "components/orders/OrderLineRow.tsx",
+    "exports": [
+      "OrderLineRow"
+    ],
+    "functions": 1,
+    "callers": [
+      "components/orders/OrderForm.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "components/ui/Input.tsx",
+      "services/customers/customerResolution.ts",
+      "components/orders/PhotoUpload.tsx",
+      "lib/orderLineDetails.ts",
+      "lib/numbers.ts",
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "components/orders/OrderLinesDetailModal.tsx",
+    "exports": [
+      "OrderLinesDetailModal"
+    ],
+    "functions": 4,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/cloudinary/image.ts",
+      "lib/numbers.ts",
+      "lib/types.ts",
+      "components/ui/Button.tsx",
+      "components/ui/ImageLightbox.tsx",
+      "lib/orderLineDetails.ts"
+    ]
+  },
+  {
+    "path": "components/orders/OrdersSidebar.tsx",
+    "exports": [
+      "OrdersSidebar"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "lib/data.ts",
+      "lib/store.tsx",
+      "lib/types.ts",
+      "lib/cn.ts",
+      "lib/numbers.ts",
+      "lib/orderDisplay.ts",
+      "services/customers/customerResolution.ts"
+    ]
+  },
+  {
+    "path": "components/orders/OrderStatusControl.tsx",
+    "exports": [
+      "OrderStatusControl"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/cn.ts",
+      "components/ui/FloatingPortal.tsx",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "components/orders/OrderToolbar.tsx",
+    "exports": [
+      "OrderToolbar"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/ui/Input.tsx",
+      "components/ui/Button.tsx",
+      "lib/cn.ts",
+      "lib/store.tsx",
+      "lib/types.ts",
+      "lib/data.ts",
+      "lib/numbers.ts",
+      "components/ThemeProvider.tsx"
+    ]
+  },
+  {
+    "path": "components/orders/PaymentAgentHeaderPicker.tsx",
+    "exports": [
+      "PaymentAgentHeaderPicker"
+    ],
+    "functions": 4,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "lib/data.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "components/orders/PaymentAgentSettlementSummary.tsx",
+    "exports": [
+      "PaymentAgentSettlementSummary"
+    ],
+    "functions": 2,
+    "callers": [],
+    "callees": [
+      "lib/data.ts",
+      "lib/types.ts",
+      "services/settlement/paymentAgentSettlement.ts"
+    ]
+  },
+  {
+    "path": "components/orders/PaymentAgentSplitsEditor.tsx",
+    "exports": [
+      "PaymentAgentSplitsEditor"
+    ],
+    "functions": 6,
+    "callers": [
+      "components/orders/OrderFooter.tsx"
+    ],
+    "callees": [
+      "components/ui/Input.tsx",
+      "lib/cn.ts",
+      "lib/data.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "components/orders/PhotoUpload.tsx",
+    "exports": [
+      "PhotoUpload"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/product-discovery/page.tsx",
+      "components/orders/OrderLineRow.tsx"
+    ],
+    "callees": [
+      "lib/cn.ts",
+      "lib/cloudinary/client.ts",
+      "lib/cloudinary/image.ts"
+    ]
+  },
+  {
+    "path": "components/PageShell.tsx",
+    "exports": [
+      "PageShell"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "app/settings/page.tsx",
+      "app/suppliers/page.tsx"
+    ],
+    "callees": [
+      "components/TopBar.tsx"
+    ]
+  },
+  {
+    "path": "components/payment-agents/PaymentAgentLedgerModal.tsx",
+    "exports": [
+      "PaymentAgentLedgerModal"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/payment-agents/page.tsx"
+    ],
+    "callees": [
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "lib/data.ts",
+      "lib/dateFormat.ts",
+      "lib/types.ts",
+      "lib/cn.ts",
+      "components/table/TablePagination.tsx",
+      "services/settlement/paymentAgentAccounting.ts"
+    ]
+  },
+  {
+    "path": "components/Sidebar.tsx",
+    "exports": [
+      "Sidebar"
+    ],
+    "functions": 1,
+    "callers": [
+      "components/auth/AppAuthShell.tsx"
+    ],
+    "callees": [
+      "lib/cn.ts",
+      "lib/firebase/client.ts"
+    ]
+  },
+  {
+    "path": "components/StatCard.tsx",
+    "exports": [
+      "StatCard"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "components/table/ActionIcons.tsx",
+    "exports": [
+      "ActionIcons"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "components/ui/Button.tsx"
+    ]
+  },
+  {
+    "path": "components/table/StatusBadge.tsx",
+    "exports": [
+      "StatusBadge"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "components/table/TablePagination.tsx",
+    "exports": [
+      "TablePagination"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "components/ThemeProvider.tsx",
+    "exports": [
+      "ThemeProvider",
+      "useTheme"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/layout.tsx",
+      "app/orders/page.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/TopBar.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "components/TopBar.tsx",
+    "exports": [
+      "TopBar"
+    ],
+    "functions": 1,
+    "callers": [
+      "components/PageShell.tsx"
+    ],
+    "callees": [
+      "components/ThemeProvider.tsx"
+    ]
+  },
+  {
+    "path": "components/ui/Button.tsx",
+    "exports": [],
+    "functions": 0,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "app/settings/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/app/AppUpdateNotifier.tsx",
+      "components/dashboard/LoadingDatePdfReviewModal.tsx",
+      "components/orders/OrderFooter.tsx",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/orders/PaymentAgentHeaderPicker.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "components/table/ActionIcons.tsx",
+      "components/ui/ConfirmDialog.tsx"
+    ],
+    "callees": [
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "components/ui/ConfirmDialog.tsx",
+    "exports": [
+      "ConfirmDialog"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx"
+    ],
+    "callees": [
+      "components/ui/Button.tsx"
+    ]
+  },
+  {
+    "path": "components/ui/FloatingPortal.tsx",
+    "exports": [
+      "FloatingPortal"
+    ],
+    "functions": 1,
+    "callers": [
+      "components/orders/LoadingDateControl.tsx",
+      "components/orders/OrderStatusControl.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "components/ui/ImageLightbox.tsx",
+    "exports": [
+      "ImageLightbox"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "components/orders/OrderLinesDetailModal.tsx"
+    ],
+    "callees": [
+      "lib/cloudinary/image.ts"
+    ]
+  },
+  {
+    "path": "components/ui/Input.tsx",
+    "exports": [
+      "Field"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "app/settings/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/dashboard/LoadingDatePdfReviewModal.tsx",
+      "components/orders/OrderForm.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/orders/PaymentAgentHeaderPicker.tsx",
+      "components/orders/PaymentAgentSplitsEditor.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx"
+    ],
+    "callees": [
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "components/ui/LoadingOverlay.tsx",
+    "exports": [
+      "LoadingOverlay"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "components/ui/Select.tsx",
+    "exports": [],
+    "functions": 0,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx"
+    ],
+    "callees": [
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "components/ui/Toasts.tsx",
+    "exports": [
+      "Toasts"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/layout.tsx"
+    ],
+    "callees": [
+      "lib/store.tsx",
+      "lib/cn.ts"
+    ]
+  },
+  {
+    "path": "hooks/useAuthUser.ts",
+    "exports": [
+      "useAuthUser"
+    ],
+    "functions": 1,
+    "callers": [
+      "hooks/useBusinessAccess.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/authErrors.ts"
+    ]
+  },
+  {
+    "path": "hooks/useBusinessAccess.ts",
+    "exports": [
+      "useBusinessAccess"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/settings/page.tsx"
+    ],
+    "callees": [
+      "lib/runtimeConfig.ts",
+      "lib/firebase/client.ts",
+      "hooks/useAuthUser.ts",
+      "services/firebase/adminAuthFirebaseService.ts"
+    ]
+  },
+  {
+    "path": "hooks/useCustomers.ts",
+    "exports": [
+      "useCustomers"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/perfDebug.ts",
+      "services/customersService.ts"
+    ]
+  },
+  {
+    "path": "hooks/useDraftAutosave.ts",
+    "exports": [
+      "useDraftAutosave"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "hooks/useOrderNumberSeries.ts",
+    "exports": [
+      "useOrderNumberSeries"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/perfDebug.ts",
+      "services/orderNumberSeriesService.ts"
+    ]
+  },
+  {
+    "path": "hooks/useOrders.ts",
+    "exports": [
+      "useOrders"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/perfDebug.ts",
+      "services/ordersService.ts"
+    ]
+  },
+  {
+    "path": "hooks/usePaymentAgents.ts",
+    "exports": [
+      "usePaymentAgents"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/perfDebug.ts",
+      "services/paymentAgentsService.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "hooks/useProducts.ts",
+    "exports": [
+      "useProducts"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/productsService.ts",
+      "lib/logger.ts",
+      "lib/perfDebug.ts"
+    ]
+  },
+  {
+    "path": "hooks/useSuppliers.ts",
+    "exports": [
+      "useSuppliers"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/mock/suppliersMockService.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "lib/appAccess.ts",
+    "exports": [
+      "createAppAccessSalt",
+      "hashAppAccessPassword",
+      "getAppAccessSessionKey"
+    ],
+    "functions": 4,
+    "callers": [
+      "app/settings/page.tsx",
+      "services/firebase/appAccessFirebaseService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/appUpdateManifest.ts",
+    "exports": [
+      "getCurrentAppUpdateManifest"
+    ],
+    "functions": 3,
+    "callers": [
+      "app/api/app-update/route.ts",
+      "app/layout.tsx",
+      "components/app/AppUpdateNotifier.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/cloudinary/client.ts",
+    "exports": [
+      "getCloudinaryClientConfig",
+      "isCloudinaryConfigured",
+      "getCloudinaryUploadUrl",
+      "uploadImageUnsigned"
+    ],
+    "functions": 4,
+    "callers": [
+      "app/products/page.tsx",
+      "components/orders/PhotoUpload.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/cloudinary/image.ts",
+    "exports": [
+      "getCloudinaryOptimizedUrl"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "components/dashboard/LoadingDatePdfReviewModal.tsx",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "components/orders/PhotoUpload.tsx",
+      "components/ui/ImageLightbox.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/cn.ts",
+    "exports": [
+      "cn"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/orders/page.tsx",
+      "app/product-discovery/page.tsx",
+      "components/app/AppUpdateNotifier.tsx",
+      "components/dashboard/LoadingDatePdfReviewModal.tsx",
+      "components/orders/LoadingDateControl.tsx",
+      "components/orders/OrderFooter.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "components/orders/OrderStatusControl.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/orders/PaymentAgentSplitsEditor.tsx",
+      "components/orders/PhotoUpload.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "components/Sidebar.tsx",
+      "components/table/StatusBadge.tsx",
+      "components/ui/Button.tsx",
+      "components/ui/Input.tsx",
+      "components/ui/Select.tsx",
+      "components/ui/Toasts.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/data.ts",
+    "exports": [
+      "formatAmount",
+      "formatDate"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/orders/PaymentAgentHeaderPicker.tsx",
+      "components/orders/PaymentAgentSettlementSummary.tsx",
+      "components/orders/PaymentAgentSplitsEditor.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "lib/store.tsx",
+      "services/mock/customersMockService.ts",
+      "services/mock/ordersMockService.ts",
+      "services/mock/paymentAgentsMockService.ts",
+      "services/mock/productsMockService.ts",
+      "services/mock/suppliersMockService.ts",
+      "services/productCatalogSync.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/dateFormat.ts",
+      "lib/numbers.ts"
+    ]
+  },
+  {
+    "path": "lib/dateFormat.ts",
+    "exports": [
+      "formatIndianDate",
+      "formatIndianDateTime"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "components/orders/LoadingDateControl.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "lib/data.ts",
+      "services/statementPdf.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/firebase/authErrors.ts",
+    "exports": [
+      "mapFirebaseAuthError"
+    ],
+    "functions": 1,
+    "callers": [
+      "hooks/useAuthUser.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/firebase/client.ts",
+    "exports": [
+      "getFirebaseConfigStatus",
+      "getFirebaseClientConfig",
+      "isFirebaseConfigured",
+      "getFirebaseBusinessId",
+      "requireFirebaseBusinessId",
+      "getFirebaseApp",
+      "getFirestoreDb",
+      "getFirebaseAuth",
+      "getFirebaseStorage"
+    ],
+    "functions": 9,
+    "callers": [
+      "components/Sidebar.tsx",
+      "hooks/useAuthUser.ts",
+      "hooks/useBusinessAccess.ts",
+      "lib/runtimeConfig.ts",
+      "services/customerLedgerService.ts",
+      "services/customersService.ts",
+      "services/devResetService.ts",
+      "services/firebase/adminAuthFirebaseService.ts",
+      "services/firebase/appAccessFirebaseService.ts",
+      "services/firebase/businessBootstrapFirebaseService.ts",
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/devResetFirebaseService.ts",
+      "services/firebase/orderNumberSeriesFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentLedgerFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/firebase/recycleBinFirebaseService.ts",
+      "services/firebase/referenceRecordsFirebaseService.ts",
+      "services/orderLifecycleService.ts",
+      "services/orderNumberSeriesService.ts",
+      "services/ordersService.ts",
+      "services/paymentAgentsService.ts",
+      "services/productsService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/firebase/firestore.ts",
+    "exports": [
+      "businessPath",
+      "productsPath",
+      "productPath",
+      "customersPath",
+      "customerPath",
+      "suppliersPath",
+      "supplierPath",
+      "paymentAgentsPath",
+      "paymentAgentPath",
+      "ordersPath",
+      "orderPath"
+    ],
+    "functions": 0,
+    "callers": [],
+    "callees": []
+  },
+  {
+    "path": "lib/firebase/mappers.ts",
+    "exports": [
+      "sanitizeFirestorePayload",
+      "productFromFirestore",
+      "productToFirestore",
+      "customerFromFirestore",
+      "customerToFirestore",
+      "supplierFromFirestore",
+      "supplierToFirestore",
+      "paymentAgentFromFirestore",
+      "paymentAgentToFirestore",
+      "paymentAgentLedgerEntryFromFirestore",
+      "paymentAgentLedgerEntryToFirestore",
+      "customerLedgerEntryFromFirestore",
+      "customerLedgerEntryToFirestore",
+      "orderFromFirestore",
+      "orderToFirestore",
+      "referenceRecordFromFirestore",
+      "referenceRecordToFirestore",
+      "recycleBinEntryFromFirestore",
+      "recycleBinEntryToFirestore"
+    ],
+    "functions": 34,
+    "callers": [
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentLedgerFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/firebase/recycleBinFirebaseService.ts",
+      "services/firebase/referenceRecordsFirebaseService.ts",
+      "services/productCatalogSync.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/orderLineDetails.ts"
+    ]
+  },
+  {
+    "path": "lib/firebase/noopWrite.ts",
+    "exports": [
+      "areBusinessValuesEqual"
+    ],
+    "functions": 2,
+    "callers": [
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/firebase/referenceRecordsFirebaseService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/firebase/paths.ts",
+    "exports": [
+      "businessPath",
+      "membersPath",
+      "memberPath",
+      "settingsPath",
+      "settingsDocPath",
+      "productsPath",
+      "productPath",
+      "customersPath",
+      "customerPath",
+      "suppliersPath",
+      "supplierPath",
+      "paymentAgentsPath",
+      "paymentAgentPath",
+      "ordersPath",
+      "orderPath",
+      "orderNumberSeriesPath",
+      "orderNumberSeriesDocPath",
+      "paymentAgentLedgerPath",
+      "paymentAgentLedgerEntryPath",
+      "customerLedgerPath",
+      "customerLedgerEntryPath",
+      "referenceRecordsPath",
+      "referenceRecordPath",
+      "recycleBinPath",
+      "recycleBinEntryPath",
+      "orderNumberCounterPath"
+    ],
+    "functions": 26,
+    "callers": [
+      "services/firebase/adminAuthFirebaseService.ts",
+      "services/firebase/appAccessFirebaseService.ts",
+      "services/firebase/businessBootstrapFirebaseService.ts",
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/devResetFirebaseService.ts",
+      "services/firebase/orderNumberSeriesFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentLedgerFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/firebase/recycleBinFirebaseService.ts",
+      "services/firebase/referenceRecordsFirebaseService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/logger.ts",
+    "exports": [],
+    "functions": 1,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/DebugAppLoaded.tsx",
+      "hooks/useProducts.ts",
+      "services/customerLedgerService.ts",
+      "services/customers/customerResolution.ts",
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/orderNumberService.ts",
+      "services/productCatalogSync.ts",
+      "services/productsService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/numbers.ts",
+    "exports": [
+      "toNumber",
+      "toSafeNumber",
+      "roundNumber",
+      "multiplyNumbers",
+      "addNumbers",
+      "formatDisplayNumber",
+      "roundTotalAmount",
+      "formatRate",
+      "formatTotalAmount",
+      "floorMoney",
+      "formatMoney"
+    ],
+    "functions": 11,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/orders/OrderFooter.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "lib/data.ts",
+      "lib/types.ts",
+      "services/settlement/customerReceivableLedger.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/orderDisplay.ts",
+    "exports": [
+      "isPaymentAgentActive",
+      "resolveOrderPaymentAgentMatch",
+      "resolveOrderPaymentAgent",
+      "getOrderPaymentAgentDisplay",
+      "getOrderPaymentAgentSplitDisplay"
+    ],
+    "functions": 10,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/products/page.tsx",
+      "components/orders/OrderForm.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "services/selectors.ts",
+      "services/settlement/paymentAgentAccounting.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "lib/orderLineDetails.ts",
+    "exports": [
+      "getLineDetailsParts",
+      "joinLineDetails",
+      "seedDetailBoxesFromLegacy",
+      "withDerivedLegacyDetails"
+    ],
+    "functions": 6,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/products/page.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "lib/firebase/mappers.ts",
+      "services/orderLifecycleService.ts",
+      "services/orderValidation.ts",
+      "services/productCatalogSync.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "lib/orderNumberSeries.ts",
+    "exports": [
+      "normalizeSeriesLabel",
+      "buildSeriesPrefix",
+      "makeOrderNumberSeriesId",
+      "parseOrderNumber",
+      "formatSeriesOrderNumber",
+      "getSeriesSuggestion",
+      "orderNumberExists",
+      "deriveOrderSeriesFields",
+      "backfillSeriesFromOrders",
+      "mergeOrderSeries",
+      "createSeriesRecord"
+    ],
+    "functions": 11,
+    "callers": [
+      "app/orders/page.tsx",
+      "services/firebase/orderNumberSeriesFirebaseService.ts",
+      "services/mock/orderNumberSeriesMockService.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "lib/perfDebug.ts",
+    "exports": [
+      "isPerfDebugEnabled",
+      "recordPerfEvent",
+      "recordPerfNoopWrite",
+      "measurePerfAsync",
+      "measurePerfSync",
+      "runPerfAction"
+    ],
+    "functions": 11,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "hooks/useCustomers.ts",
+      "hooks/useOrderNumberSeries.ts",
+      "hooks/useOrders.ts",
+      "hooks/usePaymentAgents.ts",
+      "hooks/useProducts.ts",
+      "services/customers/customerResolution.ts",
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/orderNumberSeriesFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentLedgerFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/firebase/referenceRecordsFirebaseService.ts",
+      "services/selectors.ts",
+      "services/settlement/paymentAgentAccounting.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "lib/runtimeConfig.ts",
+    "exports": [
+      "selectDataSource",
+      "ordersDataSourceSelection",
+      "customersDataSourceSelection",
+      "paymentAgentsDataSourceSelection",
+      "productsDataSource",
+      "paymentAgentsDataSource",
+      "ordersDataSource",
+      "isDemoDataEnabled",
+      "devSeedEnabled",
+      "isDevResetEnabled",
+      "isMaintenanceToolsEnabled",
+      "isAuthRequiredModeEnabled",
+      "isAnyFirebaseModeEnabled"
+    ],
+    "functions": 14,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "app/suppliers/page.tsx",
+      "hooks/useBusinessAccess.ts",
+      "hooks/usePaymentAgents.ts",
+      "hooks/useSuppliers.ts",
+      "lib/store.tsx",
+      "services/customerLedgerService.ts",
+      "services/customersService.ts",
+      "services/devResetService.ts",
+      "services/mock/customersMockService.ts",
+      "services/mock/ordersMockService.ts",
+      "services/mock/paymentAgentsMockService.ts",
+      "services/mock/productsMockService.ts",
+      "services/mock/suppliersMockService.ts",
+      "services/orderLifecycleService.ts",
+      "services/orderNumberSeriesService.ts",
+      "services/ordersService.ts",
+      "services/paymentAgentsService.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts"
+    ]
+  },
+  {
+    "path": "lib/store.tsx",
+    "exports": [
+      "StoreProvider",
+      "useStore"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/layout.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "app/suppliers/page.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/ui/Toasts.tsx"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "lib/types.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "lib/types.ts",
+    "exports": [
+      "EntityStatus",
+      "OrderStatus",
+      "PaymentStatus",
+      "LoadingStatus",
+      "LifecycleStatus",
+      "LifecycleSourceType",
+      "EntitySnapshot",
+      "LifecycleMetadata",
+      "OrderDependencyMap",
+      "ReferenceRecordType",
+      "ReferenceRecord",
+      "RecycleBinItemType",
+      "RecycleBinEntry",
+      "Supplier",
+      "Customer",
+      "Product",
+      "PaymentAgent",
+      "OrderNumberSeries",
+      "PaymentAgentSplitSettlementSnapshot",
+      "PaymentAgentOrderSplit",
+      "PaymentAgentPaymentEvent",
+      "PaymentAgentLedgerEntry",
+      "CustomerLedgerEntry",
+      "OrderLine",
+      "Order",
+      "DashboardOrderRow",
+      "PaginationState",
+      "FilterState",
+      "lineTotalPcs",
+      "lineTotalRmb",
+      "orderLinesTotal",
+      "orderShippingPrice",
+      "orderTotal"
+    ],
+    "functions": 5,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/product-discovery/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx",
+      "components/orders/OrderFooter.tsx",
+      "components/orders/OrderForm.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "components/orders/OrderLinesDetailModal.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "components/orders/OrderStatusControl.tsx",
+      "components/orders/OrderToolbar.tsx",
+      "components/orders/PaymentAgentHeaderPicker.tsx",
+      "components/orders/PaymentAgentSettlementSummary.tsx",
+      "components/orders/PaymentAgentSplitsEditor.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "hooks/useCustomers.ts",
+      "hooks/useDraftAutosave.ts",
+      "hooks/useOrderNumberSeries.ts",
+      "hooks/useOrders.ts",
+      "hooks/usePaymentAgents.ts",
+      "hooks/useProducts.ts",
+      "hooks/useSuppliers.ts",
+      "lib/data.ts",
+      "lib/firebase/mappers.ts",
+      "lib/orderDisplay.ts",
+      "lib/orderLineDetails.ts",
+      "lib/orderNumberSeries.ts",
+      "lib/store.tsx",
+      "services/contracts.ts",
+      "services/customerLedgerService.ts",
+      "services/customers/customerFinance.ts",
+      "services/customers/customerLedgerSummary.ts",
+      "services/customers/customerResolution.ts",
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/orderNumberSeriesFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentLedgerFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/firebase/recycleBinFirebaseService.ts",
+      "services/firebase/referenceRecordsFirebaseService.ts",
+      "services/mock/customersMockService.ts",
+      "services/mock/orderNumberSeriesMockService.ts",
+      "services/mock/ordersMockService.ts",
+      "services/mock/paymentAgentsMockService.ts",
+      "services/mock/productsMockService.ts",
+      "services/orderLifecycleService.ts",
+      "services/orderNumberService.ts",
+      "services/orderValidation.ts",
+      "services/paymentAgentDirectFinanceSync.ts",
+      "services/paymentAgentFinance.ts",
+      "services/paymentAgentSelectors.ts",
+      "services/productCatalogSync.ts",
+      "services/selectors.ts",
+      "services/settlement/customerReceivableLedger.ts",
+      "services/settlement/orderCreditEligibility.ts",
+      "services/settlement/paymentAgentAccounting.ts",
+      "services/settlement/paymentAgentLedger.ts",
+      "services/settlement/paymentAgentSplits.ts",
+      "services/supplierSelectors.ts"
+    ],
+    "callees": [
+      "types/domain.ts",
+      "lib/numbers.ts"
+    ]
+  },
+  {
+    "path": "lib/userFacingText.ts",
+    "exports": [
+      "sanitizeUserFacingText"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/recycle-bin/page.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "next-env.d.ts",
+    "exports": [],
+    "functions": 0,
+    "callers": [],
+    "callees": []
+  },
+  {
+    "path": "services/contracts.ts",
+    "exports": [],
+    "functions": 0,
+    "callers": [
+      "services/customersService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/firebase/orderNumberSeriesFirebaseService.ts",
+      "services/firebase/ordersFirebaseService.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/firebase/productsFirebaseService.ts",
+      "services/mock/customersMockService.ts",
+      "services/mock/orderNumberSeriesMockService.ts",
+      "services/mock/ordersMockService.ts",
+      "services/mock/paymentAgentsMockService.ts",
+      "services/mock/productsMockService.ts",
+      "services/mock/suppliersMockService.ts",
+      "services/orderNumberSeriesService.ts",
+      "services/ordersService.ts",
+      "services/paymentAgentsService.ts",
+      "services/productsService.ts",
+      "services/selectors.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/customerLedgerService.ts",
+    "exports": [],
+    "functions": 0,
+    "callers": [
+      "app/orders/page.tsx",
+      "services/orderLifecycleService.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/types.ts",
+      "lib/logger.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "services/customers/customerFinance.ts",
+    "exports": [
+      "getCustomerCurrentReceivable",
+      "getCustomerTotalReceivable",
+      "getCustomerTotalReceived",
+      "getCustomerStoreCredit",
+      "getCustomerTotalOrders"
+    ],
+    "functions": 6,
+    "callers": [
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts",
+      "services/mock/customersMockService.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/customers/customerIdentity.ts",
+    "exports": [
+      "normalizeCustomerName",
+      "createCustomerIdFromName"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/orders/page.tsx",
+      "services/customers/customerResolution.ts",
+      "services/firebase/customersFirebaseService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "services/customers/customerLedgerSummary.ts",
+    "exports": [
+      "buildCustomerSummaryFromLedger"
+    ],
+    "functions": 1,
+    "callers": [
+      "services/firebase/customerLedgerFirebaseService.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/customers/customerResolution.ts",
+    "exports": [
+      "getResolvedLineCustomerName",
+      "getLineCustomerDisplay",
+      "findCustomerByTypedName",
+      "applyTypedCustomerToLine",
+      "resolveCustomersForOrderLines"
+    ],
+    "functions": 6,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "components/orders/OrderLineRow.tsx",
+      "components/orders/OrdersSidebar.tsx",
+      "services/selectors.ts",
+      "services/settlement/paymentAgentAccounting.ts",
+      "services/supplierSelectors.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/customers/customerIdentity.ts",
+      "lib/logger.ts",
+      "lib/perfDebug.ts"
+    ]
+  },
+  {
+    "path": "services/customersService.ts",
+    "exports": [
+      "getCustomersService"
+    ],
+    "functions": 1,
+    "callers": [
+      "hooks/useCustomers.ts",
+      "services/orderLifecycleService.ts"
+    ],
+    "callees": [
+      "services/contracts.ts",
+      "services/mock/customersMockService.ts",
+      "lib/firebase/client.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "services/devResetService.ts",
+    "exports": [
+      "runDevReset"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/runtimeConfig.ts",
+      "services/firebase/devResetFirebaseService.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/adminAuthFirebaseService.ts",
+    "exports": [
+      "getAdminRegistrationState",
+      "registerFirstAdmin",
+      "getBusinessMember",
+      "ensureBusinessMemberProfile",
+      "touchBusinessMemberLastLogin"
+    ],
+    "functions": 6,
+    "callers": [
+      "hooks/useBusinessAccess.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/paths.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/appAccessFirebaseService.ts",
+    "exports": [
+      "getAppAccessSettings",
+      "saveAppAccessPassword"
+    ],
+    "functions": 3,
+    "callers": [
+      "app/settings/page.tsx"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/paths.ts",
+      "lib/appAccess.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/businessBootstrapFirebaseService.ts",
+    "exports": [
+      "bootstrapBusinessForUser",
+      "getBusinessMember"
+    ],
+    "functions": 3,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/paths.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/customerLedgerFirebaseService.ts",
+    "exports": [],
+    "functions": 2,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/paths.ts",
+      "lib/types.ts",
+      "lib/perfDebug.ts",
+      "services/settlement/customerReceivableLedger.ts",
+      "services/customers/customerLedgerSummary.ts",
+      "services/customers/customerFinance.ts",
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/customersFirebaseService.ts",
+    "exports": [],
+    "functions": 3,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/paths.ts",
+      "lib/firebase/noopWrite.ts",
+      "lib/perfDebug.ts",
+      "lib/types.ts",
+      "services/contracts.ts",
+      "lib/firebase/mappers.ts",
+      "services/settlement/customerReceivableLedger.ts",
+      "services/customers/customerIdentity.ts",
+      "services/customers/customerFinance.ts",
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/devResetFirebaseService.ts",
+    "exports": [
+      "deleteBusinessCollection",
+      "deleteEverythingForBusiness"
+    ],
+    "functions": 4,
+    "callers": [
+      "services/devResetService.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/paths.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/orderNumberSeriesFirebaseService.ts",
+    "exports": [],
+    "functions": 2,
+    "callers": [],
+    "callees": [
+      "lib/types.ts",
+      "services/contracts.ts",
+      "lib/orderNumberSeries.ts",
+      "lib/firebase/client.ts",
+      "lib/perfDebug.ts",
+      "lib/firebase/paths.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/ordersFirebaseService.ts",
+    "exports": [],
+    "functions": 4,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/noopWrite.ts",
+      "lib/perfDebug.ts",
+      "lib/firebase/paths.ts",
+      "services/contracts.ts",
+      "lib/types.ts",
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/paymentAgentLedgerFirebaseService.ts",
+    "exports": [],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "lib/perfDebug.ts",
+      "lib/firebase/client.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/paths.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/paymentAgentsFirebaseService.ts",
+    "exports": [],
+    "functions": 22,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/noopWrite.ts",
+      "lib/perfDebug.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/paths.ts",
+      "services/contracts.ts",
+      "lib/types.ts",
+      "services/settlement/paymentAgentLedger.ts",
+      "services/settlement/orderCreditEligibility.ts",
+      "services/settlement/paymentAgentSplits.ts",
+      "services/paymentAgentDirectFinanceSync.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/productsFirebaseService.ts",
+    "exports": [],
+    "functions": 3,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/noopWrite.ts",
+      "lib/perfDebug.ts",
+      "lib/firebase/paths.ts",
+      "lib/types.ts",
+      "services/contracts.ts",
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/recycleBinFirebaseService.ts",
+    "exports": [],
+    "functions": 3,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/paths.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/firebase/referenceRecordsFirebaseService.ts",
+    "exports": [],
+    "functions": 4,
+    "callers": [],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/firebase/noopWrite.ts",
+      "lib/perfDebug.ts",
+      "lib/firebase/mappers.ts",
+      "lib/firebase/paths.ts",
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/mock/customersMockService.ts",
+    "exports": [],
+    "functions": 2,
+    "callers": [
+      "services/customersService.ts"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "lib/types.ts",
+      "services/contracts.ts",
+      "lib/runtimeConfig.ts",
+      "services/customers/customerFinance.ts"
+    ]
+  },
+  {
+    "path": "services/mock/orderNumberSeriesMockService.ts",
+    "exports": [],
+    "functions": 1,
+    "callers": [
+      "services/orderNumberSeriesService.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/contracts.ts",
+      "lib/orderNumberSeries.ts",
+      "services/mock/utils.ts"
+    ]
+  },
+  {
+    "path": "services/mock/ordersMockService.ts",
+    "exports": [],
+    "functions": 1,
+    "callers": [
+      "services/mock/paymentAgentsMockService.ts",
+      "services/ordersService.ts"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "services/contracts.ts",
+      "lib/types.ts",
+      "services/mock/utils.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "services/mock/paymentAgentsMockService.ts",
+    "exports": [],
+    "functions": 2,
+    "callers": [
+      "services/paymentAgentsService.ts"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "services/contracts.ts",
+      "services/mock/utils.ts",
+      "services/paymentAgentDirectFinanceSync.ts",
+      "lib/types.ts",
+      "lib/runtimeConfig.ts",
+      "services/mock/ordersMockService.ts"
+    ]
+  },
+  {
+    "path": "services/mock/productsMockService.ts",
+    "exports": [],
+    "functions": 0,
+    "callers": [
+      "services/productsService.ts"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "lib/types.ts",
+      "services/contracts.ts",
+      "services/mock/utils.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "services/mock/suppliersMockService.ts",
+    "exports": [],
+    "functions": 1,
+    "callers": [
+      "hooks/useSuppliers.ts"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "services/contracts.ts",
+      "services/mock/utils.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "services/mock/utils.ts",
+    "exports": [
+      "deepClone"
+    ],
+    "functions": 1,
+    "callers": [
+      "services/mock/orderNumberSeriesMockService.ts",
+      "services/mock/ordersMockService.ts",
+      "services/mock/paymentAgentsMockService.ts",
+      "services/mock/productsMockService.ts",
+      "services/mock/suppliersMockService.ts"
+    ],
+    "callees": []
+  },
+  {
+    "path": "services/orderLifecycleService.ts",
+    "exports": [],
+    "functions": 12,
+    "callers": [
+      "app/customers/page.tsx",
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "app/products/page.tsx",
+      "app/recycle-bin/page.tsx"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/types.ts",
+      "lib/orderLineDetails.ts",
+      "services/productsService.ts",
+      "services/customersService.ts",
+      "services/paymentAgentsService.ts",
+      "services/ordersService.ts",
+      "services/customerLedgerService.ts",
+      "lib/runtimeConfig.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "services/orderNumberSeriesService.ts",
+    "exports": [
+      "getOrderNumberSeriesService"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/orders/page.tsx",
+      "hooks/useOrderNumberSeries.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/runtimeConfig.ts",
+      "services/contracts.ts",
+      "services/mock/orderNumberSeriesMockService.ts"
+    ]
+  },
+  {
+    "path": "services/orderNumberService.ts",
+    "exports": [
+      "isValidFinalOrderNumber",
+      "ensureFinalOrderNumber",
+      "peekNextOrderNumber"
+    ],
+    "functions": 4,
+    "callers": [],
+    "callees": [
+      "lib/types.ts",
+      "services/ordersService.ts",
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "services/ordersService.ts",
+    "exports": [
+      "getOrdersService"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "app/orders/page.tsx",
+      "hooks/useOrders.ts",
+      "services/orderLifecycleService.ts",
+      "services/orderNumberService.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "lib/runtimeConfig.ts",
+      "services/contracts.ts",
+      "services/mock/ordersMockService.ts"
+    ]
+  },
+  {
+    "path": "services/orderValidation.ts",
+    "exports": [
+      "getMeaningfulOrderLines",
+      "validateOrderForSave",
+      "hasAnyDraftContent"
+    ],
+    "functions": 4,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/orderLineDetails.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "services/paymentAgentDirectFinanceSync.ts",
+    "exports": [
+      "splitBelongsToAgent",
+      "splitOrderPortionAmount",
+      "splitUsedAmount",
+      "calculatePaymentAgentLiveFinance",
+      "getPaymentAgentDirectOrderFacts",
+      "computePaymentAgentDirectFinance"
+    ],
+    "functions": 11,
+    "callers": [
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/mock/paymentAgentsMockService.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "services/paymentAgentFinance.ts",
+    "exports": [
+      "getPaymentAgentDirectFinance"
+    ],
+    "functions": 3,
+    "callers": [
+      "services/paymentAgentSelectors.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/paymentAgentSelectors.ts",
+    "exports": [
+      "getPaymentAgentFinanceSummary"
+    ],
+    "functions": 1,
+    "callers": [],
+    "callees": [
+      "lib/types.ts",
+      "services/settlement/paymentAgentAccounting.ts",
+      "services/paymentAgentFinance.ts"
+    ]
+  },
+  {
+    "path": "services/paymentAgentsService.ts",
+    "exports": [
+      "getPaymentAgentsService"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/orders/page.tsx",
+      "hooks/usePaymentAgents.ts",
+      "services/orderLifecycleService.ts"
+    ],
+    "callees": [
+      "lib/firebase/client.ts",
+      "services/contracts.ts",
+      "services/mock/paymentAgentsMockService.ts",
+      "lib/runtimeConfig.ts"
+    ]
+  },
+  {
+    "path": "services/productCatalogSync.ts",
+    "exports": [
+      "createFallbackProductIdFromOrderLine",
+      "productFromOrderLine",
+      "syncOrderLinesToProducts",
+      "archiveProductsForRemovedOrderLines",
+      "archiveProductsForOrder"
+    ],
+    "functions": 9,
+    "callers": [
+      "app/orders/page.tsx"
+    ],
+    "callees": [
+      "lib/data.ts",
+      "lib/firebase/mappers.ts",
+      "lib/logger.ts",
+      "lib/types.ts",
+      "services/productsService.ts",
+      "lib/orderLineDetails.ts"
+    ]
+  },
+  {
+    "path": "services/productsService.ts",
+    "exports": [
+      "getProductsService"
+    ],
+    "functions": 1,
+    "callers": [
+      "hooks/useProducts.ts",
+      "services/orderLifecycleService.ts",
+      "services/productCatalogSync.ts"
+    ],
+    "callees": [
+      "services/contracts.ts",
+      "services/mock/productsMockService.ts",
+      "lib/firebase/client.ts",
+      "lib/logger.ts"
+    ]
+  },
+  {
+    "path": "services/selectors.ts",
+    "exports": [
+      "isDashboardOrder",
+      "getDashboardIncludedStatuses",
+      "getDashboardStats",
+      "getDashboardRows",
+      "getSupplierStats",
+      "getPaymentAgentStats",
+      "getCustomerStats",
+      "getProductStats"
+    ],
+    "functions": 8,
+    "callers": [
+      "app/dashboard/page.tsx",
+      "app/products/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/orderDisplay.ts",
+      "services/contracts.ts",
+      "services/customers/customerResolution.ts",
+      "lib/perfDebug.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "services/settlement/customerReceivableLedger.ts",
+    "exports": [
+      "lineAmount",
+      "getOrderCustomerReceivableAmount",
+      "createCustomerReceivableHash",
+      "buildOrderReceivableEntry",
+      "buildOrderReceivableReversalEntry",
+      "buildCustomerPaymentEntry"
+    ],
+    "functions": 6,
+    "callers": [
+      "app/customers/page.tsx",
+      "services/firebase/customerLedgerFirebaseService.ts",
+      "services/firebase/customersFirebaseService.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "lib/numbers.ts"
+    ]
+  },
+  {
+    "path": "services/settlement/orderCreditEligibility.ts",
+    "exports": [
+      "getOrderCreditExclusionReason",
+      "isOrderEligibleForCreditSettlement"
+    ],
+    "functions": 2,
+    "callers": [
+      "app/orders/page.tsx",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/settlement/paymentAgentLedger.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/settlement/paymentAgentAccounting.ts",
+    "exports": [
+      "isOrderMatchedToPaymentAgent",
+      "buildPaymentAgentAccountingSummary",
+      "buildPaymentAgentTransactionRows",
+      "buildPaymentAgentOrderRows",
+      "buildPaymentAgentPaymentRows"
+    ],
+    "functions": 20,
+    "callers": [
+      "app/payment-agents/page.tsx",
+      "components/payment-agents/PaymentAgentLedgerModal.tsx",
+      "services/paymentAgentSelectors.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/customers/customerResolution.ts",
+      "lib/perfDebug.ts",
+      "lib/orderDisplay.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "services/settlement/paymentAgentLedger.ts",
+    "exports": [
+      "recalculateAgentFromOpeningAndOrders",
+      "applyOrderSettlementToAgent",
+      "createSettlementHash",
+      "buildOrderSplitSettlementEntry",
+      "buildOrderSettlementEntry",
+      "buildOrderSplitSettlementReversalEntry",
+      "buildOrderSettlementReversalEntry",
+      "orderSettlementExclusionReason"
+    ],
+    "functions": 11,
+    "callers": [
+      "services/firebase/paymentAgentsFirebaseService.ts"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/settlement/orderCreditEligibility.ts",
+      "services/settlement/paymentAgentSplits.ts"
+    ]
+  },
+  {
+    "path": "services/settlement/paymentAgentSettlement.ts",
+    "exports": [
+      "calculatePaymentAgentSettlement"
+    ],
+    "functions": 2,
+    "callers": [
+      "components/orders/PaymentAgentSettlementSummary.tsx"
+    ],
+    "callees": []
+  },
+  {
+    "path": "services/settlement/paymentAgentSplits.ts",
+    "exports": [
+      "isVirtualLegacyPaymentAgentSplit",
+      "getPaymentAgentSplitAgentId",
+      "getOrderPaymentAgentSplitSettlementEntryId",
+      "getOrderPaymentAgentLedgerEntryIds",
+      "getOrderPaymentAgentLinkedAgentIds",
+      "getOrderPrimaryPaymentAgentSplit",
+      "hasRealPaymentAgentSplits",
+      "getOrderPaymentAgentSplits",
+      "getPaymentAgentSplitTotal",
+      "validatePaymentAgentSplits",
+      "formatPaymentAgentSplitsDisplay"
+    ],
+    "functions": 14,
+    "callers": [
+      "app/orders/page.tsx",
+      "app/payment-agents/page.tsx",
+      "lib/orderDisplay.ts",
+      "services/firebase/paymentAgentsFirebaseService.ts",
+      "services/orderLifecycleService.ts",
+      "services/orderValidation.ts",
+      "services/paymentAgentDirectFinanceSync.ts",
+      "services/selectors.ts",
+      "services/settlement/paymentAgentAccounting.ts",
+      "services/settlement/paymentAgentLedger.ts"
+    ],
+    "callees": [
+      "lib/types.ts"
+    ]
+  },
+  {
+    "path": "services/statementPdf.ts",
+    "exports": [
+      "openStatementPdfPrint"
+    ],
+    "functions": 1,
+    "callers": [
+      "app/payment-agents/page.tsx"
+    ],
+    "callees": [
+      "lib/dateFormat.ts"
+    ]
+  },
+  {
+    "path": "services/supplierSelectors.ts",
+    "exports": [
+      "isSupplierSourceOrder",
+      "getWechatSupplierGroups",
+      "getUniqueSupplierGroups"
+    ],
+    "functions": 6,
+    "callers": [
+      "app/suppliers/page.tsx"
+    ],
+    "callees": [
+      "lib/types.ts",
+      "services/customers/customerResolution.ts"
+    ]
+  },
+  {
+    "path": "tailwind.config.ts",
+    "exports": [
+      "default"
+    ],
+    "functions": 0,
+    "callers": [],
+    "callees": []
+  },
+  {
+    "path": "types/domain.ts",
+    "exports": [],
+    "functions": 0,
+    "callers": [
+      "lib/types.ts"
+    ],
+    "callees": []
+  }
+]

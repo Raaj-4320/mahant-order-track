@@ -44,18 +44,22 @@ const toSplitSettlementSnapshot = (
     };
   }
 
-  const usedAmount = clamp(split.paidNow ?? split.assignedAmount);
+  const orderPortionTotal = clamp(split.assignedAmount);
+  const legacyCreditUsed = clamp(split.paidNow ?? 0);
+  const resolvedOrderPortionTotal = orderPortionTotal || legacyCreditUsed;
+  const creditUsed = Math.min(resolvedOrderPortionTotal, legacyCreditUsed);
+  const remainingPayable = Math.max(0, resolvedOrderPortionTotal - creditUsed);
 
   return {
-    orderPortionTotal: usedAmount,
+    orderPortionTotal: resolvedOrderPortionTotal,
     existingCredit: 0,
-    creditUsed: usedAmount,
-    payableAfterCredit: 0,
-    remainingPayable: 0,
+    creditUsed,
+    payableAfterCredit: remainingPayable,
+    remainingPayable,
     newCreditCreated: 0,
     resultingCreditBalance: 0,
     paidNow: 0,
-    status: usedAmount > 0 ? "paid" : "unpaid",
+    status: remainingPayable > 0 ? "partial" : resolvedOrderPortionTotal > 0 ? "paid" : "unpaid",
     createdAt: now,
     updatedAt: now,
   };
@@ -300,7 +304,14 @@ const repairOrderSettlementEntriesFromSplits = async (
 };
 
 const splitCreditUsedAmount = (split: PaymentAgentOrderSplit) =>
-  clamp(split.settlementSnapshot?.creditUsed ?? split.paidNow ?? split.settlementSnapshot?.paidNow ?? 0);
+  clamp(
+    split.settlementSnapshot?.creditUsed
+    ?? (
+      clamp(split.settlementSnapshot?.orderPortionTotal ?? 0) > 0 || clamp(split.assignedAmount ?? 0) > 0
+        ? 0
+        : split.paidNow ?? split.settlementSnapshot?.paidNow ?? 0
+    ),
+  );
 
 const splitRemainingPayableAmount = (split: PaymentAgentOrderSplit) =>
   clamp(split.settlementSnapshot?.remainingPayable ?? Math.max(0, clamp(split.assignedAmount) - splitCreditUsedAmount(split)));
@@ -414,17 +425,23 @@ const rebuildOrderSplitsFromEvents = (order: Order) => {
     const existingAssigned = matchingSplits.reduce((sum, split) => sum + clamp(split.assignedAmount), 0);
     const existingCreditUsed = matchingSplits.reduce((sum, split) => sum + splitCreditUsedAmount(split), 0);
     const groupedEventTotal = events.reduce((sum, event) => sum + clamp(event.amount), 0);
+    const existingOrderPortionTotal = matchingSplits.reduce((sum, split) => sum + clamp(split.settlementSnapshot?.orderPortionTotal ?? 0), 0);
+    const fallbackAssignedAmount = existingAssigned || existingOrderPortionTotal || existingCreditUsed;
 
-    if (groupedEventTotal === existingCreditUsed) {
+    if (groupedEventTotal > 0 && groupedEventTotal === existingAssigned && groupedEventTotal === existingOrderPortionTotal) {
+      nextSplits.push(...matchingSplits);
+      continue;
+    }
+    if (groupedEventTotal <= 0 && fallbackAssignedAmount <= 0) {
       nextSplits.push(...matchingSplits);
       continue;
     }
 
     const primarySplit = matchingSplits[0] ?? null;
     const existingRemaining = matchingSplits.reduce((sum, split) => sum + splitRemainingPayableAmount(split), 0);
-    const hasValidAssignedShape = existingAssigned >= groupedEventTotal && existingAssigned === existingCreditUsed + existingRemaining;
-    const assignedAmount = hasValidAssignedShape ? existingAssigned : groupedEventTotal;
-    const creditUsed = Math.min(groupedEventTotal, assignedAmount);
+    const assignedAmount = groupedEventTotal > 0 ? groupedEventTotal : fallbackAssignedAmount;
+    const existingCredit = clamp(primarySplit?.settlementSnapshot?.existingCredit ?? 0);
+    const creditUsed = Math.min(existingCredit, assignedAmount);
     const remainingPayable = Math.max(0, assignedAmount - creditUsed);
     const firstEvent = events[0]!;
     const replacementSplit: PaymentAgentOrderSplit = {
@@ -434,18 +451,18 @@ const rebuildOrderSplitsFromEvents = (order: Order) => {
       paymentAgentName: firstEvent.paymentAgentName || primarySplit?.paymentAgentName || firstEvent.paymentAgentSnapshot?.name || primarySplit?.paymentAgentSnapshot?.name || "",
       paymentAgentSnapshot: firstEvent.paymentAgentSnapshot || primarySplit?.paymentAgentSnapshot,
       assignedAmount,
-      paidNow: creditUsed,
+      paidNow: 0,
       note: events.map((event) => event.note?.trim()).filter(Boolean).join(" | ") || primarySplit?.note,
       settlementSnapshot: {
         orderPortionTotal: assignedAmount,
-        existingCredit: clamp(primarySplit?.settlementSnapshot?.existingCredit ?? 0),
+        existingCredit,
         creditUsed,
         payableAfterCredit: remainingPayable,
         remainingPayable,
         newCreditCreated: clamp(primarySplit?.settlementSnapshot?.newCreditCreated ?? 0),
-        resultingCreditBalance: Math.max(0, clamp(primarySplit?.settlementSnapshot?.existingCredit ?? 0) - creditUsed),
-        paidNow: creditUsed,
-        status: remainingPayable > 0 ? "partial" : creditUsed > 0 ? "paid" : "unpaid",
+        resultingCreditBalance: Math.max(0, existingCredit - creditUsed),
+        paidNow: 0,
+        status: remainingPayable > 0 ? "partial" : assignedAmount > 0 ? "paid" : "unpaid",
         createdAt: primarySplit?.settlementSnapshot?.createdAt || firstEvent.createdAt || order.updatedAt || order.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       },
@@ -523,6 +540,9 @@ const rebuildOrderSplitsFromEvents = (order: Order) => {
     logs,
   };
 };
+
+export const buildRepairViewOrderFromEvents = (order: Order): Order =>
+  rebuildOrderSplitsFromEvents(order).order;
 
 const buildOpeningCreditEntry = (agent: PaymentAgent, amount: number, now: string): PaymentAgentLedgerEntry => ({
   id: `opening-credit-${agent.id}`,

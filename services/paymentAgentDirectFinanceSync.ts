@@ -70,6 +70,10 @@ export const splitOrderPortionAmount = (order: Order, split: PaymentAgentOrderSp
 export const splitUsedAmount = (split: PaymentAgentOrderSplit) => {
   const fromCreditUsed = clamp(split.settlementSnapshot?.creditUsed);
   if (fromCreditUsed > 0) return fromCreditUsed;
+  const hasExplicitAssignedAmount =
+    clamp(split.settlementSnapshot?.orderPortionTotal) > 0
+    || clamp(split.assignedAmount) > 0;
+  if (hasExplicitAssignedAmount) return 0;
   const paidNow = clamp(split.paidNow);
   if (paidNow > 0) return paidNow;
   return clamp(split.settlementSnapshot?.paidNow);

@@ -11,7 +11,7 @@ import { isDashboardOrder } from "@/services/selectors";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
-import { useEffect, useMemo, useState, type Dispatch, type MouseEvent, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction } from "react";
 import { logPageAccess } from "@/lib/logger";
 import { ordersDataSource } from "@/lib/runtimeConfig";
 import { OrderLinesDetailModal } from "@/components/orders/OrderLinesDetailModal";
@@ -22,6 +22,7 @@ import { getOrderPaymentAgentDisplay } from "@/lib/orderDisplay";
 import { getOrdersService } from "@/services/ordersService";
 import { useRouter } from "next/navigation";
 import { useDashboardVisibility } from "@/components/auth/DashboardVisibilityContext";
+import { dashboardSettingsFirebaseService } from "@/services/firebase/dashboardSettingsFirebaseService";
 import Link from "next/link";
 
 type DashboardPdfRow = {
@@ -156,6 +157,7 @@ export default function DashboardPage() {
   const [detailIndexes, setDetailIndexes] = useState<Record<string, number>>({});
   const [reviewGroupKey, setReviewGroupKey] = useState<string | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [loadingDateNotesReady, setLoadingDateNotesReady] = useState(!isFirebaseOrdersMode);
   const [groupNotes, setGroupNotes] = useState<Record<string, string>>(() => {
     if (typeof window === "undefined") return {};
     try {
@@ -165,6 +167,8 @@ export default function DashboardPage() {
       return {};
     }
   });
+  const initialLocalGroupNotesRef = useRef(groupNotes);
+  const noteSaveTimersRef = useRef<Record<string, number>>({});
   const sourceOrders = useMemo(() => {
     const base = isFirebaseOrdersMode ? remoteOrders : orders;
     return base.filter(isDashboardOrder);
@@ -175,9 +179,36 @@ export default function DashboardPage() {
   }, [ordersSource]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(DASHBOARD_LOADING_NOTES_KEY, JSON.stringify(groupNotes));
-  }, [groupNotes]);
+    Object.values(noteSaveTimersRef.current).forEach((timerId) => window.clearTimeout(timerId));
+    noteSaveTimersRef.current = {};
+    let cancelled = false;
+
+    if (!isFirebaseOrdersMode) {
+      setLoadingDateNotesReady(true);
+      return;
+    }
+
+    void (async () => {
+      try {
+        const remoteNotes = await dashboardSettingsFirebaseService.getLoadingDateNotes();
+        if (cancelled) return;
+        setGroupNotes({
+          ...initialLocalGroupNotesRef.current,
+          ...remoteNotes,
+        });
+      } catch {
+        // Keep browser-stored notes as the temporary fallback if Firestore is unavailable.
+      } finally {
+        if (!cancelled) setLoadingDateNotesReady(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      Object.values(noteSaveTimersRef.current).forEach((timerId) => window.clearTimeout(timerId));
+      noteSaveTimersRef.current = {};
+    };
+  }, [isFirebaseOrdersMode]);
 
   useEffect(() => {
     if (dashboardVisible) return;
@@ -384,6 +415,51 @@ export default function DashboardPage() {
     );
   };
 
+  const scheduleLoadingDateNoteSave = (groupKey: string, note: string) => {
+    if (!isFirebaseOrdersMode || !loadingDateNotesReady || typeof window === "undefined") return;
+    const existingTimer = noteSaveTimersRef.current[groupKey];
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+    }
+    noteSaveTimersRef.current[groupKey] = window.setTimeout(() => {
+      delete noteSaveTimersRef.current[groupKey];
+      void dashboardSettingsFirebaseService.saveLoadingDateNote(groupKey, note);
+    }, 400);
+  };
+
+  const getPersistedGroupPdfRows = async (group: DashboardLoadingGroup): Promise<LoadingDatePdfPreviewRow[]> => {
+    if (!isFirebaseOrdersMode) {
+      const currentGroup = loadingGroups.find((entry) => (entry.loadingDate || LOADING_DATE_EMPTY_LABEL) === (group.loadingDate || LOADING_DATE_EMPTY_LABEL));
+      return currentGroup?.pdfRows || group.pdfRows;
+    }
+
+    const latestOrders = await Promise.all(
+      Array.from(new Set(group.pdfRows.map((row) => row.orderId))).map(async (orderId) => {
+        const order = await ordersService.getOrderById(orderId);
+        return [orderId, order] as const;
+      }),
+    );
+    const latestOrderMap = new Map<string, Order | null>(latestOrders);
+
+    return group.pdfRows.map((row) => {
+      const order = latestOrderMap.get(row.orderId);
+      const line = order?.lines.find((entry) => entry.id === row.lineId);
+      if (!order || !line) return row;
+      return {
+        orderId: order.id,
+        lineId: line.id,
+        orderNumber: order.number || order.orderNumber || row.orderNumber,
+        imageUrl: line.productPhotoUrl || line.photoUrl || row.imageUrl,
+        marka: line.marka || line.productSnapshot?.name || row.marka,
+        ctns: Number(line.totalCtns) || 0,
+        pcsPerCtn: Number(line.pcsPerCtn) || 0,
+        totalPcs: lineTotalPcs(line),
+        customer: getLineCustomerDisplay(line, customers) || row.customer,
+        customerRate: line.customerRate || "",
+      };
+    });
+  };
+
   const handleSaveCustomerRates = async (group: DashboardLoadingGroup, rows: LoadingDatePdfPreviewRow[]) => {
     const changedByOrderId = new Map<string, Map<string, string>>();
     rows.forEach((row) => {
@@ -439,6 +515,18 @@ export default function DashboardPage() {
     } finally {
       setReviewBusy(false);
     }
+  };
+
+  const handleGenerateGroupPdf = async (group: DashboardLoadingGroup, rows: LoadingDatePdfPreviewRow[], includeCustomerRate: boolean) => {
+    const hasPendingRateChanges = rows.some((row) => {
+      const original = group.pdfRows.find((entry) => entry.lineId === row.lineId);
+      return (original?.customerRate || "") !== (row.customerRate || "");
+    });
+    if (hasPendingRateChanges) {
+      await handleSaveCustomerRates(group, rows);
+    }
+    const persistedRows = await getPersistedGroupPdfRows(group);
+    exportGroup(group, persistedRows, includeCustomerRate);
   };
 
   const summaryGridLayout = useMemo(() => {
@@ -603,12 +691,15 @@ export default function DashboardPage() {
                           <div className="min-w-0 px-2" onClick={(event) => event.stopPropagation()}>
                             <Input
                               value={groupNotes[group.loadingDate || LOADING_DATE_EMPTY_LABEL] || ""}
-                              onChange={(event) =>
+                              onChange={(event) => {
+                                const groupKey = group.loadingDate || LOADING_DATE_EMPTY_LABEL;
+                                const nextValue = event.target.value;
                                 setGroupNotes((prev) => ({
                                   ...prev,
-                                  [group.loadingDate || LOADING_DATE_EMPTY_LABEL]: event.target.value,
-                                }))
-                              }
+                                  [groupKey]: nextValue,
+                                }));
+                                scheduleLoadingDateNoteSave(groupKey, nextValue);
+                              }}
                               placeholder="Add loading-date notes"
                               className="h-8 w-full rounded-lg border border-border bg-bg-card px-2.5 text-[13px]"
                             />
@@ -787,8 +878,7 @@ export default function DashboardPage() {
         }}
         onGenerate={async (rows, includeCustomerRate) => {
           if (!reviewGroup) return;
-          await handleSaveCustomerRates(reviewGroup, rows);
-          exportGroup(reviewGroup, rows, includeCustomerRate);
+          await handleGenerateGroupPdf(reviewGroup, rows, includeCustomerRate);
         }}
       />
     </PageShell>
