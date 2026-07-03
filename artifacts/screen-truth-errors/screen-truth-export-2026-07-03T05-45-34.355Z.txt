@@ -1,0 +1,5 @@
+page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3001/
+Call log:
+[2m  - navigating to "http://localhost:3001/", waiting until "domcontentloaded"[22m
+
+    at main (D:\mahant-version-backward\scripts\export-screen-truth.ts:393:16)

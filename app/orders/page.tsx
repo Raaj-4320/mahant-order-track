@@ -47,6 +47,7 @@ import { getPaymentAgentsService } from "@/services/paymentAgentsService";
 import { measurePerfAsync, measurePerfSync, runPerfAction } from "@/lib/perfDebug";
 import { getOrderPaymentAgentLinkedAgentIds, getOrderPaymentAgentSplits } from "@/services/settlement/paymentAgentSplits";
 import { calculatePaymentAgentLiveFinance, splitOrderPortionAmount, splitUsedAmount } from "@/services/paymentAgentDirectFinanceSync";
+import { didPaymentAgentBreakdownChange, logPaymentAgentStateTransition, preservePaymentAgentStateForNonPaymentUpdate } from "@/services/orders/paymentAgentState";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const createPaymentAgentSplitId = () => `pas-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -604,86 +605,6 @@ const applyPaymentAgentDraftState = (
     paymentAgentPaymentEvents: events.length > 0 ? events : [createEmptyPaymentAgentPaymentEvent()],
   };
 };
-const normalizeFinanceLineForComparison = (line: Order["lines"][number]) => {
-  const seeded = seedDetailBoxesFromLegacy(line);
-  return {
-    id: (seeded.id || "").trim(),
-    totalCtns: Number(seeded.totalCtns) || 0,
-    pcsPerCtn: Number(seeded.pcsPerCtn) || 0,
-    rmbPerPcs: Number(seeded.rmbPerPcs) || 0,
-  };
-};
-const normalizeFinanceSplitForComparison = (split: PaymentAgentOrderSplit) => ({
-  id: (split.id || "").trim(),
-  paymentAgentId: (split.paymentAgentId || "").trim(),
-  paymentBy: (split.paymentBy || "").trim(),
-  paymentAgentName: (split.paymentAgentName || "").trim(),
-  paymentAgentSnapshot: split.paymentAgentSnapshot
-    ? {
-        id: (split.paymentAgentSnapshot.id || "").trim(),
-        name: (split.paymentAgentSnapshot.name || "").trim(),
-        code: (split.paymentAgentSnapshot.code || "").trim(),
-      }
-    : undefined,
-  assignedAmount: Number(split.assignedAmount) || 0,
-  paidNow: Number(split.paidNow) || 0,
-  note: (split.note || "").trim(),
-});
-const normalizeFinancePaymentEventForComparison = (event: PaymentAgentPaymentEvent) => ({
-  id: (event.id || "").trim(),
-  paymentAgentId: (event.paymentAgentId || "").trim(),
-  paymentBy: (event.paymentBy || "").trim(),
-  paymentAgentName: (event.paymentAgentName || "").trim(),
-  paymentAgentSnapshot: event.paymentAgentSnapshot
-    ? {
-        id: (event.paymentAgentSnapshot.id || "").trim(),
-        name: (event.paymentAgentSnapshot.name || "").trim(),
-        code: (event.paymentAgentSnapshot.code || "").trim(),
-      }
-    : undefined,
-  amount: Number(event.amount) || 0,
-  note: (event.note || "").trim(),
-});
-const normalizeFinanceOrderForComparison = (order: Order) => ({
-  shippingPrice: Number(order.shippingPrice) || 0,
-  orderTotal: orderTotal(order),
-  paymentAgentId: (order.paymentAgentId || "").trim(),
-  paymentBy: (order.paymentBy || "").trim(),
-  paymentByName: (order.paymentByName || "").trim(),
-  paymentAgentName: (order.paymentAgentName || "").trim(),
-  paymentAgentSnapshot: order.paymentAgentSnapshot
-    ? {
-        id: (order.paymentAgentSnapshot.id || "").trim(),
-        name: (order.paymentAgentSnapshot.name || "").trim(),
-        code: (order.paymentAgentSnapshot.code || "").trim(),
-      }
-    : undefined,
-  lines: (order.lines || [])
-    .map(normalizeFinanceLineForComparison)
-    .sort((left, right) => left.id.localeCompare(right.id)),
-  paymentAgentSplits: getEditablePaymentAgentSplits(order)
-    .map(normalizeFinanceSplitForComparison)
-    .sort((left, right) => left.id.localeCompare(right.id)),
-  paymentAgentPaymentEvents: getEditablePaymentAgentEvents(order)
-    .map(normalizeFinancePaymentEventForComparison)
-    .sort((left, right) => left.id.localeCompare(right.id)),
-});
-const financeFieldsChanged = (beforeOrder: Order, afterOrder: Order) =>
-  JSON.stringify(normalizeFinanceOrderForComparison(beforeOrder)) !== JSON.stringify(normalizeFinanceOrderForComparison(afterOrder));
-const preserveOrderPaymentAgentState = (sourceOrder: Order, targetOrder: Order): Order => ({
-  ...targetOrder,
-  paymentAgentId: sourceOrder.paymentAgentId,
-  paymentBy: sourceOrder.paymentBy,
-  paymentByName: sourceOrder.paymentByName,
-  paymentAgentName: sourceOrder.paymentAgentName,
-  paymentAgentSnapshot: sourceOrder.paymentAgentSnapshot,
-  paymentAgentSplits: sourceOrder.paymentAgentSplits,
-  paymentAgentPaymentEvents: sourceOrder.paymentAgentPaymentEvents,
-  paymentAgentSettlementSnapshot: sourceOrder.paymentAgentSettlementSnapshot,
-  paidAmount: sourceOrder.paidAmount,
-  dueAmount: sourceOrder.dueAmount,
-  paymentStatus: sourceOrder.paymentStatus,
-});
 const rebuildOrderPaymentAgentStateForSave = async (
   order: Order,
   resolvePaymentAgentEventsForSave: (
@@ -1344,23 +1265,26 @@ export default function OrdersPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    const shouldRebuildPaymentAgentState = financeFieldsChanged(order, loadingDateUpdatedOrder);
-    const beforeEligible = isOrderEligibleForCreditSettlement(order);
+    const shouldRebuildPaymentAgentState = didPaymentAgentBreakdownChange(order, loadingDateUpdatedOrder);
     setLineLoadingDateModal((current) => (current ? { ...current, saving: true } : current));
     try {
       const updatedOrder = shouldRebuildPaymentAgentState
         ? await rebuildOrderPaymentAgentStateForSave(loadingDateUpdatedOrder, resolvePaymentAgentEventsForSave)
-        : preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
-      const afterEligible = isOrderEligibleForCreditSettlement(updatedOrder);
+        : preservePaymentAgentStateForNonPaymentUpdate(order, loadingDateUpdatedOrder, { reason: "line_loading_date_save" });
+      if (shouldRebuildPaymentAgentState) {
+        logPaymentAgentStateTransition("[PAYMENT_AGENT_STATE_REBUILT]", { orderId: updatedOrder.id, reason: "line_loading_date_save" });
+      }
       if (isFirebaseOrdersMode) {
         await upsertFirebaseOrder(updatedOrder);
-        if (shouldRebuildPaymentAgentState || beforeEligible !== afterEligible) {
-          if (afterEligible) await applyOrderSettlement(updatedOrder);
+        if (shouldRebuildPaymentAgentState) {
+          if (isOrderEligibleForCreditSettlement(updatedOrder)) await applyOrderSettlement(updatedOrder);
           else await reverseOrderSettlement(updatedOrder);
         }
       } else {
         upsertOrder(updatedOrder);
-        await recalculateFromOrders(orders.filter((entry) => entry.id !== updatedOrder.id).concat(updatedOrder));
+        if (shouldRebuildPaymentAgentState) {
+          await recalculateFromOrders(orders.filter((entry) => entry.id !== updatedOrder.id).concat(updatedOrder));
+        }
       }
       setLineLoadingDateModal(null);
       pushToast({ tone: "success", text: "Loading dates updated." });
@@ -2144,32 +2068,20 @@ export default function OrdersPage() {
           for (const order of dirtyOrders) {
             const latestOrder = await ordersService.getOrderById(order.id);
             const baseOrder = latestOrder ?? order;
-            await upsertFirebaseOrder({
+            await upsertFirebaseOrder(preservePaymentAgentStateForNonPaymentUpdate(baseOrder, {
               ...baseOrder,
-              paymentAgentId: baseOrder.paymentAgentId,
-              paymentBy: baseOrder.paymentBy,
-              paymentByName: baseOrder.paymentByName,
-              paymentAgentName: baseOrder.paymentAgentName,
-              paymentAgentSnapshot: baseOrder.paymentAgentSnapshot,
-              paymentAgentSplits: baseOrder.paymentAgentSplits,
-              paymentAgentPaymentEvents: baseOrder.paymentAgentPaymentEvents,
-              paymentAgentSettlementSnapshot: baseOrder.paymentAgentSettlementSnapshot,
-              dependencyMap: baseOrder.dependencyMap,
-              paidAmount: baseOrder.paidAmount,
-              dueAmount: baseOrder.dueAmount,
-              paymentStatus: baseOrder.paymentStatus,
               wechatId: order.wechatId.trim(),
               updatedAt: new Date().toISOString(),
-            });
+            }, { reason: "wechat_normalization" }));
           }
           await reloadFirebaseOrders();
         } else {
           dirtyOrders.forEach((order) => {
-            upsertOrder({
+            upsertOrder(preservePaymentAgentStateForNonPaymentUpdate(order, {
               ...order,
               wechatId: order.wechatId.trim(),
               updatedAt: new Date().toISOString(),
-            });
+            }, { reason: "wechat_normalization" }));
           });
         }
         pushToast({ tone: "info", text: `Normalized WeChat ID spacing for ${dirtyOrders.length} saved order${dirtyOrders.length === 1 ? "" : "s"}.` });
@@ -2321,23 +2233,26 @@ export default function OrdersPage() {
       updatedAt: new Date().toISOString(),
       lines: order.lines.map((line) => ({ ...line, loadingDate: pending.loadingDate || "" })),
     };
-    const shouldRebuildPaymentAgentState = financeFieldsChanged(order, loadingDateUpdatedOrder);
-    const beforeEligible = isOrderEligibleForCreditSettlement(order);
+    const shouldRebuildPaymentAgentState = didPaymentAgentBreakdownChange(order, loadingDateUpdatedOrder);
     setRowEdits((prev) => ({ ...prev, [order.id]: { ...pending, saving: true } }));
 try {
       const updated = shouldRebuildPaymentAgentState
         ? await rebuildOrderPaymentAgentStateForSave(loadingDateUpdatedOrder, resolvePaymentAgentEventsForSave)
-        : preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
-      const afterEligible = isOrderEligibleForCreditSettlement(updated);
+        : preservePaymentAgentStateForNonPaymentUpdate(order, loadingDateUpdatedOrder, { reason: "inline_loading_date_save" });
+      if (shouldRebuildPaymentAgentState) {
+        logPaymentAgentStateTransition("[PAYMENT_AGENT_STATE_REBUILT]", { orderId: updated.id, reason: "inline_loading_date_save" });
+      }
       if (isFirebaseOrdersMode) {
         await upsertFirebaseOrder(updated);
-        if (shouldRebuildPaymentAgentState || beforeEligible !== afterEligible) {
-          if (afterEligible) await applyOrderSettlement(updated);
+        if (shouldRebuildPaymentAgentState) {
+          if (isOrderEligibleForCreditSettlement(updated)) await applyOrderSettlement(updated);
           else await reverseOrderSettlement(updated);
         }
       } else {
         upsertOrder(updated);
-        await recalculateFromOrders(orders.filter((x) => x.id !== updated.id).concat(updated));
+        if (shouldRebuildPaymentAgentState) {
+          await recalculateFromOrders(orders.filter((x) => x.id !== updated.id).concat(updated));
+        }
       }
       setRowEdits((prev) => {
         const copy = { ...prev };
@@ -2363,12 +2278,11 @@ try {
     const mergedOrders = activeOrders.some((entry) => entry.id === nextOrder.id)
       ? activeOrders.map((entry) => (entry.id === nextOrder.id ? nextOrder : entry))
       : [nextOrder, ...activeOrders];
-    const shouldRebuildPaymentAgentState = financeFieldsChanged(previousOrder, nextOrder);
-    const settlementEligibilityChanged = isOrderEligibleForCreditSettlement(previousOrder) !== isOrderEligibleForCreditSettlement(nextOrder);
+    const shouldRebuildPaymentAgentState = didPaymentAgentBreakdownChange(previousOrder, nextOrder);
     const orderNumberChanged = normalizeEditableOrderNumber(previousOrder.number || previousOrder.orderNumber)
       !== normalizeEditableOrderNumber(nextOrder.number || nextOrder.orderNumber);
     const shouldRefreshCustomers = hasLinkedCustomerInOrder(previousOrder) || hasLinkedCustomerInOrder(nextOrder);
-    const shouldRefreshPaymentAgents = hasLinkedPaymentAgent(previousOrder) || hasLinkedPaymentAgent(nextOrder);
+    const shouldRefreshPaymentAgents = shouldRebuildPaymentAgentState && (hasLinkedPaymentAgent(previousOrder) || hasLinkedPaymentAgent(nextOrder));
     const warnings: string[] = [];
     const syncTasks: Promise<void>[] = [];
 
@@ -2384,7 +2298,7 @@ try {
       })());
     }
 
-    if (shouldRebuildPaymentAgentState || settlementEligibilityChanged) {
+    if (shouldRebuildPaymentAgentState) {
       syncTasks.push((async () => {
         try {
           const nextLinkedPaymentAgentIds = getOrderPaymentAgentLinkedAgentIds(nextOrder);
@@ -2458,17 +2372,24 @@ try {
   };
 
   const persistOutsideEditedOrder = async (previousOrder: Order, nextOrder: Order) => {
-    const preparedOrder = financeFieldsChanged(previousOrder, nextOrder)
+    const shouldRebuildPaymentAgentState = didPaymentAgentBreakdownChange(previousOrder, nextOrder);
+    const preparedOrder = shouldRebuildPaymentAgentState
       ? await rebuildOrderPaymentAgentStateForSave(nextOrder, resolvePaymentAgentEventsForSave)
-      : preserveOrderPaymentAgentState(previousOrder, nextOrder);
+      : preservePaymentAgentStateForNonPaymentUpdate(previousOrder, nextOrder, { reason: "outside_edit_save" });
+
+    if (shouldRebuildPaymentAgentState) {
+      logPaymentAgentStateTransition("[PAYMENT_AGENT_STATE_REBUILT]", { orderId: preparedOrder.id, reason: "outside_edit_save" });
+    }
 
     if (isFirebaseOrdersMode) {
       return upsertFirebaseOrder(preparedOrder as any);
     }
 
     upsertOrder(preparedOrder);
-    const mergedOrders = orders.filter((entry) => entry.id !== preparedOrder.id).concat(preparedOrder);
-    await recalculateFromOrders(mergedOrders);
+    if (shouldRebuildPaymentAgentState) {
+      const mergedOrders = orders.filter((entry) => entry.id !== preparedOrder.id).concat(preparedOrder);
+      await recalculateFromOrders(mergedOrders);
+    }
     return preparedOrder;
   };
 
@@ -2640,29 +2561,44 @@ try {
         return;
       }
       saveAudit.mark("validation:done", { draftMode: true, forceDraft, isValid: validation.isValid });
-      let draftSplitResolution: Awaited<ReturnType<typeof resolvePaymentAgentEventsForSave>>;
-      try {
-        saveAudit.mark("paymentAgentResolve:start");
-        draftSplitResolution = await resolvePaymentAgentEventsForSave(
-          cleanedDraft.paymentAgentPaymentEvents,
-          orderTotal({ ...cleanedDraft, lines: meaningfulLines }),
-          cleanedDraft.paymentAgentSplits ?? [],
-        );
-        saveAudit.mark("paymentAgentResolve:end", {
-          resolvedAgentId: draftSplitResolution.primaryAgent?.id || null,
-          splitCount: draftSplitResolution.splits.length,
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        setOrderSaveState("idle");
-        saveAudit.flush("save:error", { stage: "payment_agent_resolve", message });
-        pushToast({ tone: "danger", text: `Payment agent selection failed: ${message}` });
-        return;
-      }
-      const draftOrderBase = applyPaymentAgentDraftState(cleanedDraft, draftSplitResolution.splits, draftSplitResolution.events);
-      const draftPaidAmount = calculateOrderAgentPaidTotal(draftSplitResolution.splits);
       const draftTotalAmount = orderTotal({ ...cleanedDraft, lines: meaningfulLines });
-      const draftDueAmount = calculateOrderRemainingPayable(draftTotalAmount, draftSplitResolution.splits);
+      const shouldRebuildDraftPaymentAgentState = !editingOrder || didPaymentAgentBreakdownChange(editingOrder, cleanedDraft);
+      let draftOrderBase: Order;
+      let draftPaidAmount = editingOrder?.paidAmount ?? 0;
+      let draftDueAmount = editingOrder?.dueAmount ?? draftTotalAmount;
+
+      if (shouldRebuildDraftPaymentAgentState) {
+        let draftSplitResolution: Awaited<ReturnType<typeof resolvePaymentAgentEventsForSave>>;
+        try {
+          saveAudit.mark("paymentAgentResolve:start");
+          draftSplitResolution = await resolvePaymentAgentEventsForSave(
+            cleanedDraft.paymentAgentPaymentEvents,
+            draftTotalAmount,
+            cleanedDraft.paymentAgentSplits ?? [],
+          );
+          saveAudit.mark("paymentAgentResolve:end", {
+            resolvedAgentId: draftSplitResolution.primaryAgent?.id || null,
+            splitCount: draftSplitResolution.splits.length,
+          });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          setOrderSaveState("idle");
+          saveAudit.flush("save:error", { stage: "payment_agent_resolve", message });
+          pushToast({ tone: "danger", text: `Payment agent selection failed: ${message}` });
+          return;
+        }
+        draftOrderBase = applyPaymentAgentDraftState(cleanedDraft, draftSplitResolution.splits, draftSplitResolution.events);
+        draftPaidAmount = calculateOrderAgentPaidTotal(draftSplitResolution.splits);
+        draftDueAmount = calculateOrderRemainingPayable(draftTotalAmount, draftSplitResolution.splits);
+        logPaymentAgentStateTransition("[PAYMENT_AGENT_STATE_REBUILT]", {
+          orderId: editingOrder?.id || cleanedDraft.id,
+          reason: "draft_save",
+        });
+      } else {
+        saveAudit.mark("paymentAgentResolve:skipped", { reason: "payment_agent_unchanged" });
+        draftOrderBase = preservePaymentAgentStateForNonPaymentUpdate(editingOrder, cleanedDraft, { reason: "draft_save" });
+      }
+
       const draftOrder = {
         ...draftOrderBase,
         number: cleanedDraft.number,
@@ -2671,8 +2607,10 @@ try {
         status: "draft" as const,
         paidAmount: draftPaidAmount,
         dueAmount: draftDueAmount,
-        paymentStatus: getOrderPaymentStatusFromDue(draftTotalAmount, draftDueAmount),
-        paymentAgentSettlementSnapshot: undefined,
+        paymentStatus: shouldRebuildDraftPaymentAgentState
+          ? getOrderPaymentStatusFromDue(draftTotalAmount, draftDueAmount)
+          : (editingOrder?.paymentStatus ?? getOrderPaymentStatusFromDue(draftTotalAmount, draftDueAmount)),
+        paymentAgentSettlementSnapshot: shouldRebuildDraftPaymentAgentState ? undefined : editingOrder?.paymentAgentSettlementSnapshot,
       };
       saveAudit.mark("orderPayload:built", { status: "draft" });
       try {
@@ -2788,7 +2726,7 @@ try {
           orderNumber: finalOrderNumber,
           ...deriveOrderSeriesFields(finalOrderNumber),
         } as Order;
-    const shouldRebuildPaymentAgentState = !editingOrder || financeFieldsChanged(editingOrder, editComparisonOrder);
+    const shouldRebuildPaymentAgentState = !editingOrder || didPaymentAgentBreakdownChange(editingOrder, editComparisonOrder);
     let resolvedAgent: PaymentAgent | null = null;
     let resolvedSplitsForSave: PaymentAgentOrderSplit[] = [];
     let resolvedEventsForSave: PaymentAgentPaymentEvent[] = [];
@@ -2828,12 +2766,16 @@ try {
         resolvedEventsForSave,
       );
       resolvedPaymentAgentId = resolvedAgent?.id || resolvedDraftWithSplits.paymentAgentId || "";
+      logPaymentAgentStateTransition("[PAYMENT_AGENT_STATE_REBUILT]", {
+        orderId: editingOrder?.id || cleanedDraft.id,
+        reason: "normal_save",
+      });
     } else {
       saveAudit.mark("paymentAgentResolve:skipped", { reason: "finance_fields_unchanged" });
-      resolvedDraftWithSplits = preserveOrderPaymentAgentState(editingOrder, {
+      resolvedDraftWithSplits = preservePaymentAgentStateForNonPaymentUpdate(editingOrder, {
         ...cleanedDraft,
         lines: resolvedLines,
-      });
+      }, { reason: "normal_save" });
       resolvedSplitsForSave = (resolvedDraftWithSplits.paymentAgentSplits ?? []).map(normalizeDraftPaymentSplit);
       resolvedEventsForSave = (resolvedDraftWithSplits.paymentAgentPaymentEvents ?? []).map(normalizeDraftPaymentEvent);
       resolvedPaymentAgentId = resolvedDraftWithSplits.paymentAgentId || "";
@@ -2892,7 +2834,6 @@ try {
     const mergedOrders = activeOrders.some((o) => o.id === savedOrder.id) ? activeOrders.map((o) => (o.id === savedOrder.id ? savedOrder : o)) : [savedOrder, ...activeOrders];
     logCustomer("skipped_unrelated_customer_upserts", { reason: "normal_save_should_not_rewrite_unrelated_customers", affectedCustomerIds: Array.from(new Set(savedOrder.lines.map((l) => l.customerId).filter(Boolean))) });
     const savedOrderPaymentAgentIds = getOrderPaymentAgentLinkedAgentIds(savedOrder);
-    const settlementEligibilityChanged = editingOrder ? isOrderEligibleForCreditSettlement(editingOrder) !== isOrderEligibleForCreditSettlement(savedOrder) : savedOrderPaymentAgentIds.length > 0;
     const result: OrderSideEffectResult = { mode: editingOrderId ? "edit" : "create", orderSaved: true, productsSynced: false, productSyncFailures: [], paymentSettlementApplied: !isFirebaseOrdersMode && savedOrderPaymentAgentIds.length > 0, paymentSettlementReversed: false, customerReceivablesApplied: false, customerReceivablesReversed: false, generatedProductsArchived: editingOrderId ? false : true, blocked: false, warnings: [], errors: [] };
     const affectedCustomerIds = Array.from(new Set(savedOrder.lines.map((l) => l.customerId).filter(Boolean)));
     const generatedProductIds = savedOrder.lines.map((l) => `order-line-${savedOrder.id}-${l.id}`);
@@ -2949,7 +2890,7 @@ try {
         }
       })());
 
-      if (isFirebaseOrdersMode && savedOrderPaymentAgentIds.length > 0 && (shouldRebuildPaymentAgentState || settlementEligibilityChanged)) {
+      if (isFirebaseOrdersMode && savedOrderPaymentAgentIds.length > 0 && shouldRebuildPaymentAgentState) {
         syncTasks.push((async () => {
           saveAudit.mark("paymentAgentLedger:start");
           try {
@@ -2964,7 +2905,7 @@ try {
             saveAudit.mark("paymentAgentLedger:end", { applied: result.paymentSettlementApplied });
           }
         })());
-      } else if (isFirebaseOrdersMode && editingOrder && getOrderPaymentAgentLinkedAgentIds(editingOrder).length > 0 && (shouldRebuildPaymentAgentState || settlementEligibilityChanged)) {
+      } else if (isFirebaseOrdersMode && editingOrder && getOrderPaymentAgentLinkedAgentIds(editingOrder).length > 0 && shouldRebuildPaymentAgentState) {
         syncTasks.push((async () => {
           saveAudit.mark("paymentAgentLedger:start");
           try {
@@ -3801,22 +3742,22 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                   >
                     <div className={rowClass} style={{ gridTemplateColumns: historyGridTemplate }}>
                       <div className="min-w-0 px-1 py-1.5 text-center">
-                        <div
-                          className="min-w-0"
+                        <button
+                          type="button"
+                          className="block w-full rounded-md px-1 py-1 text-center text-[18px] font-bold leading-tight transition-colors hover:bg-bg-subtle"
+                          title={order.number || order.orderNumber || "Draft"}
+                          onClick={(event) => {
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setOrderContextMenu({ order, x: rect.left, y: rect.bottom + 6 });
+                          }}
                           onContextMenu={(event) => {
                             event.preventDefault();
-                            setOrderContextMenu({ order, x: event.clientX, y: event.clientY });
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setOrderContextMenu({ order, x: rect.left, y: rect.bottom + 6 });
                           }}
                         >
-                          {renderOutsideEditableField({
-                            order,
-                            field: "orderNumber",
-                            displayValue: order.number || order.orderNumber || "Draft",
-                            placeholder: "Set order number",
-                            buttonClassName: "block w-full rounded-md px-1 py-1 text-center text-[18px] font-bold leading-tight transition-colors hover:bg-bg-subtle",
-                            inputClassName: "h-8 min-w-0 text-[13px] font-semibold",
-                          })}
-                        </div>
+                          {order.number || order.orderNumber || "Draft"}
+                        </button>
                       </div>
                       <div className="min-w-0 px-1 py-1.5 text-center">
                         {renderOutsideEditableField({
@@ -3918,14 +3859,22 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                       }) : customerName}</div></div>
                       <div className="min-w-0 pl-1 pr-2 py-1.5 text-center">
                         <div
-                          className="min-w-0 [&_button]:max-w-full [&_button]:text-[13.5px] [&_button]:leading-tight"
+                          className="min-w-0"
                           onContextMenu={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
                             openLineLoadingDateModal(order);
                           }}
                         >
-                          {canEditOperationalFields ? <LoadingDateControl compact debugOrderId={order.id} value={rowValue.loadingDate} onChange={(next) => { setRowEdit(order, { loadingDate: next }, "date_selected"); }} /> : <span className="text-[15px] text-fg-muted">{order.loadingDate ? formatDate(order.loadingDate) : "Set date"}</span>}
+                          {canEditOperationalFields ? (
+                            <LoadingDateControl
+                              compact
+                              debugOrderId={order.id}
+                              value={rowValue.loadingDate}
+                              onChange={(next) => { setRowEdit(order, { loadingDate: next }, "date_selected"); }}
+                              buttonClassName="inline-flex h-auto min-h-[28px] max-w-full rounded-md border-0 bg-transparent px-1 py-1 text-center text-[13.5px] font-semibold leading-tight text-fg hover:bg-bg-subtle"
+                            />
+                          ) : <span className="text-[15px] text-fg-muted">{order.loadingDate ? formatDate(order.loadingDate) : "Set date"}</span>}
                         </div>
                         {canEditOperationalFields && rowDirty ? <button type="button" title="Save row changes" aria-label="Save row changes" className="mt-1 inline-flex text-[10.5px] font-semibold text-brand transition-colors hover:underline disabled:opacity-60" disabled={rowValue.saving} onClick={() => { void saveRowEdit(order); }}>{rowValue.saving ? "Saving..." : "Save"}</button> : null}
                       </div>
@@ -3936,9 +3885,9 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                       </div>
                       <div className="px-0.5 py-1.5">
                         <div className="flex justify-center gap-0.5 whitespace-nowrap">
-                          <button type="button" title="View" aria-label="View" className="grid h-[28px] w-[28px] place-items-center rounded-md text-fg transition-colors hover:bg-bg-subtle" onClick={() => setViewOrder(order)}><Eye size={14} /></button>
-                          <button type="button" title="Edit" aria-label="Edit" className="grid h-[28px] w-[28px] place-items-center rounded-md text-fg transition-colors hover:bg-bg-subtle" onClick={() => startEdit(order)}><SquarePen size={14} /></button>
-                          <button type="button" title="Delete" aria-label="Delete" className="grid h-[28px] w-[28px] place-items-center rounded-md text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10" onClick={() => removeOrder(order)}><Trash2 size={14} /></button>
+                          <button type="button" title="View" aria-label="View" className="grid h-[36px] w-[36px] place-items-center rounded-lg text-fg transition-colors hover:bg-bg-subtle" onClick={() => setViewOrder(order)}><Eye size={16} /></button>
+                          <button type="button" title="Edit" aria-label="Edit" className="grid h-[36px] w-[36px] place-items-center rounded-lg text-fg transition-colors hover:bg-bg-subtle" onClick={() => startEdit(order)}><SquarePen size={16} /></button>
+                          <button type="button" title="Delete" aria-label="Delete" className="grid h-[36px] w-[36px] place-items-center rounded-lg text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10" onClick={() => removeOrder(order)}><Trash2 size={16} /></button>
                         </div>
                       </div>
                     </div>
@@ -4121,13 +4070,6 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
           style={{ top: orderContextMenu.y, left: orderContextMenu.x }}
           onMouseDown={(event) => event.stopPropagation()}
         >
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-fg transition-colors hover:bg-bg-subtle"
-            onClick={() => openLineLoadingDateModal(orderContextMenu.order)}
-          >
-            Set Loading Date
-          </button>
           <button
             type="button"
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-fg transition-colors hover:bg-bg-subtle"

@@ -1,0 +1,3 @@
+locator.waitFor: Target page, context or browser has been closed
+    at extractPaymentAgents (D:\mahant-version-backward\scripts\export-screen-truth.ts:237:17)
+    at async main (D:\mahant-version-backward\scripts\export-screen-truth.ts:397:45)

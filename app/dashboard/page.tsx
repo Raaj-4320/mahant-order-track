@@ -20,6 +20,7 @@ import { getLineCustomerDisplay } from "@/services/customers/customerResolution"
 import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary/image";
 import { getOrderPaymentAgentDisplay } from "@/lib/orderDisplay";
 import { getOrdersService } from "@/services/ordersService";
+import { preservePaymentAgentStateForNonPaymentUpdate } from "@/services/orders/paymentAgentState";
 import { useRouter } from "next/navigation";
 import { useDashboardVisibility } from "@/components/auth/DashboardVisibilityContext";
 import { dashboardSettingsFirebaseService } from "@/services/firebase/dashboardSettingsFirebaseService";
@@ -480,27 +481,15 @@ export default function DashboardPage() {
           ? await ordersService.getOrderById(orderId)
           : (sourceOrders.find((order) => order.id === orderId) ?? orders.find((order) => order.id === orderId) ?? sourceOrder);
         const baseOrder = latestOrder ?? sourceOrder;
-        const updatedOrder = {
+        const updatedOrder = preservePaymentAgentStateForNonPaymentUpdate(baseOrder, {
           ...baseOrder,
-          paymentAgentSplits: baseOrder.paymentAgentSplits,
-          paymentAgentPaymentEvents: baseOrder.paymentAgentPaymentEvents,
-          paymentAgentSettlementSnapshot: baseOrder.paymentAgentSettlementSnapshot,
-          dependencyMap: baseOrder.dependencyMap,
-          paidAmount: baseOrder.paidAmount,
-          dueAmount: baseOrder.dueAmount,
-          paymentStatus: baseOrder.paymentStatus,
-          paymentAgentId: baseOrder.paymentAgentId,
-          paymentBy: baseOrder.paymentBy,
-          paymentByName: baseOrder.paymentByName,
-          paymentAgentName: baseOrder.paymentAgentName,
-          paymentAgentSnapshot: baseOrder.paymentAgentSnapshot,
           lines: baseOrder.lines.map((line) => (
             lineUpdates.has(line.id)
               ? { ...line, customerRate: lineUpdates.get(line.id) || "" }
               : line
           )),
           updatedAt: new Date().toISOString(),
-        };
+        }, { reason: "dashboard_customer_rate_save" });
         if (isFirebaseOrdersMode) {
           const savedOrder = await upsertRemoteOrder(updatedOrder as any);
           upsertOrder(savedOrder);

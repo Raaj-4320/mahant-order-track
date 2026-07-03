@@ -1,0 +1,6 @@
+locator.waitFor: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for locator('section.card').filter({ has: getByText('Order Number', { exact: true }) }).first() to be visible[22m
+
+    at extractOrders (D:\mahant-version-backward\scripts\export-screen-truth.ts:304:17)
+    at async main (D:\mahant-version-backward\scripts\export-screen-truth.ts:385:20)

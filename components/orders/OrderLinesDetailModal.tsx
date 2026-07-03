@@ -25,6 +25,12 @@ const formatFinalAmount = (value: number) => formatWholeMoney(value);
 const formatRateAmount = (value: number) => formatRate(value);
 
 const EXPORT_HIDDEN_ATTR = "data-export-hidden";
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 const TwoLineHeader = ({ zh, en }: { zh: string; en?: string }) => (
   <div className="flex flex-col items-center justify-center leading-tight">
     <span>{zh}</span>
@@ -45,6 +51,7 @@ export function OrderLinesDetailModal({
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [jpgState, setJpgState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  const [pdfState, setPdfState] = useState<"idle" | "downloading" | "failed">("idle");
   const exportRef = useRef<HTMLDivElement | null>(null);
 
   if (!isOpen || !order) return null;
@@ -251,6 +258,202 @@ export function OrderLinesDetailModal({
     }
   };
 
+  const downloadViewAsPdf = async () => {
+    if (pdfState === "downloading") return;
+    setPdfState("downloading");
+
+    try {
+      const rowsHtml = order.lines.map((line) => {
+        const totalPcs = lineTotalPcs(line);
+        const lineAmount = lineTotalRmb(line);
+        const productPhoto = getLineProductPhoto(line);
+        const dimPhoto = getLineDimensionPhoto(line);
+        const details = getVisibleDetails(line);
+        const dimWeightParts = [
+          dimPhoto
+            ? `<div class="dim-photo"><img src="${escapeHtml(getCloudinaryOptimizedUrl(dimPhoto, { width: 420, height: 420, crop: "fit" }))}" alt="Dimension" /></div>`
+            : "",
+          line.picDim?.trim()
+            ? `<div class="dim-text">${escapeHtml(line.picDim.trim())}</div>`
+            : "",
+        ].filter(Boolean).join("");
+
+        return `<tr>
+          ${hasDimWeightColumn ? `<td class="dim-cell">${dimWeightParts || ""}</td>` : ""}
+          <td class="photo-cell">${productPhoto ? `<img src="${escapeHtml(getCloudinaryOptimizedUrl(productPhoto, { width: 520, height: 520, crop: "fit" }))}" alt="Product" />` : `<div class="empty-photo">—</div>`}</td>
+          <td class="marka-cell">${escapeHtml(line.marka || "—")}</td>
+          <td class="details-cell">${details.length > 0 ? details.map((detail) => `<div>${escapeHtml(detail)}</div>`).join("") : "—"}</td>
+          <td class="num-cell">${line.totalCtns || 0}</td>
+          <td class="num-cell">${line.pcsPerCtn || 0}</td>
+          <td class="num-cell">${totalPcs || 0}</td>
+          <td class="num-cell">${escapeHtml(formatRateAmount(line.rmbPerPcs || 0))}</td>
+          <td class="num-cell amount-cell">${escapeHtml(formatFinalAmount(lineAmount || 0))}</td>
+        </tr>`;
+      }).join("");
+
+      const shippingRowHtml = shippingPrice > 0
+        ? `<tr class="footer-row">
+            <td colspan="${leadingFooterColSpan}"></td>
+            <td colspan="2" class="footer-label">SHIPPING</td>
+            <td class="footer-shipping">${escapeHtml(formatFinalAmount(shippingPrice))}</td>
+          </tr>`
+        : "";
+      const popupHtml = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(orderNo)}.pdf</title>
+    <style>
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body { margin: 0; padding: 0; background: #ffffff; }
+      body { color: #111827; font-family: Arial, sans-serif; }
+      .sheet { width: 100%; }
+      .header-card {
+        display: grid;
+        grid-template-columns: max-content max-content;
+        gap: 24px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 2px solid #d1d5db;
+        border-radius: 14px;
+        background: #f8fafc;
+        margin-bottom: 10px;
+      }
+      .header-card div {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+        font-size: 12px;
+      }
+      thead th {
+        background: #f8fafc;
+        color: #111827;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        text-align: center;
+      }
+      th, td {
+        border: 1px solid #d1d5db;
+        padding: 8px 6px;
+        vertical-align: top;
+      }
+      tr { page-break-inside: avoid; }
+      .photo-cell, .dim-cell { text-align: center; }
+      .photo-cell img, .dim-photo img {
+        max-width: 110px;
+        max-height: 110px;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto;
+      }
+      .empty-photo {
+        min-height: 110px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 10px;
+        background: #f8fafc;
+      }
+      .dim-text, .details-cell div, .marka-cell {
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .num-cell {
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .amount-cell { color: #111827; }
+      .footer-row td {
+        border-top: 2px solid #d1d5db;
+        vertical-align: middle;
+      }
+      .footer-label {
+        text-align: right;
+        font-size: 16px;
+        font-weight: 700;
+        color: #111827;
+        background: #ffffff;
+      }
+      .footer-shipping {
+        text-align: center;
+        font-size: 18px;
+        font-weight: 700;
+        color: #dc2626;
+        white-space: nowrap;
+      }
+      .footer-total {
+        text-align: center;
+        font-size: 18px;
+        font-weight: 700;
+        color: #15803d;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div class="header-card">
+        <div>${escapeHtml(orderNo)}</div>
+        <div>WECHAT : ${escapeHtml(displayWechatId)}</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            ${hasDimWeightColumn ? "<th>DIM/WEIGHT</th>" : ""}
+            <th>产品图</th>
+            <th>MARKA</th>
+            <th>DETAILS</th>
+            <th>箱数<br/>CTN</th>
+            <th>件/箱<br/>PCS/CTN</th>
+            <th>TOTAL<br/>PIECES</th>
+            <th>单价<br/>PRICE/PC</th>
+            <th>金额<br/>AMOUNT</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || `<tr><td colspan="${hasDimWeightColumn ? 9 : 8}" style="text-align:center;color:#64748b;padding:32px 12px;">No order lines to display.</td></tr>`}
+        </tbody>
+        <tfoot>
+          ${shippingRowHtml}
+          <tr class="footer-row">
+            <td colspan="${leadingFooterColSpan}"></td>
+            <td colspan="2" class="footer-label">AMOUNT</td>
+            <td class="footer-total">${escapeHtml(formatFinalAmount(orderTotal(order)))}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <script>
+      window.addEventListener("load", function () {
+        window.focus();
+        window.print();
+      });
+    </script>
+  </body>
+</html>`;
+      const popup = window.open("", "_blank", "width=1100,height=900");
+
+      if (!popup) throw new Error("Popup blocked.");
+      popup.document.open();
+      popup.document.write(popupHtml);
+      popup.document.close();
+      setPdfState("idle");
+    } catch {
+      setPdfState("failed");
+      window.setTimeout(() => setPdfState("idle"), 1500);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-black/45 p-4" onClick={onClose}>
       <div
@@ -268,6 +471,13 @@ export function OrderLinesDetailModal({
                   : jpgState === "failed"
                     ? "Copy failed"
                     : "Copy as JPG"}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={downloadViewAsPdf} disabled={pdfState === "downloading"}>
+              {pdfState === "downloading"
+                ? "Preparing PDF..."
+                : pdfState === "failed"
+                  ? "PDF failed"
+                  : "Download PDF"}
             </Button>
             <Button size="sm" variant="secondary" onClick={onClose} aria-label="Close">
               <X size={18} />
@@ -299,7 +509,7 @@ export function OrderLinesDetailModal({
                   <col className="w-[1%]" />
                   <col className="w-[1%]" data-export-hidden="true" />
                 </colgroup>
-              <thead className="bg-[var(--brand)] text-center uppercase tracking-wide text-[var(--brand-fg)]">
+              <thead className="bg-bg text-center uppercase tracking-wide text-fg">
                 <tr>
                   {hasDimWeightColumn ? <th className="border border-border px-2 py-2 text-[14px] leading-tight whitespace-nowrap">DIM/WEIGHT</th> : null}
                   <th className="border border-border px-2 py-2 text-[14px] leading-tight whitespace-nowrap">产品图</th>
@@ -441,12 +651,12 @@ export function OrderLinesDetailModal({
                 <tr className="bg-bg-subtle">
                   <td colSpan={leadingFooterColSpan} className={shippingPrice > 0 ? "border-t border-border px-2 py-3" : "border-t-2 border-border px-2 py-3"} />
                   <td colSpan={2} className="border-t-2 border-border px-1.5 py-3 text-right align-middle">
-                    <div className="inline-flex bg-bg-card px-2 py-1 text-right text-[16px] font-bold uppercase leading-tight tracking-wide text-danger whitespace-nowrap">
+                    <div className="inline-flex bg-bg-card px-2 py-1 text-right text-[16px] font-bold uppercase leading-tight tracking-wide text-fg whitespace-nowrap">
                       AMOUNT
                     </div>
                   </td>
                   <td className="border-t-2 border-border px-1.5 py-3 text-center align-middle">
-                    <div className="mx-auto inline-flex rounded border-2 border-border bg-[var(--brand)] px-3 py-1 text-[18px] font-bold text-[var(--brand-fg)] tabular-nums whitespace-nowrap">
+                    <div className="mx-auto inline-flex px-3 py-1 text-[18px] font-bold text-emerald-700 tabular-nums whitespace-nowrap">
                       {formatFinalAmount(orderTotal(order))}
                     </div>
                   </td>

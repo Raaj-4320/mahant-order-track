@@ -1,0 +1,6 @@
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('section.card').filter({ has: locator('table thead th:text-is(\'Agent\')') }).first().locator('tbody tr').first().getByRole('button', { name: 'View Ledger' })[22m
+
+    at extractPaymentAgents (D:\mahant-version-backward\scripts\export-screen-truth.ts:264:62)
+    at async main (D:\mahant-version-backward\scripts\export-screen-truth.ts:384:45)

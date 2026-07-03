@@ -1,0 +1,6 @@
+locator.evaluateAll: ReferenceError: __name is not defined
+    at eval (eval at evaluate (:303:30), <anonymous>:1:24)
+    at UtilityScript.evaluate (<anonymous>:305:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at extractPaymentAgents (D:\mahant-version-backward\scripts\export-screen-truth.ts:224:83)
+    at async main (D:\mahant-version-backward\scripts\export-screen-truth.ts:375:45)

@@ -7,6 +7,7 @@ import { orderNumberCounterPath, orderPath, ordersPath } from "@/lib/firebase/pa
 import type { OrdersService } from "@/services/contracts";
 import type { Order } from "@/lib/types";
 import { logDB, logError } from "@/lib/logger";
+import { didPaymentAgentBreakdownChange, hasMeaningfulPaymentAgentBreakdownInput, logPaymentAgentStateTransition, preservePaymentAgentStateForNonPaymentUpdate } from "@/services/orders/paymentAgentState";
 
 const makeId = () => (globalThis.crypto?.randomUUID?.() ?? `ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 const requireDb = () => { const db = getFirestoreDb(); if (!db) throw new Error("Firebase not configured."); return db; };
@@ -89,8 +90,15 @@ export const ordersFirebaseService: OrdersService = {
     const now = new Date().toISOString();
     const id = order.id || makeId();
     const existing = await this.getOrderById(id);
-    const number = order.number || order.orderNumber || existing?.number || existing?.orderNumber || "";
-    const next: Order = { ...order, id, number, orderNumber: number, createdAt: existing?.createdAt || order.createdAt || now, updatedAt: now, savedAt: order.status === "saved" ? (order.savedAt || now) : order.savedAt } as Order;
+    const paymentAgentChanged = existing ? didPaymentAgentBreakdownChange(existing, order) : true;
+    const preparedOrder = existing && (!paymentAgentChanged || !hasMeaningfulPaymentAgentBreakdownInput(order))
+      ? preservePaymentAgentStateForNonPaymentUpdate(existing, order, { reason: "orders_firebase_upsert" })
+      : order;
+    if (existing && didPaymentAgentBreakdownChange(existing, preparedOrder)) {
+      logPaymentAgentStateTransition("[PAYMENT_AGENT_STATE_REBUILT]", { orderId: id, reason: "orders_firebase_upsert" });
+    }
+    const number = preparedOrder.number || preparedOrder.orderNumber || existing?.number || existing?.orderNumber || "";
+    const next: Order = { ...preparedOrder, id, number, orderNumber: number, createdAt: existing?.createdAt || preparedOrder.createdAt || now, updatedAt: now, savedAt: preparedOrder.status === "saved" ? (preparedOrder.savedAt || now) : preparedOrder.savedAt } as Order;
     const mapped = orderToFirestore(next);
     const sanitized = sanitizeFirestorePayload(mapped);
     if (existing) {

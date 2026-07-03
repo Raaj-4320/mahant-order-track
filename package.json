@@ -9,6 +9,7 @@
     "lint": "next lint",
     "check:type": "tsc --noEmit",
     "check:build": "next build",
+    "export:screen-truth": "tsx scripts/export-screen-truth.ts",
     "perf:build": "npm run check:type && npm run check:build",
     "perf:size": "node -e \"const fs=require('fs');const path=require('path');function size(p){if(!fs.existsSync(p))return 0;const s=fs.statSync(p);if(s.isFile())return s.size;return fs.readdirSync(p).reduce((a,f)=>a+size(path.join(p,f)),0)};['.next','.next/static'].forEach(p=>console.log(p, (size(p)/1024/1024).toFixed(2)+' MB'))\""
   },
@@ -24,12 +25,14 @@
     "tailwind-merge": "^2.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.14",
+    "tsx": "^4.22.4",
     "typescript": "^5"
   }
 }

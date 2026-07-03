@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-07-03T05:52:43.096Z",
+  "appUrl": "http://localhost:3000",
+  "paymentAgents": [
+    {
+      "agentName": "Sam No WeChat ID Used 28.6% · Available 71.4% Healthy",
+      "agentCodeOrWechat": "",
+      "orders": "1",
+      "availableCredit": "10000",
+      "duePending": "0",
+      "healthLabel": "",
+      "rawAgentCellText": "Sam No WeChat ID Used 28.6% · Available 71.4% Healthy"
+    },
+    {
+      "agentName": "lail No WeChat ID Used 37.5% · Available 62.5% Healthy",
+      "agentCodeOrWechat": "",
+      "orders": "1",
+      "availableCredit": "5000",
+      "duePending": "0",
+      "healthLabel": "",
+      "rawAgentCellText": "lail No WeChat ID Used 37.5% · Available 62.5% Healthy"
+    },
+    {
+      "agentName": "Uday Shetty No WeChat ID Used 66.7% · Available 33.3% Medium",
+      "agentCodeOrWechat": "",
+      "orders": "1",
+      "availableCredit": "2000",
+      "duePending": "0",
+      "healthLabel": "",
+      "rawAgentCellText": "Uday Shetty No WeChat ID Used 66.7% · Available 33.3% Medium"
+    }
+  ],
+  "agentLedgers": [
+    {
+      "agentName": "Sam No WeChat ID Used 28.6% · Available 71.4% Healthy",
+      "kpis": {
+        "advancePayments": "ADVANCE PAYMENTS 14000",
+        "netCreditUsed": "NET CREDIT USED 4000",
+        "availableCredit": "AVAILABLE CREDIT 10000",
+        "duePending": "DUE / PENDING 0",
+        "totalOrders": "TOTAL ORDERS 1"
+      },
+      "creditActivityRows": [],
+      "advancePaymentRows": [],
+      "orderRows": []
+    },
+    {
+      "agentName": "lail No WeChat ID Used 37.5% · Available 62.5% Healthy",
+      "kpis": {
+        "advancePayments": "ADVANCE PAYMENTS 14000",
+        "netCreditUsed": "NET CREDIT USED 4000",
+        "availableCredit": "AVAILABLE CREDIT 10000",
+        "duePending": "DUE / PENDING 0",
+        "totalOrders": "TOTAL ORDERS 1"
+      },
+      "creditActivityRows": [],
+      "advancePaymentRows": [],
+      "orderRows": []
+    },
+    {
+      "agentName": "Uday Shetty No WeChat ID Used 66.7% · Available 33.3% Medium",
+      "kpis": {
+        "advancePayments": "ADVANCE PAYMENTS 14000",
+        "netCreditUsed": "NET CREDIT USED 4000",
+        "availableCredit": "AVAILABLE CREDIT 10000",
+        "duePending": "DUE / PENDING 0",
+        "totalOrders": "TOTAL ORDERS 1"
+      },
+      "creditActivityRows": [],
+      "advancePaymentRows": [],
+      "orderRows": []
+    }
+  ],
+  "orders": [
+    {
+      "orderNumber": "KULLU-71",
+      "wechatId": "Not Set",
+      "markaOrProduct": "KULLU - 123123",
+      "ctns": "2",
+      "pcsPerCtn": "4000",
+      "totalPieces": "8000",
+      "pricePerPc": "2",
+      "mainTotalAmount": "16000 13000",
+      "customer": "lulu",
+      "loadingDate": "Set date",
+      "paidBy": "lail",
+      "rawMainTotalAmountText": "16000 13000"
+    },
+    {
+      "orderNumber": "KULLU-70",
+      "wechatId": "Not Set",
+      "markaOrProduct": "Stockflow",
+      "ctns": "50",
+      "pcsPerCtn": "150",
+      "totalPieces": "7500",
+      "pricePerPc": "6.6",
+      "mainTotalAmount": "49500 7588",
+      "customer": "Fire flies",
+      "loadingDate": "29/06/2026",
+      "paidBy": "Deleted Payment Agent",
+      "rawMainTotalAmountText": "49500 7588"
+    },
+    {
+      "orderNumber": "KULLU-69",
+      "wechatId": "Neverchat ID",
+      "markaOrProduct": "LIght",
+      "ctns": "50",
+      "pcsPerCtn": "60",
+      "totalPieces": "3000",
+      "pricePerPc": "3.3",
+      "mainTotalAmount": "9900 5900",
+      "customer": "Nathu godse",
+      "loadingDate": "Set date",
+      "paidBy": "Uday Shetty",
+      "rawMainTotalAmountText": "9900 5900"
+    }
+  ],
+  "warnings": []
+}
