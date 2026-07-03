@@ -7,7 +7,6 @@ import { formatAmount } from "@/lib/data";
 import { OrderLineRow, LINE_GRID, LINE_GRID_TEMPLATE, LINE_TABLE_MIN_WIDTH } from "./OrderLineRow";
 import { Customer, Order, OrderLine, PaymentAgent } from "@/lib/types";
 import { resolveOrderPaymentAgent } from "@/lib/orderDisplay";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 
 export function newLine(defaultMarka = ""): OrderLine {
   return {
@@ -36,13 +35,14 @@ type Props = {
   customerSuggestions?: string[];
   customers?: Customer[];
   paymentAgents?: PaymentAgent[];
+  paymentAgentCreditById?: Record<string, number>;
   showOrderInfo?: boolean;
   onPreviewImage?: (src: string) => void;
   onCustomerValidityChange?: (lineId: string, issue: string | null) => void;
   defaultMarka?: string;
 };
 
-export function OrderForm({ draft, setDraft, onUploadingChange, onRemoveLine, wechatSuggestions = [], customerSuggestions = [], customers = [], paymentAgents = [], showOrderInfo = true, onPreviewImage, onCustomerValidityChange, defaultMarka = "" }: Props) {
+export function OrderForm({ draft, setDraft, onUploadingChange, onRemoveLine, wechatSuggestions = [], customerSuggestions = [], customers = [], paymentAgents = [], paymentAgentCreditById = {}, showOrderInfo = true, onPreviewImage, onCustomerValidityChange, defaultMarka = "" }: Props) {
   const sectionShellClass = showOrderInfo ? "card flex min-h-0 flex-1 flex-col overflow-visible" : "flex min-h-0 flex-1 flex-col overflow-visible";
   const sectionBodyClass = showOrderInfo ? "min-h-0 overflow-x-auto overflow-y-visible px-2.5 py-2.5" : "min-h-0 flex-1 overflow-x-auto overflow-y-auto bg-bg-card px-1 py-1.5";
   const [paymentQuery, setPaymentQuery] = useState("");
@@ -62,7 +62,7 @@ export function OrderForm({ draft, setDraft, onUploadingChange, onRemoveLine, we
   }, [collator, paymentAgents, paymentQuery]);
 
   const paymentLabel = (p: PaymentAgent) => {
-    const creditLeft = getPaymentAgentDirectFinance(p).creditLeft;
+    const creditLeft = Math.max(0, Number(paymentAgentCreditById[p.id]) || 0);
     return creditLeft > 0 ? `${p.name} - Credit: ${formatAmount(creditLeft)}` : p.name;
   };
 

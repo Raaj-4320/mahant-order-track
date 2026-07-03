@@ -1,0 +1,1953 @@
+{
+  "generatedAt": "2026-07-03T13:08:22.955Z",
+  "environment": {
+    "ordersDataSource": "unset",
+    "paymentAgentsDataSource": "unset",
+    "customersDataSource": "unset",
+    "businessId": "mahant"
+  },
+  "counts": {
+    "paymentAgents": 9,
+    "orders": 33,
+    "activeOrders": 12,
+    "customers": 23,
+    "ledgerEntries": 66
+  },
+  "paymentAgents": [
+    {
+      "agentId": "pa-1781765259689",
+      "agentName": "Agent 009",
+      "oldTable": {
+        "agentId": "pa-1781765259689",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1781765259689",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1781934476617",
+      "agentName": "Elon Musk",
+      "oldTable": {
+        "agentId": "pa-1781934476617",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1781934476617",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1781936485192",
+      "agentName": "Jethalal",
+      "oldTable": {
+        "agentId": "pa-1781936485192",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1781936485192",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1781585889452",
+      "agentName": "Kaalia",
+      "oldTable": {
+        "agentId": "pa-1781585889452",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1781585889452",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1782973945602-s8sbsv",
+      "agentName": "lail",
+      "oldTable": {
+        "agentId": "pa-1782973945602-s8sbsv",
+        "availableCredit": 5000,
+        "usedCredit": 3000,
+        "due": 0,
+        "ordersCount": 1,
+        "advancePayments": 8000,
+        "paymentsMade": 8000,
+        "totalOrderAmount": 3000,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1782973945602-s8sbsv",
+        "availableCredit": 5000,
+        "usedCredit": 3000,
+        "due": 0,
+        "ordersCount": 1,
+        "advancePayments": 8000,
+        "paymentsMade": 8000,
+        "totalOrderAmount": 3000,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 5000,
+          "usedCredit": 3000,
+          "due": 0,
+          "ordersCount": 1,
+          "advancePayments": 8000
+        },
+        "creditActivityCount": 1,
+        "creditActivityTotal": 3000,
+        "advancePaymentsCount": 1,
+        "advancePaymentsTotal": 8000,
+        "orderRowsCount": 1,
+        "paymentEventRowsCount": 1
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 5000,
+          "usedCredit": 3000,
+          "due": 0,
+          "ordersCount": 1,
+          "advancePayments": 8000
+        },
+        "creditActivityCount": 1,
+        "creditActivityTotal": 3000,
+        "advancePaymentsCount": 1,
+        "advancePaymentsTotal": 8000,
+        "orderRowsCount": 1,
+        "paymentEventRowsCount": 1
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1781678538398",
+      "agentName": "Lucky Shot",
+      "oldTable": {
+        "agentId": "pa-1781678538398",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1781678538398",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1781934624888",
+      "agentName": "Narendra Modi",
+      "oldTable": {
+        "agentId": "pa-1781934624888",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1781934624888",
+        "availableCredit": 0,
+        "usedCredit": 0,
+        "due": 0,
+        "ordersCount": 0,
+        "advancePayments": 0,
+        "paymentsMade": 0,
+        "totalOrderAmount": 0,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 0,
+          "usedCredit": 0,
+          "due": 0,
+          "ordersCount": 0,
+          "advancePayments": 0
+        },
+        "creditActivityCount": 0,
+        "creditActivityTotal": 0,
+        "advancePaymentsCount": 0,
+        "advancePaymentsTotal": 0,
+        "orderRowsCount": 0,
+        "paymentEventRowsCount": 0
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1782887032032-ayj4eg",
+      "agentName": "Sam",
+      "oldTable": {
+        "agentId": "pa-1782887032032-ayj4eg",
+        "availableCredit": 10000,
+        "usedCredit": 4000,
+        "due": 0,
+        "ordersCount": 1,
+        "advancePayments": 14000,
+        "paymentsMade": 14000,
+        "totalOrderAmount": 4000,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1782887032032-ayj4eg",
+        "availableCredit": 10000,
+        "usedCredit": 4000,
+        "due": 0,
+        "ordersCount": 1,
+        "advancePayments": 14000,
+        "paymentsMade": 14000,
+        "totalOrderAmount": 4000,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 10000,
+          "usedCredit": 4000,
+          "due": 0,
+          "ordersCount": 1,
+          "advancePayments": 14000
+        },
+        "creditActivityCount": 1,
+        "creditActivityTotal": 4000,
+        "advancePaymentsCount": 1,
+        "advancePaymentsTotal": 14000,
+        "orderRowsCount": 2,
+        "paymentEventRowsCount": 1
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 10000,
+          "usedCredit": 4000,
+          "due": 0,
+          "ordersCount": 1,
+          "advancePayments": 14000
+        },
+        "creditActivityCount": 1,
+        "creditActivityTotal": 4000,
+        "advancePaymentsCount": 1,
+        "advancePaymentsTotal": 14000,
+        "orderRowsCount": 2,
+        "paymentEventRowsCount": 1
+      },
+      "mismatches": []
+    },
+    {
+      "agentId": "pa-1782887159876-4jsjjn",
+      "agentName": "Uday Shetty",
+      "oldTable": {
+        "agentId": "pa-1782887159876-4jsjjn",
+        "availableCredit": 2000,
+        "usedCredit": 4000,
+        "due": 0,
+        "ordersCount": 1,
+        "advancePayments": 6000,
+        "paymentsMade": 6000,
+        "totalOrderAmount": 4000,
+        "paymentApplied": 0
+      },
+      "newTable": {
+        "agentId": "pa-1782887159876-4jsjjn",
+        "availableCredit": 2000,
+        "usedCredit": 4000,
+        "due": 0,
+        "ordersCount": 1,
+        "advancePayments": 6000,
+        "paymentsMade": 6000,
+        "totalOrderAmount": 4000,
+        "paymentApplied": 0
+      },
+      "oldModalSummary": {
+        "kpis": {
+          "availableCredit": 2000,
+          "usedCredit": 4000,
+          "due": 0,
+          "ordersCount": 1,
+          "advancePayments": 6000
+        },
+        "creditActivityCount": 1,
+        "creditActivityTotal": 4000,
+        "advancePaymentsCount": 1,
+        "advancePaymentsTotal": 6000,
+        "orderRowsCount": 1,
+        "paymentEventRowsCount": 1
+      },
+      "newModalSummary": {
+        "kpis": {
+          "availableCredit": 2000,
+          "usedCredit": 4000,
+          "due": 0,
+          "ordersCount": 1,
+          "advancePayments": 6000
+        },
+        "creditActivityCount": 1,
+        "creditActivityTotal": 4000,
+        "advancePaymentsCount": 1,
+        "advancePaymentsTotal": 6000,
+        "orderRowsCount": 1,
+        "paymentEventRowsCount": 1
+      },
+      "mismatches": []
+    }
+  ],
+  "orders": [
+    {
+      "orderId": "ord-1782973965480",
+      "orderNumber": "KULLU-71",
+      "oldView": {
+        "orderId": "ord-1782973965480",
+        "paymentAgentDisplay": {
+          "value": "lail",
+          "isMissing": false
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782973965480-gb92u2",
+            "label": "lail",
+            "paidAmount": 3000,
+            "existingCredit": 5000,
+            "creditUsed": 3000,
+            "payable": 0,
+            "creditLeft": 2000
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 5000,
+          "orderTotal": 16000,
+          "creditUsed": 3000,
+          "pendingDue": 0,
+          "creditLeft": 2000
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782973991107-k8e5g1",
+            "paymentAgentId": "pa-1782973945602-s8sbsv",
+            "paymentAgentName": "lail",
+            "amount": 3000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782973965480",
+        "paymentAgentDisplay": {
+          "value": "lail",
+          "isMissing": false
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782973965480-gb92u2",
+            "label": "lail",
+            "agentId": "pa-1782973945602-s8sbsv",
+            "existingCredit": 5000,
+            "paidAmount": 3000,
+            "creditUsed": 3000,
+            "payable": 0,
+            "creditLeft": 2000
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 5000,
+          "orderTotal": 16000,
+          "creditUsed": 3000,
+          "pendingDue": 0,
+          "creditLeft": 2000
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782973991107-k8e5g1",
+            "paymentAgentId": "pa-1782973945602-s8sbsv",
+            "paymentAgentName": "lail",
+            "amount": 3000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782585870587",
+      "orderNumber": "LULU-616",
+      "oldView": {
+        "orderId": "ord-1782585870587",
+        "paymentAgentDisplay": {
+          "value": "Sam",
+          "isMissing": false
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782887049688-pldjru",
+            "label": "Sam",
+            "paidAmount": 4000,
+            "existingCredit": 10000,
+            "creditUsed": 4000,
+            "payable": 0,
+            "creditLeft": 6000
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 10000,
+          "orderTotal": 10780,
+          "creditUsed": 4000,
+          "pendingDue": 0,
+          "creditLeft": 6000
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782887053417-vz0zji",
+            "paymentAgentId": "pa-1782887032032-ayj4eg",
+            "paymentAgentName": "Sam",
+            "amount": 4000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782585870587",
+        "paymentAgentDisplay": {
+          "value": "Sam",
+          "isMissing": false
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782887049688-pldjru",
+            "label": "Sam",
+            "agentId": "pa-1782887032032-ayj4eg",
+            "existingCredit": 10000,
+            "paidAmount": 4000,
+            "creditUsed": 4000,
+            "payable": 0,
+            "creditLeft": 6000
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 10000,
+          "orderTotal": 10780,
+          "creditUsed": 4000,
+          "pendingDue": 0,
+          "creditLeft": 6000
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782887053417-vz0zji",
+            "paymentAgentId": "pa-1782887032032-ayj4eg",
+            "paymentAgentName": "Sam",
+            "amount": 4000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782583715040",
+      "orderNumber": "LULU-615",
+      "oldView": {
+        "orderId": "ord-1782583715040",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782583715040-gpwqi1",
+            "label": "Jugnu",
+            "paidAmount": 2400,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 2400,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 12000,
+          "creditUsed": 0,
+          "pendingDue": 2400,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782583718655-zkf30i",
+            "paymentAgentId": "pa-1782467710500",
+            "paymentAgentName": "Jugnu",
+            "amount": 2400,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782583715040",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782583715040-gpwqi1",
+            "label": "Jugnu",
+            "agentId": "pa-1782467710500",
+            "existingCredit": 0,
+            "paidAmount": 2400,
+            "creditUsed": 0,
+            "payable": 2400,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 12000,
+          "creditUsed": 0,
+          "pendingDue": 2400,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782583718655-zkf30i",
+            "paymentAgentId": "pa-1782467710500",
+            "paymentAgentName": "Jugnu",
+            "amount": 2400,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782191888375",
+      "orderNumber": "KULLU-69",
+      "oldView": {
+        "orderId": "ord-1782191888375",
+        "paymentAgentDisplay": {
+          "value": "Uday Shetty",
+          "isMissing": false
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782191888375-g9dwch",
+            "label": "Uday Shetty",
+            "paidAmount": 4000,
+            "existingCredit": 2000,
+            "creditUsed": 2000,
+            "payable": 2000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 2000,
+          "orderTotal": 9900,
+          "creditUsed": 2000,
+          "pendingDue": 2000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782887201790-zvapp2",
+            "paymentAgentId": "pa-1782887159876-4jsjjn",
+            "paymentAgentName": "Uday Shetty",
+            "amount": 4000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782191888375",
+        "paymentAgentDisplay": {
+          "value": "Uday Shetty",
+          "isMissing": false
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782191888375-g9dwch",
+            "label": "Uday Shetty",
+            "agentId": "pa-1782887159876-4jsjjn",
+            "existingCredit": 2000,
+            "paidAmount": 4000,
+            "creditUsed": 2000,
+            "payable": 2000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 2000,
+          "orderTotal": 9900,
+          "creditUsed": 2000,
+          "pendingDue": 2000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782887201790-zvapp2",
+            "paymentAgentId": "pa-1782887159876-4jsjjn",
+            "paymentAgentName": "Uday Shetty",
+            "amount": 4000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782242817736",
+      "orderNumber": "KULLU-70",
+      "oldView": {
+        "orderId": "ord-1782242817736",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782243272433-zdzcf4",
+            "label": "Agent 700",
+            "paidAmount": 6650,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 6650,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782824044066-hutfkg",
+            "label": "kullu",
+            "paidAmount": 35262,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 35262,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 49500,
+          "creditUsed": 0,
+          "pendingDue": 41912,
+          "creditLeft": 0
+        },
+        "loadingDate": "2026-06-29",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "virtual-pas-1782243272433-zdzcf4",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 6650,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782824056974-vdl913",
+            "paymentAgentId": "pa-1782824020584-dzqh7a",
+            "paymentAgentName": "kullu",
+            "amount": 35262,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782242817736",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782243272433-zdzcf4",
+            "label": "Agent 700",
+            "agentId": "pa-1782130971794",
+            "existingCredit": 0,
+            "paidAmount": 6650,
+            "creditUsed": 0,
+            "payable": 6650,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782824044066-hutfkg",
+            "label": "kullu",
+            "agentId": "pa-1782824020584-dzqh7a",
+            "existingCredit": 0,
+            "paidAmount": 35262,
+            "creditUsed": 0,
+            "payable": 35262,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 49500,
+          "creditUsed": 0,
+          "pendingDue": 41912,
+          "creditLeft": 0
+        },
+        "loadingDate": "2026-06-29",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "virtual-pas-1782243272433-zdzcf4",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 6650,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782824056974-vdl913",
+            "paymentAgentId": "pa-1782824020584-dzqh7a",
+            "paymentAgentName": "kullu",
+            "amount": 35262,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1781940417915",
+      "orderNumber": "LULU-607",
+      "oldView": {
+        "orderId": "ord-1781940417915",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1781940417915-ec7h2m",
+            "label": "Hello world",
+            "paidAmount": 50000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 50000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782302700668-ch7cna",
+            "label": "New hellow world",
+            "paidAmount": 13000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 13000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 240000,
+          "creditUsed": 0,
+          "pendingDue": 63000,
+          "creditLeft": 0
+        },
+        "loadingDate": "2026-06-10",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1781940417915-ec7h2m",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 50000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pas-1782302700668-ch7cna",
+            "paymentAgentId": "pa-1781940540447",
+            "paymentAgentName": "New hellow world",
+            "amount": 13000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1781940417915",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1781940417915-ec7h2m",
+            "label": "Hello world",
+            "agentId": "pa-1781940540177",
+            "existingCredit": 0,
+            "paidAmount": 50000,
+            "creditUsed": 0,
+            "payable": 50000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782302700668-ch7cna",
+            "label": "New hellow world",
+            "agentId": "pa-1781940540447",
+            "existingCredit": 0,
+            "paidAmount": 13000,
+            "creditUsed": 0,
+            "payable": 13000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 240000,
+          "creditUsed": 0,
+          "pendingDue": 63000,
+          "creditLeft": 0
+        },
+        "loadingDate": "2026-06-10",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1781940417915-ec7h2m",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 50000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pas-1782302700668-ch7cna",
+            "paymentAgentId": "pa-1781940540447",
+            "paymentAgentName": "New hellow world",
+            "amount": 13000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782560121354",
+      "orderNumber": "LULU-614",
+      "oldView": {
+        "orderId": "ord-1782560121354",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782560121354-oeukot",
+            "label": "Agent 700",
+            "paidAmount": 4000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 4000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782562917962-o8acjw",
+            "label": "wakil",
+            "paidAmount": 6000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 6000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 10000,
+          "creditUsed": 0,
+          "pendingDue": 10000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782560123632-ddp0yk",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 4000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782562920248-q8lqnv",
+            "paymentAgentId": "pa-1782558491963",
+            "paymentAgentName": "wakil",
+            "amount": 3000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782562938576-qa2nl6",
+            "paymentAgentId": "pa-1782558491963",
+            "paymentAgentName": "wakil",
+            "amount": 3000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782560121354",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782560121354-oeukot",
+            "label": "Agent 700",
+            "agentId": "pa-1782130971794",
+            "existingCredit": 0,
+            "paidAmount": 4000,
+            "creditUsed": 0,
+            "payable": 4000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782562917962-o8acjw",
+            "label": "wakil",
+            "agentId": "pa-1782558491963",
+            "existingCredit": 0,
+            "paidAmount": 6000,
+            "creditUsed": 0,
+            "payable": 6000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 10000,
+          "creditUsed": 0,
+          "pendingDue": 10000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782560123632-ddp0yk",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 4000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782562920248-q8lqnv",
+            "paymentAgentId": "pa-1782558491963",
+            "paymentAgentName": "wakil",
+            "amount": 3000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782562938576-qa2nl6",
+            "paymentAgentId": "pa-1782558491963",
+            "paymentAgentName": "wakil",
+            "amount": 3000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782540492445",
+      "orderNumber": "LULU-613",
+      "oldView": {
+        "orderId": "ord-1782540492445",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782540492445-2bf951",
+            "label": "Agent 700",
+            "paidAmount": 90000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 90000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540495996-5inms5",
+            "label": "Hello world",
+            "paidAmount": 9000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 9000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540499435-mlzyom",
+            "label": "Jugnu",
+            "paidAmount": 16000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 16000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540503241-v2kgqa",
+            "label": "kalia",
+            "paidAmount": 59000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 59000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540573773-8a200s",
+            "label": "New hellow world",
+            "paidAmount": 153000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 153000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 465000,
+          "creditUsed": 0,
+          "pendingDue": 327000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782540494677-xmgwf9",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 7000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540498222-gwd7cc",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 9000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540501741-95hzgb",
+            "paymentAgentId": "pa-1782467710500",
+            "paymentAgentName": "Jugnu",
+            "amount": 16000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540506918-0l2u5v",
+            "paymentAgentId": "pa-1782476028079",
+            "paymentAgentName": "kalia",
+            "amount": 59000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540579017-ar08rc",
+            "paymentAgentId": "pa-1781940540447",
+            "paymentAgentName": "New hellow world",
+            "amount": 73000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540676775-ly5wlc",
+            "paymentAgentId": "pa-1781940540447",
+            "paymentAgentName": "New hellow world",
+            "amount": 80000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540685929-13cfco",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 83000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782540492445",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782540492445-2bf951",
+            "label": "Agent 700",
+            "agentId": "pa-1782130971794",
+            "existingCredit": 0,
+            "paidAmount": 90000,
+            "creditUsed": 0,
+            "payable": 90000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540495996-5inms5",
+            "label": "Hello world",
+            "agentId": "pa-1781940540177",
+            "existingCredit": 0,
+            "paidAmount": 9000,
+            "creditUsed": 0,
+            "payable": 9000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540499435-mlzyom",
+            "label": "Jugnu",
+            "agentId": "pa-1782467710500",
+            "existingCredit": 0,
+            "paidAmount": 16000,
+            "creditUsed": 0,
+            "payable": 16000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540503241-v2kgqa",
+            "label": "kalia",
+            "agentId": "pa-1782476028079",
+            "existingCredit": 0,
+            "paidAmount": 59000,
+            "creditUsed": 0,
+            "payable": 59000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782540573773-8a200s",
+            "label": "New hellow world",
+            "agentId": "pa-1781940540447",
+            "existingCredit": 0,
+            "paidAmount": 153000,
+            "creditUsed": 0,
+            "payable": 153000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 465000,
+          "creditUsed": 0,
+          "pendingDue": 327000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782540494677-xmgwf9",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 7000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540498222-gwd7cc",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 9000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540501741-95hzgb",
+            "paymentAgentId": "pa-1782467710500",
+            "paymentAgentName": "Jugnu",
+            "amount": 16000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540506918-0l2u5v",
+            "paymentAgentId": "pa-1782476028079",
+            "paymentAgentName": "kalia",
+            "amount": 59000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540579017-ar08rc",
+            "paymentAgentId": "pa-1781940540447",
+            "paymentAgentName": "New hellow world",
+            "amount": 73000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540676775-ly5wlc",
+            "paymentAgentId": "pa-1781940540447",
+            "paymentAgentName": "New hellow world",
+            "amount": 80000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782540685929-13cfco",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 83000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782476035202",
+      "orderNumber": "LULU-612",
+      "oldView": {
+        "orderId": "ord-1782476035202",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782476035202-yrryy6",
+            "label": "kalia",
+            "paidAmount": 69000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 69000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782476290913-w9sin4",
+            "label": "Jugnu",
+            "paidAmount": 48000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 48000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782476388556-dir2z7",
+            "label": "Hello world",
+            "paidAmount": 180000,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 180000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 297000,
+          "creditUsed": 0,
+          "pendingDue": 297000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782476038375-rciwxk",
+            "paymentAgentId": "pa-1782476028079",
+            "paymentAgentName": "kalia",
+            "amount": 69000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782476301982-96nb6d",
+            "paymentAgentId": "pa-1782467710500",
+            "paymentAgentName": "Jugnu",
+            "amount": 48000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782476390825-h2fg3t",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 180000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782476035202",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782476035202-yrryy6",
+            "label": "kalia",
+            "agentId": "pa-1782476028079",
+            "existingCredit": 0,
+            "paidAmount": 69000,
+            "creditUsed": 0,
+            "payable": 69000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782476290913-w9sin4",
+            "label": "Jugnu",
+            "agentId": "pa-1782467710500",
+            "existingCredit": 0,
+            "paidAmount": 48000,
+            "creditUsed": 0,
+            "payable": 48000,
+            "creditLeft": 0
+          },
+          {
+            "id": "pas-1782476388556-dir2z7",
+            "label": "Hello world",
+            "agentId": "pa-1781940540177",
+            "existingCredit": 0,
+            "paidAmount": 180000,
+            "creditUsed": 0,
+            "payable": 180000,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 297000,
+          "creditUsed": 0,
+          "pendingDue": 297000,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pae-1782476038375-rciwxk",
+            "paymentAgentId": "pa-1782476028079",
+            "paymentAgentName": "kalia",
+            "amount": 69000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782476301982-96nb6d",
+            "paymentAgentId": "pa-1782467710500",
+            "paymentAgentName": "Jugnu",
+            "amount": 48000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          },
+          {
+            "id": "pae-1782476390825-h2fg3t",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 180000,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782334721986",
+      "orderNumber": "LULU-610",
+      "oldView": {
+        "orderId": "ord-1782334721986",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782334721986-vj3z3z",
+            "label": "Agent 700",
+            "paidAmount": 6631,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 6631,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 6631,
+          "creditUsed": 0,
+          "pendingDue": 6631,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1782334721986-vj3z3z",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 6631,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782334721986",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782334721986-vj3z3z",
+            "label": "Agent 700",
+            "agentId": "pa-1782130971794",
+            "existingCredit": 0,
+            "paidAmount": 6631,
+            "creditUsed": 0,
+            "payable": 6631,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 6631,
+          "creditUsed": 0,
+          "pendingDue": 6631,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1782334721986-vj3z3z",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 6631,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782333503535",
+      "orderNumber": "LULU-609",
+      "oldView": {
+        "orderId": "ord-1782333503535",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782333503535-i7az0g",
+            "label": "Agent 700",
+            "paidAmount": 18350,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 18350,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 31350,
+          "creditUsed": 0,
+          "pendingDue": 18350,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1782333503535-i7az0g",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 18350,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782333503535",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782333503535-i7az0g",
+            "label": "Agent 700",
+            "agentId": "pa-1782130971794",
+            "existingCredit": 0,
+            "paidAmount": 18350,
+            "creditUsed": 0,
+            "payable": 18350,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 31350,
+          "creditUsed": 0,
+          "pendingDue": 18350,
+          "creditLeft": 0
+        },
+        "loadingDate": "",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1782333503535-i7az0g",
+            "paymentAgentId": "pa-1782130971794",
+            "paymentAgentName": "Agent 700",
+            "amount": 18350,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    },
+    {
+      "orderId": "ord-1782130359687",
+      "orderNumber": "LULU-608",
+      "oldView": {
+        "orderId": "ord-1782130359687",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782291791155-4z6gi1",
+            "label": "Hello world",
+            "paidAmount": 28350,
+            "existingCredit": 0,
+            "creditUsed": 0,
+            "payable": 28350,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 28350,
+          "creditUsed": 0,
+          "pendingDue": 28350,
+          "creditLeft": 0
+        },
+        "loadingDate": "2026-06-08",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1782291791155-4z6gi1",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 28350,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "newView": {
+        "orderId": "ord-1782130359687",
+        "paymentAgentDisplay": {
+          "value": "Deleted Payment Agent",
+          "isMissing": true
+        },
+        "splitSummaries": [
+          {
+            "id": "pas-1782291791155-4z6gi1",
+            "label": "Hello world",
+            "agentId": "pa-1781940540177",
+            "existingCredit": 0,
+            "paidAmount": 28350,
+            "creditUsed": 0,
+            "payable": 28350,
+            "creditLeft": 0
+          }
+        ],
+        "settlementSummary": {
+          "agentCredit": 0,
+          "orderTotal": 28350,
+          "creditUsed": 0,
+          "pendingDue": 28350,
+          "creditLeft": 0
+        },
+        "loadingDate": "2026-06-08",
+        "status": "saved",
+        "paymentEvents": [
+          {
+            "id": "pas-1782291791155-4z6gi1",
+            "paymentAgentId": "pa-1781940540177",
+            "paymentAgentName": "Hello world",
+            "amount": 28350,
+            "note": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "source": "legacy_virtual"
+          }
+        ]
+      },
+      "mismatches": []
+    }
+  ],
+  "mismatches": []
+}

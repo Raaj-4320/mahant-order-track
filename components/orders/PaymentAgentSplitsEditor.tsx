@@ -6,11 +6,11 @@ import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/cn";
 import { formatAmount } from "@/lib/data";
 import type { PaymentAgent, PaymentAgentOrderSplit } from "@/lib/types";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 
 type Props = {
   splits: PaymentAgentOrderSplit[];
   paymentAgents: PaymentAgent[];
+  paymentAgentCreditById?: Record<string, number>;
   totalAmount: number;
   onChange: (splits: PaymentAgentOrderSplit[]) => void;
   onManualAmountEdit?: (splitId: string) => void;
@@ -34,6 +34,7 @@ const getSplitLabel = (split: PaymentAgentOrderSplit) =>
 export function PaymentAgentSplitsEditor({
   splits,
   paymentAgents,
+  paymentAgentCreditById = {},
   totalAmount,
   onChange,
   onManualAmountEdit,
@@ -125,7 +126,7 @@ export function PaymentAgentSplitsEditor({
               ?? paymentAgents.find((candidate) => normalizeValue(candidate.name) === normalizeValue(getSplitLabel(split)))
               ?? null;
             const label = getSplitLabel(split) || "Select payment agent above";
-            const existingCredit = agent ? getPaymentAgentDirectFinance(agent).creditLeft : 0;
+            const existingCredit = agent ? Math.max(0, Number(paymentAgentCreditById[agent.id]) || 0) : 0;
             const paidAmount = Number(split.paidNow) || 0;
             const remainingCredit = Math.max(0, existingCredit - paidAmount);
 

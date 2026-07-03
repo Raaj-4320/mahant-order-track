@@ -14,6 +14,10 @@ export type PaymentAgentDirectFinanceSnapshot = {
   currentPayable: number;
 };
 
+/**
+ * @deprecated Use `getPaymentAgentModel()` from `services/models/paymentAgentModel.ts`.
+ * This adapter trusts stored aggregate fields on the payment-agent document.
+ */
 export function getPaymentAgentDirectFinance(agent: PaymentAgent): PaymentAgentDirectFinanceSnapshot {
   const openingCredit = clampMoney(agent.openingCreditBalance);
   const paymentsMade = clampMoney(agent.totalPaidAmount);

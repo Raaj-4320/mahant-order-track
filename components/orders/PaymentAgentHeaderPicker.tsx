@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { PaymentAgent, PaymentAgentOrderSplit } from "@/lib/types";
 import { formatAmount } from "@/lib/data";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 
 type Props = {
   splits: PaymentAgentOrderSplit[];
   paymentAgents: PaymentAgent[];
+  paymentAgentCreditById?: Record<string, number>;
   onChange: (splits: PaymentAgentOrderSplit[]) => void;
   onAdd: () => void;
   onRemove: (splitId: string) => void;
@@ -30,6 +30,7 @@ type PickerRowProps = {
   index: number;
   totalSplits: number;
   paymentAgents: PaymentAgent[];
+  paymentAgentCreditById: Record<string, number>;
   query: string;
   duplicateKeys: Set<string>;
   onQueryChange: (value: string) => void;
@@ -46,6 +47,7 @@ function PaymentAgentPickerRow({
   index,
   totalSplits,
   paymentAgents,
+  paymentAgentCreditById,
   query,
   duplicateKeys,
   onQueryChange,
@@ -144,7 +146,7 @@ function PaymentAgentPickerRow({
                         }}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate">{getPaymentAgentDirectFinance(agent).creditLeft > 0 ? `${agent.name} - Credit: ${formatAmount(getPaymentAgentDirectFinance(agent).creditLeft)}` : agent.name}</span>
+                          <span className="truncate">{(Number(paymentAgentCreditById[agent.id]) || 0) > 0 ? `${agent.name} - Credit: ${formatAmount(Number(paymentAgentCreditById[agent.id]) || 0)}` : agent.name}</span>
                           {isUsed ? <span className="shrink-0 text-[10px] uppercase">Used</span> : null}
                         </div>
                       </button>
@@ -179,6 +181,7 @@ function PaymentAgentPickerRow({
 export function PaymentAgentHeaderPicker({
   splits,
   paymentAgents,
+  paymentAgentCreditById = {},
   onChange,
   onAdd,
   onRemove,
@@ -241,7 +244,7 @@ export function PaymentAgentHeaderPicker({
       <div className="flex items-center gap-3">
         <span className="shrink-0 text-[14px] font-medium tracking-[0.01em] text-fg-muted">Payment By</span>
         <span className="min-w-0 truncate text-[14px] font-medium tracking-[0.01em] text-fg-subtle">
-          {primaryAgent ? `Credit left: ${formatAmount(getPaymentAgentDirectFinance(primaryAgent).creditLeft)}` : "Credit left: 0"}
+          {primaryAgent ? `Credit left: ${formatAmount(Number(paymentAgentCreditById[primaryAgent.id]) || 0)}` : "Credit left: 0"}
         </span>
       </div>
 
@@ -258,6 +261,7 @@ export function PaymentAgentHeaderPicker({
                   index={index}
                   totalSplits={splits.length}
                   paymentAgents={paymentAgents}
+                  paymentAgentCreditById={paymentAgentCreditById}
                   query={query}
                   duplicateKeys={duplicateKeys}
                   open={openRowId === split.id}

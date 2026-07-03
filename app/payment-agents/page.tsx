@@ -18,10 +18,10 @@ import type { PaymentAgent, PaymentAgentLedgerEntry } from "@/lib/types";
 import { ordersDataSource } from "@/lib/runtimeConfig";
 import { openStatementPdfPrint } from "@/services/statementPdf";
 import { orderLifecycleService } from "@/services/orderLifecycleService";
-import { buildPaymentAgentAccountingSummary, buildPaymentAgentOrderRows, buildPaymentAgentPaymentRows, buildPaymentAgentTransactionRows } from "@/services/settlement/paymentAgentAccounting";
+import { buildPaymentAgentAccountingSummary } from "@/services/settlement/paymentAgentAccounting";
 import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { measurePerfSync } from "@/lib/perfDebug";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
+import { getPaymentAgentModels } from "@/services/models/paymentAgentModel";
 
 const ALL_LEDGER_ROWS_KEY = "__all__";
 type LedgerViewRow = {
@@ -43,10 +43,10 @@ const formatPercent = (value: number) => {
 
 export default function PaymentAgentsPage() {
   const PAGE_SIZE = 100;
-  const { data: agents, isLoading: isPaymentAgentsLoading, upsertPaymentAgent, deletePaymentAgent, recordPaymentToAgent, deletePaymentAgentLedgerEntry, listPaymentAgentLedger, recalculateFromOrders, repairPaymentAgentsFromSavedOrders, reload: reloadPaymentAgents } = usePaymentAgents();
+  const { data: agents, isLoading: isPaymentAgentsLoading, upsertPaymentAgent, deletePaymentAgent, recordPaymentToAgent, deletePaymentAgentLedgerEntry, listPaymentAgentLedger, reload: reloadPaymentAgents } = usePaymentAgents();
   const { data: customers } = useCustomers();
   const { orders, pushToast } = useStore();
-  const { data: firebaseOrders, isLoading: isOrdersLoading } = useOrders();
+  const { data: firebaseOrders } = useOrders();
   const ordersSource = ordersDataSource();
   const sourceOrders = ordersSource === "firebase" ? firebaseOrders : orders;
 
@@ -75,8 +75,6 @@ export default function PaymentAgentsPage() {
     ledgerHistoryCount: number;
     riskDetected: boolean;
   }>(null);
-  const paymentAgentRepairTriggeredRef = useRef(false);
-
   useEffect(() => {
     logPageAccess("Payment Agents", { component: "app/payment-agents/page.tsx", source: process.env.NEXT_PUBLIC_PAYMENT_AGENTS_DATA_SOURCE ?? "mock" });
   }, []);
@@ -88,55 +86,31 @@ export default function PaymentAgentsPage() {
       .catch(() => {});
   }, [ledgerRows, listPaymentAgentLedger]);
 
-  useEffect(() => {
-    if (paymentAgentRepairTriggeredRef.current) return;
-    if (isPaymentAgentsLoading) return;
-    if (ordersSource === "firebase" && isOrdersLoading) return;
-    if (!sourceOrders.length && !agents.length) return;
-    paymentAgentRepairTriggeredRef.current = true;
-    const repairTask = ordersSource === "firebase" && repairPaymentAgentsFromSavedOrders
-      ? repairPaymentAgentsFromSavedOrders()
-      : recalculateFromOrders(sourceOrders);
-    void repairTask.catch(() => {
-      paymentAgentRepairTriggeredRef.current = false;
-    });
-  }, [agents.length, isOrdersLoading, isPaymentAgentsLoading, ordersSource, recalculateFromOrders, repairPaymentAgentsFromSavedOrders, sourceOrders]);
-
   const rows = useMemo(() => {
     return measurePerfSync("calc", "paymentAgentsPage.rows", { agentsCount: agents.length, ordersCount: sourceOrders.length, ledgerCount: (ledgerRows[ALL_LEDGER_ROWS_KEY] || []).length }, () => {
     const allLedger = ledgerRows[ALL_LEDGER_ROWS_KEY] || [];
-    return agents.map((agent) => {
-      const summary = buildPaymentAgentAccountingSummary(agent, sourceOrders, allLedger, customers);
-      const finance = getPaymentAgentDirectFinance(agent);
+    return getPaymentAgentModels(agents, sourceOrders, allLedger, customers).map((model) => {
       const searchText = [
-        agent.name,
-        agent.wechatId || "",
-        agent.phone || "",
-        agent.country || "",
-        agent.notes || "",
-        formatAmount(finance.totalAdvanced),
-        formatAmount(finance.totalUsed),
-        formatAmount(finance.duePending),
-        formatAmount(finance.creditLeft),
-        formatAmount(finance.paymentsMade),
-        summary.matchedOrders.map((order) => order.number || order.orderNumber || "").join(" "),
-        summary.matchedOrders.flatMap((order) => order.lines.map((line) => getLineCustomerDisplay(line, customers))).join(" "),
-        summary.matchedEntries.map((entry) => entry.note || "").join(" "),
-        summary.matchedEntries.map((entry) => entry.paymentMethod || "").join(" "),
+        model.agent.name,
+        model.agent.wechatId || "",
+        model.agent.phone || "",
+        model.agent.country || "",
+        model.agent.notes || "",
+        formatAmount(model.totalAdvanced),
+        formatAmount(model.totalUsed),
+        formatAmount(model.duePending),
+        formatAmount(model.creditLeft),
+        formatAmount(model.paymentsMade),
+        model.summary.matchedOrders.map((order) => order.number || order.orderNumber || "").join(" "),
+        model.summary.matchedOrders.flatMap((order) => order.lines.map((line) => getLineCustomerDisplay(line, customers))).join(" "),
+        model.summary.matchedEntries.map((entry) => entry.note || "").join(" "),
+        model.summary.matchedEntries.map((entry) => entry.paymentMethod || "").join(" "),
       ]
         .join(" ")
         .toLowerCase();
 
       return {
-        ...summary,
-        totalOrders: finance.totalOrders,
-        totalAdvanced: finance.totalAdvanced,
-        totalUsed: finance.totalUsed,
-        duePending: finance.duePending,
-        creditLeft: finance.creditLeft,
-        paymentsMade: finance.totalAdvanced,
-        usagePercent: finance.totalAdvanced > 0 ? clampPercent((finance.totalUsed / finance.totalAdvanced) * 100) : 0,
-        availablePercent: finance.totalAdvanced > 0 ? clampPercent((finance.creditLeft / finance.totalAdvanced) * 100) : 0,
+        ...model,
         searchText,
       };
     });
@@ -233,7 +207,7 @@ export default function PaymentAgentsPage() {
   const exportLedgerStatement = () => {
     const active = ledgerAgent ? rows.find((row) => row.agent.id === ledgerAgent) ?? null : null;
     if (!active) return;
-    const ledgerTable = buildLedgerTable(active.agent);
+      const ledgerTable = buildLedgerTable(active.agent);
     const printableRows = ledgerTable
       .map(
         (row) =>
@@ -596,7 +570,7 @@ export default function PaymentAgentsPage() {
 
           <PaymentAgentLedgerModal
             open={Boolean(activeLedgerSummary)}
-            summary={activeLedgerSummary}
+            model={activeLedgerSummary}
             entries={activeLedgerRows}
             orders={sourceOrders}
             customers={customers}

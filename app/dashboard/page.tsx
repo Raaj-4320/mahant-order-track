@@ -42,7 +42,7 @@ export default function DashboardPage() {
   const { orders, upsertOrder, pushToast } = useStore();
   const { data: remoteOrders, isLoading: ordersLoading, upsertOrder: upsertRemoteOrder } = useOrders();
   const { data: customers, isLoading: customersLoading } = useCustomers();
-  const { data: paymentAgents, isLoading: paymentAgentsLoading, applyOrderSettlement, reverseOrderSettlement, recalculateFromOrders } = usePaymentAgents();
+  const { data: paymentAgents, applyOrderSettlement, reverseOrderSettlement, recalculateFromOrders } = usePaymentAgents();
   const ordersSource = ordersDataSource();
   const isFirebaseOrdersMode = ordersSource === "firebase";
   const sourceOrders = useMemo(() => {
@@ -168,7 +168,7 @@ try {
         await upsertRemoteOrder(updated);
         if (isOrderEligibleForCreditSettlement(updated)) await applyOrderSettlement(updated);
         else await reverseOrderSettlement(updated);
-} else {
+      } else {
         upsertOrder(updated);
         await recalculateFromOrders(orders.filter((x) => x.id !== updated.id).concat(updated));
       }

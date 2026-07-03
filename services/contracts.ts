@@ -29,6 +29,7 @@ export interface PaymentAgentsService {
   listPaymentAgents(): Promise<PaymentAgent[]>;
   getPaymentAgentById(id: string): Promise<PaymentAgent | null>;
   upsertPaymentAgent(agent: PaymentAgent): Promise<PaymentAgent>;
+  /** @deprecated Use canonical reconciliation after `saveOrderCanonical()`. */
   recalculatePaymentAgentsFromOrders(orders: Order[]): Promise<PaymentAgent[]>;
   repairPaymentAgentsFromSavedOrders?(): Promise<{
     paymentAgentsScanned: number;
@@ -42,7 +43,9 @@ export interface PaymentAgentsService {
   deletePaymentAgentLedgerEntry?(entryId: string): Promise<PaymentAgent>;
   listPaymentAgentLedger(agentId?: string): Promise<PaymentAgentLedgerEntry[]>;
   deletePaymentAgent?(id: string): Promise<void>;
+  /** @deprecated Use canonical reconciliation after `saveOrderCanonical()`. */
   applyOrderSettlement?(order: Order): Promise<void>;
+  /** @deprecated Use canonical reconciliation after `saveOrderCanonical()`. */
   reverseOrderSettlement?(order: Order): Promise<void>;
 }
 export interface OrdersService {

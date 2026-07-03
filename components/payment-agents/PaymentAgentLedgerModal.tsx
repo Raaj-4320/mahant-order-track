@@ -7,22 +7,18 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary/image";
 import { formatAmount } from "@/lib/data";
 import { formatIndianDate } from "@/lib/dateFormat";
-import type { Customer, Order, PaymentAgent, PaymentAgentLedgerEntry } from "@/lib/types";
+import type { Customer, Order, PaymentAgentLedgerEntry } from "@/lib/types";
 import { CalendarDays, Download, Plus, Trash2, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { TablePagination } from "@/components/table/TablePagination";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { getPaymentAgentDirectOrderFacts } from "@/services/paymentAgentDirectFinanceSync";
 import { getOrderPaymentAgentPaymentEvents } from "@/services/settlement/paymentAgentSplits";
-
-type AgentSummary = {
-  agent: PaymentAgent;
-};
+import type { PaymentAgentModel } from "@/services/models/paymentAgentModel";
 
 type Props = {
   open: boolean;
-  summary: AgentSummary | null;
+  model: PaymentAgentModel | null;
   entries: PaymentAgentLedgerEntry[];
   orders: Order[];
   customers: Customer[];
@@ -87,7 +83,7 @@ const entryTime = (entry: PaymentAgentLedgerEntry) => entry.paymentDate || entry
 const getOrderCustomerSummary = (order: Order, customers: Customer[]) =>
   Array.from(new Set((order.lines || []).map((line) => getLineCustomerDisplay(line, customers)).filter(Boolean))).join(", ") || "-";
 
-export function PaymentAgentLedgerModal({ open, summary, entries, orders, customers, error, onClose, onExport, onAddPayment, onDeletePayment }: Props) {
+export function PaymentAgentLedgerModal({ open, model, entries, orders, customers, error, onClose, onExport, onAddPayment, onDeletePayment }: Props) {
   const PAGE_SIZE = 100;
   const [addPaymentOpen, setAddPaymentOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -105,16 +101,12 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const directFinance = useMemo(
-    () => (summary ? getPaymentAgentDirectFinance(summary.agent) : null),
-    [summary],
-  );
   const directOrderFacts = useMemo(
-    () => (summary ? getPaymentAgentDirectOrderFacts(summary.agent, orders) : []),
-    [summary, orders],
+    () => (model ? getPaymentAgentDirectOrderFacts(model.agent, orders) : []),
+    [model, orders],
   );
   const transactionRows = useMemo<CreditUsageRow[]>(() => {
-    if (!summary) return [];
+    if (!model) return [];
 
     const usageRows = directOrderFacts
       .filter((fact) => fact.usedAmount > 0)
@@ -136,16 +128,16 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
       }));
 
     const datedEvents = [
-      ...(clampMoney(summary.agent.openingCreditBalance) > 0
+      ...(clampMoney(model.agent.openingCreditBalance) > 0
         ? [{
-            id: `opening-${summary.agent.id}`,
-            date: summary.agent.createdAt || summary.agent.updatedAt || "",
-            delta: clampMoney(summary.agent.openingCreditBalance),
+            id: `opening-${model.agent.id}`,
+            date: model.agent.createdAt || model.agent.updatedAt || "",
+            delta: clampMoney(model.agent.openingCreditBalance),
             usageRowId: "",
           }]
         : []),
       ...entries
-        .filter((entry) => entry.agentId === summary.agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true)
+        .filter((entry) => entry.agentId === model.agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true)
         .map((entry) => ({
           id: `payment-${entry.id}`,
           date: entryTime(entry),
@@ -172,27 +164,27 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
     return usageRows
       .map((row) => ({
         ...row,
-        runningCreditLeft: runningByUsageId.get(row.id) ?? directFinance?.creditLeft ?? 0,
+        runningCreditLeft: runningByUsageId.get(row.id) ?? model.creditLeft ?? 0,
       }))
       .sort((left, right) => sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
-  }, [customers, directFinance?.creditLeft, directOrderFacts, entries, summary]);
+  }, [customers, directOrderFacts, entries, model]);
   const paymentRows = useMemo<PaymentRow[]>(() => {
-    if (!summary) return [];
+    if (!model) return [];
     const rows: PaymentRow[] = [];
-    const openingAmount = clampMoney(summary.agent.openingCreditBalance);
+    const openingAmount = clampMoney(model.agent.openingCreditBalance);
     if (openingAmount > 0) {
       rows.push({
-        id: `opening-${summary.agent.id}`,
-        date: summary.agent.createdAt || summary.agent.updatedAt || "",
+        id: `opening-${model.agent.id}`,
+        date: model.agent.createdAt || model.agent.updatedAt || "",
         amount: openingAmount,
         method: "Opening Balance",
         notes: "Opening advance balance",
         canDelete: false,
-        createdSortAt: summary.agent.createdAt || summary.agent.updatedAt || "",
+        createdSortAt: model.agent.createdAt || model.agent.updatedAt || "",
       });
     }
     entries
-      .filter((entry) => entry.agentId === summary.agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true)
+      .filter((entry) => entry.agentId === model.agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true)
       .forEach((entry) => {
         rows.push({
           id: entry.id,
@@ -205,7 +197,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
         });
       });
     return rows.sort((left, right) => sortableTime(right.createdSortAt) - sortableTime(left.createdSortAt) || sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
-  }, [entries, summary]);
+  }, [entries, model]);
   const orderRows = useMemo<OrderRow[]>(() => {
     return directOrderFacts
       .flatMap((fact) => {
@@ -238,14 +230,14 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
       });
   }, [customers, directOrderFacts]);
   const paymentEventRows = useMemo<PaymentEventRow[]>(() => {
-    if (!summary) return [];
+    if (!model) return [];
     return orders
       .filter((order) => order.status === "saved")
       .flatMap((order) =>
         getOrderPaymentAgentPaymentEvents(order)
           .filter((event) => {
             const eventAgentId = event.paymentAgentId?.trim() || event.paymentBy?.trim() || event.paymentAgentSnapshot?.id?.trim() || "";
-            return eventAgentId === summary.agent.id;
+            return eventAgentId === model.agent.id;
           })
           .map((event) => ({
             id: `${order.id}-${event.id}`,
@@ -257,7 +249,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
           })),
       )
       .sort((left, right) => sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
-  }, [customers, orders, summary]);
+  }, [customers, model, orders]);
   const pagedTransactionRows = useMemo(
     () => transactionRows.slice((transactionsPage - 1) * PAGE_SIZE, transactionsPage * PAGE_SIZE),
     [transactionRows, transactionsPage],
@@ -281,7 +273,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
     setPaymentsPage(1);
     setOrdersPage(1);
     setPaymentEventsPage(1);
-  }, [open, summary?.agent.id]);
+  }, [open, model?.agent.id]);
 
   useEffect(() => {
     setTransactionsPage((page) => Math.min(page, Math.max(1, Math.ceil(transactionRows.length / PAGE_SIZE))));
@@ -311,7 +303,7 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
     };
   }, [open]);
 
-  if (!open || !summary || !directFinance) return null;
+  if (!open || !model) return null;
 
   const deletePayment = async (entryId: string) => {
     setDeletingPaymentId(entryId);
@@ -350,11 +342,11 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
   };
 
   const kpis = [
-    { label: "Advance Payments", value: formatAmount(directFinance.totalAdvanced), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <Wallet size={16} /> },
-    { label: "Net Credit Used", value: formatAmount(directFinance.totalUsed), tone: "text-fg bg-bg-subtle border-border", icon: <Download size={16} /> },
-    { label: "Available Credit", value: formatAmount(directFinance.creditLeft), tone: "text-emerald-700 bg-emerald-50 border-emerald-100", icon: <Wallet size={16} /> },
-    { label: "Due / Pending", value: formatAmount(directFinance.duePending), tone: "text-rose-700 bg-rose-50 border-rose-100", icon: <CalendarDays size={16} /> },
-    { label: "Total Orders", value: directFinance.totalOrders.toLocaleString(), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <CalendarDays size={16} /> },
+    { label: "Advance Payments", value: formatAmount(model.totalAdvanced), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <Wallet size={16} /> },
+    { label: "Net Credit Used", value: formatAmount(model.totalUsed), tone: "text-fg bg-bg-subtle border-border", icon: <Download size={16} /> },
+    { label: "Available Credit", value: formatAmount(model.creditLeft), tone: "text-emerald-700 bg-emerald-50 border-emerald-100", icon: <Wallet size={16} /> },
+    { label: "Due / Pending", value: formatAmount(model.duePending), tone: "text-rose-700 bg-rose-50 border-rose-100", icon: <CalendarDays size={16} /> },
+    { label: "Total Orders", value: model.totalOrders.toLocaleString(), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <CalendarDays size={16} /> },
   ];
 
   return (
@@ -362,10 +354,10 @@ export function PaymentAgentLedgerModal({ open, summary, entries, orders, custom
       <div className="mx-auto my-4 flex max-h-[calc(100vh-2rem)] w-full max-w-[1680px] flex-col overflow-hidden rounded-2xl border border-border bg-bg-card shadow-[0_28px_90px_rgba(15,23,42,0.22)]">
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
           <div>
-            <div className="text-[24px] font-bold text-fg">{summary.agent.name}</div>
+            <div className="text-[24px] font-bold text-fg">{model.agent.name}</div>
             <div className="mt-0.5 text-[12px] leading-tight text-fg-subtle">
-              {summary.agent.agentCode ? `${summary.agent.agentCode} · ` : ""}
-              {summary.agent.wechatId || summary.agent.phone || "Payment agent ledger"}
+              {model.agent.agentCode ? `${model.agent.agentCode} · ` : ""}
+              {model.agent.wechatId || model.agent.phone || "Payment agent ledger"}
             </div>
           </div>
           <div className="flex items-center gap-2">

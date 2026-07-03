@@ -5,8 +5,8 @@ import { PaymentAgentSplitsEditor } from "@/components/orders/PaymentAgentSplits
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { formatWholeMoney } from "@/lib/numbers";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 import type { PaymentAgent, PaymentAgentOrderSplit } from "@/lib/types";
+import type { OrderModel } from "@/services/models/orderModel";
 
 type Props = {
   lineTotal: number;
@@ -22,6 +22,7 @@ type Props = {
   disableSaveDraft?: boolean;
   paymentAgents: PaymentAgent[];
   paymentAgentSplits: PaymentAgentOrderSplit[];
+  orderModel: OrderModel;
   onPaymentAgentSplitsChange: (splits: PaymentAgentOrderSplit[]) => void;
   onPaymentAgentSplitManualAmountEdit?: (splitId: string) => void;
   onViewDetails: () => void;
@@ -85,6 +86,7 @@ export function OrderFooter({
   disableSaveDraft = false,
   paymentAgents,
   paymentAgentSplits,
+  orderModel,
   onPaymentAgentSplitsChange,
   onPaymentAgentSplitManualAmountEdit,
   onViewDetails,
@@ -94,64 +96,11 @@ export function OrderFooter({
   const [shippingInput, setShippingInput] = useState(shippingPrice ? String(shippingPrice) : "");
   const [isBreakdownExpanded, setIsBreakdownExpanded] = useState(false);
   const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
-  const splitSummaries = useMemo(() => {
-    return paymentAgentSplits
-      .map((split, index) => {
-        const agent =
-          paymentAgents.find((candidate) => candidate.id === split.paymentAgentId)
-          ?? paymentAgents.find((candidate) => candidate.id === split.paymentBy)
-          ?? null;
-        const paidNow = Number(split.paidNow) || 0;
-        const existingCredit = agent ? getPaymentAgentDirectFinance(agent).creditLeft : 0;
-        const creditUsed = Math.min(paidNow, existingCredit);
-        const payable = Math.max(0, paidNow - creditUsed);
-        const label =
-          split.paymentAgentSnapshot?.name?.trim()
-          || split.paymentAgentName?.trim()
-          || split.paymentBy?.trim()
-          || (index === 0 ? "Primary payment agent" : `Payment agent ${index + 1}`);
-
-        return {
-          id: split.id,
-          label,
-          paidNow,
-          existingCredit,
-          creditUsed,
-          payable,
-          creditLeft: Math.max(0, existingCredit - creditUsed),
-        };
-      })
-      .filter((entry) => entry.label || entry.paidNow > 0 || entry.creditUsed > 0 || entry.creditLeft > 0);
-  }, [paymentAgentSplits, paymentAgents, total]);
-  const summary = useMemo(() => {
-    const paidNow = paymentAgentSplits.reduce((sum, split) => sum + (Number(split.paidNow) || 0), 0);
-    const totals = paymentAgentSplits.reduce(
-      (acc, split) => {
-        const agent =
-          paymentAgents.find((candidate) => candidate.id === split.paymentAgentId)
-          ?? paymentAgents.find((candidate) => candidate.id === split.paymentBy)
-          ?? null;
-        const availableCredit = agent ? getPaymentAgentDirectFinance(agent).creditLeft : 0;
-        const enteredAmount = Number(split.paidNow) || 0;
-        const usedAmount = Math.min(enteredAmount, availableCredit);
-        const payableAmount = Math.max(0, enteredAmount - usedAmount);
-        acc.agentCredit += availableCredit;
-        acc.creditUsed += usedAmount;
-        acc.payable += payableAmount;
-        acc.creditLeft += Math.max(0, availableCredit - usedAmount);
-        return acc;
-      },
-      { agentCredit: 0, creditUsed: 0, payable: 0, creditLeft: 0 },
-    );
-
-    return {
-      agentCredit: totals.agentCredit,
-      orderTotal: total,
-      creditUsed: totals.creditUsed,
-      pendingDue: totals.payable,
-      creditLeft: totals.creditLeft,
-    };
-  }, [paymentAgentSplits, paymentAgents, total]);
+  const splitSummaries = useMemo(
+    () => orderModel.splitSummaries.filter((entry) => entry.label || entry.paidAmount > 0 || entry.creditUsed > 0 || entry.creditLeft > 0),
+    [orderModel],
+  );
+  const summary = orderModel.settlementSummary;
 
   useEffect(() => {
     setShippingInput(shippingPrice ? String(shippingPrice) : "");
@@ -178,6 +127,7 @@ export function OrderFooter({
               <PaymentAgentSplitsEditor
                 splits={paymentAgentSplits}
                 paymentAgents={paymentAgents}
+                paymentAgentCreditById={Object.fromEntries(Object.values(orderModel.paymentAgentModelsById).map((model) => [model.agent.id, model.creditLeft]))}
                 totalAmount={total}
                 onChange={onPaymentAgentSplitsChange}
                 onManualAmountEdit={onPaymentAgentSplitManualAmountEdit}
@@ -224,7 +174,7 @@ export function OrderFooter({
                         <div key={entry.id} className="grid grid-cols-[minmax(160px,1.2fr)_repeat(4,minmax(88px,1fr))] items-center gap-3 rounded-xl border border-border/60 bg-bg-card px-3 py-2">
                         <div className="min-w-0">
                           <div className="truncate text-[13px] font-semibold text-fg">{entry.label}</div>
-                          <div className="mt-0.5 text-[11px] text-fg-subtle">Paid: {fmtFinal(entry.paidNow)}</div>
+                          <div className="mt-0.5 text-[11px] text-fg-subtle">Paid: {fmtFinal(entry.paidAmount)}</div>
                         </div>
                         <div className="text-right text-[12px] font-semibold tabular-nums text-sky-600">{fmtFinal(entry.existingCredit)}</div>
                         <div className="text-right text-[12px] font-semibold tabular-nums text-sky-600">{fmtFinal(entry.creditUsed)}</div>

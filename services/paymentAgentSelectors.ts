@@ -2,6 +2,10 @@ import type { Customer, Order, PaymentAgent, PaymentAgentLedgerEntry } from "@/l
 import { isOrderMatchedToPaymentAgent } from "@/services/settlement/paymentAgentAccounting";
 import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
 
+/**
+ * @deprecated Use `getPaymentAgentModel()` / `getPaymentAgentModels()` from
+ * `services/models/paymentAgentModel.ts`.
+ */
 export function getPaymentAgentFinanceSummary(agents: PaymentAgent[], orders: Order[], entries: PaymentAgentLedgerEntry[] = [], customers: Customer[] = []) {
   return agents.map((agent) => {
     const matchedOrders = orders.filter((order) => order.status !== "archived" && isOrderMatchedToPaymentAgent(order, agent));

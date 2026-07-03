@@ -45,7 +45,8 @@ import { getOrderNumberSeriesService } from "@/services/orderNumberSeriesService
 import { getPaymentAgentsService } from "@/services/paymentAgentsService";
 import { measurePerfAsync, measurePerfSync, runPerfAction } from "@/lib/perfDebug";
 import { getOrderPaymentAgentPaymentEvents, getOrderPaymentAgentSplits, groupPaymentEventsToSplits } from "@/services/settlement/paymentAgentSplits";
-import { getPaymentAgentDirectFinance } from "@/services/paymentAgentFinance";
+import { getOrderModel } from "@/services/models/orderModel";
+import type { PaymentAgentLedgerEntry } from "@/lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const createPaymentAgentSplitId = () => `pas-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -820,9 +821,10 @@ export default function OrdersPage() {
 }, [ordersSourceSelection]);
 
   const { orders, upsertOrder, deleteOrder, pushToast } = useStore();
-  const { data: paymentAgents, isLoading: paymentAgentsLoading, recalculateFromOrders, applyOrderSettlement, reverseOrderSettlement, reload: reloadPaymentAgents } = usePaymentAgents();
+  const { data: paymentAgents, isLoading: paymentAgentsLoading, recalculateFromOrders, applyOrderSettlement, reverseOrderSettlement, listPaymentAgentLedger, reload: reloadPaymentAgents } = usePaymentAgents();
   const { data: firebaseOrders, isLoading: isOrdersLoading, error: ordersLoadError, draftOrders: firebaseDraftOrders, autosaveDraft, upsertOrder: upsertFirebaseOrder, reload: reloadFirebaseOrders } = useOrders();
   const { data: customers, isLoading: isCustomersLoading, reload: reloadCustomers, upsertCustomer } = useCustomers();
+  const [paymentAgentLedgerEntries, setPaymentAgentLedgerEntries] = useState<PaymentAgentLedgerEntry[]>([]);
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<OrdersFilterState>({
@@ -881,9 +883,24 @@ export default function OrdersPage() {
   const { theme, toggle } = useTheme();
 
   const activeOrders = useMemo(() => (isFirebaseOrdersMode ? firebaseOrders : orders).filter((o) => o.status !== "archived"), [isFirebaseOrdersMode, firebaseOrders, orders]);
+  useEffect(() => {
+    listPaymentAgentLedger()
+      .then((rows) => setPaymentAgentLedgerEntries(rows))
+      .catch(() => setPaymentAgentLedgerEntries([]));
+  }, [listPaymentAgentLedger]);
   const { data: orderSeries, isLoading: isOrderSeriesLoading, createSeries: createOrderSeries, deleteSeries: deleteOrderSeries, reload: reloadOrderSeries } = useOrderNumberSeries(activeOrders);
-  const lineTotal = useMemo(() => orderLinesTotal(draft), [draft]);
-  const total = useMemo(() => orderTotal(draft), [draft]);
+  const draftOrderModel = useMemo(() => getOrderModel(draft, {
+    paymentAgents,
+    orders: activeOrders,
+    ledgerEntries: paymentAgentLedgerEntries,
+    customers,
+  }), [draft, paymentAgents, activeOrders, paymentAgentLedgerEntries, customers]);
+  const paymentAgentCreditById = useMemo(
+    () => Object.fromEntries(Object.values(draftOrderModel.paymentAgentModelsById).map((model) => [model.agent.id, model.creditLeft])),
+    [draftOrderModel],
+  );
+  const lineTotal = useMemo(() => draftOrderModel.subtotal, [draftOrderModel]);
+  const total = useMemo(() => draftOrderModel.total, [draftOrderModel]);
   const currentDraftDefaultMarka = useMemo(
     () => getDefaultMarkaFromOrderNumber(draft.number || draft.orderNumber),
     [draft.number, draft.orderNumber],
@@ -1299,7 +1316,7 @@ export default function OrdersPage() {
       }
 
       const paidAmount = normalizePaymentSplitAmount(split.paidNow);
-      const existingCredit = getPaymentAgentDirectFinance(resolvedAgent).creditLeft;
+      const existingCredit = Math.max(0, Number(paymentAgentCreditById[resolvedAgent.id]) || 0);
       const creditUsed = Math.min(paidAmount, existingCredit);
       const remainingPayable = Math.max(0, paidAmount - creditUsed);
 
@@ -1935,7 +1952,7 @@ try {
           const nextPaymentAgentId = resolvedAgent?.id || "";
           const currentSplits = getEditablePaymentAgentSplits(nextOrder);
           const primarySplit = currentSplits[0] ?? createEmptyPaymentAgentSplit();
-          const existingCredit = resolvedAgent ? getPaymentAgentDirectFinance(resolvedAgent).creditLeft : 0;
+          const existingCredit = resolvedAgent ? Math.max(0, Number(paymentAgentCreditById[resolvedAgent.id]) || 0) : 0;
           const hadPreviousPaymentAgent = Boolean((order.paymentAgentId || order.paymentBy || "").trim());
           const paidAmount = hadPreviousPaymentAgent
             ? normalizePaymentSplitAmount(primarySplit.paidNow)
@@ -3364,9 +3381,9 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
             </div>
           </div> : null}
           <div className="min-h-0 flex-1 overflow-hidden bg-bg-subtle/20">
-            <OrderForm showOrderInfo={false} draft={draft} setDraft={(u) => setDraft((d) => u(d))} paymentAgents={paymentAgents} customers={customers} onUploadingChange={onUploadingChange} onRemoveLine={handleRemoveLine} wechatSuggestions={wechatSuggestions.filter((w) => draft.wechatId.trim() ? w.toLowerCase().includes(draft.wechatId.trim().toLowerCase()) : false)} customerSuggestions={customerSuggestions} onPreviewImage={(src) => setPreviewImage({ src, alt: "Order line photo preview" })} onCustomerValidityChange={(lineId, issue) => setPopupCustomerIssues((prev) => ({ ...prev, [lineId]: issue }))} defaultMarka={mode === "add" ? currentDraftDefaultMarka : ""} />
+            <OrderForm showOrderInfo={false} draft={draft} setDraft={(u) => setDraft((d) => u(d))} paymentAgents={paymentAgents} paymentAgentCreditById={paymentAgentCreditById} customers={customers} onUploadingChange={onUploadingChange} onRemoveLine={handleRemoveLine} wechatSuggestions={wechatSuggestions.filter((w) => draft.wechatId.trim() ? w.toLowerCase().includes(draft.wechatId.trim().toLowerCase()) : false)} customerSuggestions={customerSuggestions} onPreviewImage={(src) => setPreviewImage({ src, alt: "Order line photo preview" })} onCustomerValidityChange={(lineId, issue) => setPopupCustomerIssues((prev) => ({ ...prev, [lineId]: issue }))} defaultMarka={mode === "add" ? currentDraftDefaultMarka : ""} />
           </div>
-          <OrderFooter lineTotal={lineTotal} shippingPrice={getOrderShippingAmount(draft)} total={total} onCancel={requestExitComposer} showCancel={false} onSaveDraft={() => onSave("draft")} onSaveOrder={() => onSave("saved")} onViewDetails={() => setViewOrder(draft)} saveOrderLabel={orderSaveState === "saving" ? "Saving Order..." : (editingOrderId ? "Save Changes" : "Save Order")} saveDraftLabel={orderSaveState === "saving" ? "Saving Draft..." : "Save as Draft"} disableSaveDraft={orderSaveState !== "idle"} disableSaveOrder={orderSaveState !== "idle"} paymentAgents={paymentAgents} paymentAgentSplits={getEditablePaymentAgentSplits(draft)} onPaymentAgentSplitsChange={() => {}} onPaymentAgentSplitManualAmountEdit={() => {}} onShippingPriceChange={(value) => setDraft((d) => ({ ...d, shippingPrice: value }))} paymentBreakdownReadOnly />
+          <OrderFooter lineTotal={lineTotal} shippingPrice={getOrderShippingAmount(draft)} total={total} onCancel={requestExitComposer} showCancel={false} onSaveDraft={() => onSave("draft")} onSaveOrder={() => onSave("saved")} onViewDetails={() => setViewOrder(draft)} saveOrderLabel={orderSaveState === "saving" ? "Saving Order..." : (editingOrderId ? "Save Changes" : "Save Order")} saveDraftLabel={orderSaveState === "saving" ? "Saving Draft..." : "Save as Draft"} disableSaveDraft={orderSaveState !== "idle"} disableSaveOrder={orderSaveState !== "idle"} paymentAgents={paymentAgents} paymentAgentSplits={getEditablePaymentAgentSplits(draft)} orderModel={draftOrderModel} onPaymentAgentSplitsChange={() => {}} onPaymentAgentSplitManualAmountEdit={() => {}} onShippingPriceChange={(value) => setDraft((d) => ({ ...d, shippingPrice: value }))} paymentBreakdownReadOnly />
         </div>
       </div>}
       {showExitConfirm ? <div className="fixed inset-0 z-[65] bg-black/50 grid place-items-center p-4"><div className="card w-full max-w-lg p-4 space-y-3"><div className="text-lg font-semibold">{editingOrderId ? "Save changes before closing?" : "Save order before closing?"}</div><div className="text-sm text-fg-subtle">{editingOrderId ? "You made changes to this order. Save them now or discard them." : "Save this order as a draft before closing, or discard it."}</div><div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={() => { setShowExitConfirm(false); resetOrderComposer(); }}>{editingOrderId ? "Discard Changes" : "Discard Order"}</Button><Button variant="primary" onClick={() => { setShowExitConfirm(false); void onSave(editingOrderId ? "saved" : "draft", true); }}>{editingOrderId ? "Save Changes" : "Save Draft"}</Button></div></div></div> : null}
