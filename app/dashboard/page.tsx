@@ -8,7 +8,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { usePaymentAgents } from "@/hooks/usePaymentAgents";
 import { useOrders } from "@/hooks/useOrders";
 import { Order } from "@/lib/types";
-import { getDashboardIncludedStatuses, getDashboardRows, getDashboardStats, isDashboardOrder } from "@/services/selectors";
+import { isDashboardOrder } from "@/services/selectors";
 import { TablePagination } from "@/components/table/TablePagination";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -22,7 +22,9 @@ import { OrderLinesDetailModal } from "@/components/orders/OrderLinesDetailModal
 import { useBusinessAccess } from "@/hooks/useBusinessAccess";
 import { OrderStatusControl } from "@/components/orders/OrderStatusControl";
 import { LoadingDateControl } from "@/components/orders/LoadingDateControl";
-import { isOrderEligibleForCreditSettlement } from "@/services/settlement/orderCreditEligibility";
+import { getDashboardModel } from "@/services/models/dashboardModel";
+import { saveOrderCanonical } from "@/services/orders/saveOrderCanonical";
+import { getPaymentAgentsService } from "@/services/paymentAgentsService";
 
 type RowEditState = {
   loadingDate: string | undefined;
@@ -42,15 +44,19 @@ export default function DashboardPage() {
   const { orders, upsertOrder, pushToast } = useStore();
   const { data: remoteOrders, isLoading: ordersLoading, upsertOrder: upsertRemoteOrder } = useOrders();
   const { data: customers, isLoading: customersLoading } = useCustomers();
-  const { data: paymentAgents, applyOrderSettlement, reverseOrderSettlement, recalculateFromOrders } = usePaymentAgents();
+  const { data: paymentAgents, recalculateFromOrders } = usePaymentAgents();
   const ordersSource = ordersDataSource();
   const isFirebaseOrdersMode = ordersSource === "firebase";
   const sourceOrders = useMemo(() => {
     const base = isFirebaseOrdersMode ? remoteOrders : orders;
     return base.filter(isDashboardOrder);
   }, [isFirebaseOrdersMode, remoteOrders, orders]);
-  const stats = getDashboardStats(sourceOrders);
-  const rows = getDashboardRows(sourceOrders, [], customers, paymentAgents);
+  const dashboardModel = useMemo(
+    () => getDashboardModel(sourceOrders, customers, paymentAgents),
+    [customers, paymentAgents, sourceOrders],
+  );
+  const stats = dashboardModel.stats;
+  const rows = dashboardModel.rows;
   const [query, setQuery] = useState("");
   const [showReset, setShowReset] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -165,12 +171,39 @@ if (!dirty && !current.saving) {
 
 try {
       if (isFirebaseOrdersMode) {
-        await upsertRemoteOrder(updated);
-        if (isOrderEligibleForCreditSettlement(updated)) await applyOrderSettlement(updated);
-        else await reverseOrderSettlement(updated);
+        await saveOrderCanonical({
+          action: "dashboardRowSave",
+          order: updated,
+          context: {
+            currentOrder: order,
+            upsertFirebaseOrder: upsertRemoteOrder,
+            upsertLocalOrder: async (nextOrder) => {
+              upsertOrder(nextOrder);
+              return nextOrder;
+            },
+            paymentAgentsService: getPaymentAgentsService(),
+            recalculateFromOrders,
+            existingOrders: orders,
+            isFirebaseOrdersMode,
+          },
+        });
       } else {
-        upsertOrder(updated);
-        await recalculateFromOrders(orders.filter((x) => x.id !== updated.id).concat(updated));
+        await saveOrderCanonical({
+          action: "dashboardRowSave",
+          order: updated,
+          context: {
+            currentOrder: order,
+            upsertFirebaseOrder: upsertRemoteOrder,
+            upsertLocalOrder: async (nextOrder) => {
+              upsertOrder(nextOrder);
+              return nextOrder;
+            },
+            paymentAgentsService: getPaymentAgentsService(),
+            recalculateFromOrders,
+            existingOrders: orders,
+            isFirebaseOrdersMode,
+          },
+        });
       }
       setRowEdits((prev) => {
         const copy = { ...prev };

@@ -21,12 +21,12 @@ import { hasAnyDraftContent, validateOrderForSave } from "@/services/orderValida
 import { OrderLinesDetailModal } from "@/components/orders/OrderLinesDetailModal";
 import { useCustomers } from "@/hooks/useCustomers";
 import { customerLedgerService } from "@/services/customerLedgerService";
-import { applyTypedCustomerToLine, CUSTOMER_NOT_LINKED, findCustomerByTypedName, getLineCustomerDisplay, getResolvedLineCustomerName, resolveCustomersForOrderLines } from "@/services/customers/customerResolution";
+import { applyTypedCustomerToLine, CUSTOMER_NOT_LINKED, findCustomerByTypedName, getResolvedLineCustomerName, resolveCustomersForOrderLines } from "@/services/customers/customerResolution";
 import { createCustomerIdFromName, normalizeCustomerName } from "@/services/customers/customerIdentity";
 import { logCustomer, logDB, logError, logOrder, logPageAccess, logDataFlow } from "@/lib/logger";
 import { BadgePercent, Boxes, ChevronDown, ChevronLeft, ChevronRight, Eye, Filter, IndianRupee, List, Moon, Package2, Search, ShoppingBag, SquarePen, Sun, Trash2, WalletCards, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { getOrderPaymentAgentDisplay, resolveOrderPaymentAgent } from "@/lib/orderDisplay";
+import { resolveOrderPaymentAgent } from "@/lib/orderDisplay";
 import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary/image";
 import { useTheme } from "@/components/ThemeProvider";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
@@ -44,8 +44,17 @@ import { buildSeriesPrefix, deriveOrderSeriesFields, formatSeriesOrderNumber, ge
 import { getOrderNumberSeriesService } from "@/services/orderNumberSeriesService";
 import { getPaymentAgentsService } from "@/services/paymentAgentsService";
 import { measurePerfAsync, measurePerfSync, runPerfAction } from "@/lib/perfDebug";
-import { getOrderPaymentAgentPaymentEvents, getOrderPaymentAgentSplits, groupPaymentEventsToSplits } from "@/services/settlement/paymentAgentSplits";
-import { getOrderModel } from "@/services/models/orderModel";
+import {
+  deriveOrderPaymentAgentSplitsFromEvents,
+  getEditableOrderPaymentAgentPaymentEvents,
+  getEditableOrderPaymentAgentSplits,
+  getOrderModel,
+  getOrderModelMap,
+} from "@/services/models/orderModel";
+import { saveOrderCanonical } from "@/services/orders/saveOrderCanonical";
+import {
+  type OrderSaveSideEffectResult,
+} from "@/services/orders/orderSaveSideEffects";
 import type { PaymentAgentLedgerEntry } from "@/lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -103,21 +112,6 @@ const createEmptyDraft = (_orders: Order[], reservedOrderNumber = "", defaultMar
 
 const meaningfulLine = (l: Order["lines"][number]) => !!(joinLineDetails(l) || l.marka?.trim() || l.productPhotoUrl || l.photoUrl || l.totalCtns || l.pcsPerCtn || l.rmbPerPcs);
 
-type OrderSideEffectResult = {
-  mode: "create" | "edit" | "archive" | "draft";
-  orderSaved: boolean;
-  productsSynced: boolean;
-  productSyncFailures: { lineId: string; reason: string; errorCode?: string; errorMessage?: string }[];
-  paymentSettlementApplied: boolean;
-  paymentSettlementReversed: boolean;
-  customerReceivablesApplied: boolean;
-  customerReceivablesReversed: boolean;
-  generatedProductsArchived: boolean;
-  blocked: boolean;
-  warnings: string[];
-  errors: string[];
-};
-
 type RowEditState = {
   loadingDate: string | undefined;
   status: Order["status"];
@@ -153,10 +147,9 @@ type OutsideEditConfirmState = {
 };
 type FlatHistoryRow = {
   key: string;
-  order: Order;
-  line: Order["lines"][number] | null;
-  extraLines: Order["lines"][number][];
-  paymentMeta: ReturnType<typeof getOrderPaymentAgentDisplay>;
+  model: ReturnType<typeof getOrderModel>;
+  lineId: string | null;
+  extraLineIds: string[];
 };
 
 function PaymentStatusAmount({
@@ -403,7 +396,6 @@ const isPaymentAgentPaymentEventEmpty = (event: PaymentAgentPaymentEvent) =>
 const buildOrderLineSearchText = (
   line: Order["lines"][number],
   order: Order,
-  customers: Customer[],
 ) =>
   normalizeSearchText(
     line.productSnapshot?.name,
@@ -414,7 +406,6 @@ const buildOrderLineSearchText = (
     line.details,
     joinLineDetails(line),
     getResolvedLineCustomerName(line),
-    getLineCustomerDisplay(line, customers),
     lineTotalPcs(line),
     line.rmbPerPcs,
     lineTotalRmb(line),
@@ -424,7 +415,6 @@ const buildOrderLineSearchText = (
 const buildOrderSearchText = (
   order: Order,
   paymentLabel: string,
-  customers: Customer[],
 ) =>
   normalizeSearchText(
     order.number || order.orderNumber || "",
@@ -445,18 +435,17 @@ const buildOrderSearchText = (
       line.details || "",
       joinLineDetails(line),
       getResolvedLineCustomerName(line),
-      getLineCustomerDisplay(line, customers),
       lineTotalPcs(line),
       line.rmbPerPcs || 0,
       lineTotalRmb(line),
     ]),
   );
 const getEditablePaymentAgentSplits = (order: Order): PaymentAgentOrderSplit[] => {
-  const existing = getOrderPaymentAgentSplits(order).map(normalizeDraftPaymentSplit);
+  const existing = getEditableOrderPaymentAgentSplits(order).map(normalizeDraftPaymentSplit);
   return existing.length > 0 ? existing : [createEmptyPaymentAgentSplit()];
 };
 const getEditablePaymentAgentPaymentEvents = (order: Order): PaymentAgentPaymentEvent[] =>
-  getOrderPaymentAgentPaymentEvents(order).map(normalizeDraftPaymentEvent);
+  getEditableOrderPaymentAgentPaymentEvents(order).map(normalizeDraftPaymentEvent);
 const applyLegacyPaymentAgentFromSplits = (order: Order, rawSplits: PaymentAgentOrderSplit[]): Order => {
   const splits = rawSplits.map(normalizeDraftPaymentSplit);
   const firstSplit = splits.find((split) => !isPaymentAgentSplitEmpty(split)) ?? null;
@@ -481,7 +470,7 @@ const applyPaymentAgentEventsToOrder = (order: Order, rawEvents: PaymentAgentPay
   const events = rawEvents
     .map(normalizeDraftPaymentEvent)
     .filter((event) => !isPaymentAgentPaymentEventEmpty(event));
-  const derivedSplits = groupPaymentEventsToSplits(events, order).map(normalizeDraftPaymentSplit);
+  const derivedSplits = deriveOrderPaymentAgentSplitsFromEvents(order, events).map(normalizeDraftPaymentSplit);
   const baseOrder = applyLegacyPaymentAgentFromSplits(order, derivedSplits);
   return {
     ...baseOrder,
@@ -889,12 +878,22 @@ export default function OrdersPage() {
       .catch(() => setPaymentAgentLedgerEntries([]));
   }, [listPaymentAgentLedger]);
   const { data: orderSeries, isLoading: isOrderSeriesLoading, createSeries: createOrderSeries, deleteSeries: deleteOrderSeries, reload: reloadOrderSeries } = useOrderNumberSeries(activeOrders);
+  const activeOrderModelsById = useMemo(
+    () => getOrderModelMap(activeOrders, {
+      paymentAgents,
+      orders: activeOrders,
+      ledgerEntries: paymentAgentLedgerEntries,
+      customers,
+    }),
+    [activeOrders, customers, paymentAgentLedgerEntries, paymentAgents],
+  );
   const draftOrderModel = useMemo(() => getOrderModel(draft, {
     paymentAgents,
     orders: activeOrders,
     ledgerEntries: paymentAgentLedgerEntries,
     customers,
-  }), [draft, paymentAgents, activeOrders, paymentAgentLedgerEntries, customers]);
+    paymentAgentModelsById: Object.values(activeOrderModelsById)[0]?.paymentAgentModelsById,
+  }), [draft, paymentAgents, activeOrders, paymentAgentLedgerEntries, customers, activeOrderModelsById]);
   const paymentAgentCreditById = useMemo(
     () => Object.fromEntries(Object.values(draftOrderModel.paymentAgentModelsById).map((model) => [model.agent.id, model.creditLeft])),
     [draftOrderModel],
@@ -935,10 +934,11 @@ export default function OrdersPage() {
   const filteredOrders = useMemo(
     () =>
       measurePerfSync("calc", "orders.filteredOrders", { ordersCount: activeOrders.length, query, statusFilter: filters.status }, () => activeOrders.filter((order) => {
+        const model = activeOrderModelsById[order.id];
+        if (!model) return false;
         const q = normalizeSearchText(query);
         const parsedOrderNumber = parseOrderNumber(order.number || order.orderNumber);
-        const payment = getOrderPaymentAgentDisplay(order, paymentAgents).value;
-        const customerText = order.lines.map((line) => getResolvedLineCustomerName(line)).join(" ");
+        const customerText = model.lineModels.map((line) => line.customerDisplay).join(" ");
         const markaText = order.lines.map((line) => line.marka || "").join(" ");
         const detailText = order.lines.map((line) => joinLineDetails(line)).join(" ");
         const hasLoadingDate = Boolean(order.loadingDate?.trim());
@@ -956,10 +956,9 @@ export default function OrdersPage() {
         if (filters.marka.trim() && !matchesSearchQuery(normalizeSearchText(markaText, detailText), filters.marka)) return false;
         if (!q && effectiveOrderCategory && parsedOrderNumber?.category !== effectiveOrderCategory) return false;
         if (!q) return true;
-        const searchable = buildOrderSearchText(order, payment, customers);
-        return matchesSearchQuery(searchable, q);
+        return matchesSearchQuery(model.searchText, q);
       })),
-    [activeOrders, customers, effectiveOrderCategory, filters, query, paymentAgents],
+    [activeOrderModelsById, activeOrders, effectiveOrderCategory, filters, query],
   );
   const sortedOrders = useMemo(() => {
     return measurePerfSync("calc", "orders.sortedOrders", { ordersCount: filteredOrders.length, category: effectiveOrderCategory || "all" }, () => {
@@ -998,12 +997,13 @@ export default function OrdersPage() {
     });
   }, [activeOrders]);
   const history = useMemo<FlatHistoryRow[]>(() => measurePerfSync("calc", "orders.historyRows", { ordersCount: sortedOrders.length }, () => sortedOrders.flatMap<FlatHistoryRow>((order) => {
-    const paymentMeta = getOrderPaymentAgentDisplay(order, paymentAgents);
-    const orderLines = (order.lines || []).filter((line) => meaningfulLine(line));
-    if (orderLines.length === 0) return [{ key: `${order.id}::fallback`, order, line: null, extraLines: [], paymentMeta }];
+    const model = activeOrderModelsById[order.id];
+    if (!model) return [];
+    const orderLines = model.meaningfulLineModels;
+    if (orderLines.length === 0) return [{ key: `${order.id}::fallback`, model, lineId: null, extraLineIds: [] }];
     const [firstLine, ...extraLines] = orderLines;
-    return [{ key: `${order.id}::${firstLine.id || "first"}`, order, line: firstLine, extraLines, paymentMeta }];
-  })), [sortedOrders, paymentAgents]);
+    return [{ key: `${order.id}::${firstLine.line.id || "first"}`, model, lineId: firstLine.line.id, extraLineIds: extraLines.map((entry) => entry.line.id) }];
+  })), [activeOrderModelsById, sortedOrders]);
   const totalPages = Math.max(1, Math.ceil(history.length / rowsPerPage));
   const pagedHistory = useMemo(() => history.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage), [history, currentPage, rowsPerPage]);
 
@@ -1686,12 +1686,39 @@ export default function OrdersPage() {
     setRowEdits((prev) => ({ ...prev, [order.id]: { ...pending, saving: true } }));
 try {
       if (isFirebaseOrdersMode) {
-        await upsertFirebaseOrder(updated);
-        if (isOrderEligibleForCreditSettlement(updated)) await applyOrderSettlement(updated);
-        else await reverseOrderSettlement(updated);
+        await saveOrderCanonical({
+          action: "rowSave",
+          order: updated,
+          context: {
+            currentOrder: order,
+            upsertFirebaseOrder,
+            upsertLocalOrder: async (nextOrder) => {
+              upsertOrder(nextOrder);
+              return nextOrder;
+            },
+            paymentAgentsService: getPaymentAgentsService(),
+            recalculateFromOrders,
+            existingOrders: orders,
+            isFirebaseOrdersMode,
+          },
+        });
       } else {
-        upsertOrder(updated);
-        await recalculateFromOrders(orders.filter((x) => x.id !== updated.id).concat(updated));
+        await saveOrderCanonical({
+          action: "rowSave",
+          order: updated,
+          context: {
+            currentOrder: order,
+            upsertFirebaseOrder,
+            upsertLocalOrder: async (nextOrder) => {
+              upsertOrder(nextOrder);
+              return nextOrder;
+            },
+            paymentAgentsService: getPaymentAgentsService(),
+            recalculateFromOrders,
+            existingOrders: orders,
+            isFirebaseOrdersMode,
+          },
+        });
       }
       setRowEdits((prev) => {
         const copy = { ...prev };
@@ -1849,14 +1876,24 @@ try {
           : undefined,
       };
 
-      if (isFirebaseOrdersMode) {
-        await upsertFirebaseOrder(nextOrder as any);
-        if (nextOrder.paymentAgentId || nextOrder.paymentBy) await applyOrderSettlement(nextOrder);
-        else await reverseOrderSettlement(nextOrder);
-      } else {
-        upsertOrder(nextOrder);
-        await recalculateFromOrders(activeOrders.filter((entry) => entry.id !== nextOrder.id).concat(nextOrder));
-      }
+      await saveOrderCanonical({
+        action: "paymentEventDetailSave",
+        order: nextOrder,
+        context: {
+          upsertFirebaseOrder,
+          upsertLocalOrder: async (order) => {
+            upsertOrder(order);
+            return order;
+          },
+          paymentAgentsService: {
+            applyOrderSettlement,
+            reverseOrderSettlement,
+          },
+          recalculateFromOrders,
+          activeOrders,
+          isFirebaseOrdersMode,
+        },
+      });
 
       if (editingOrderId === nextOrder.id) {
         setDraft((current) => (current.id === nextOrder.id ? nextOrder : current));
@@ -2058,7 +2095,17 @@ try {
       }
 
       nextOrder.updatedAt = new Date().toISOString();
-      const savedOrder = await measurePerfAsync("sync", "orders.persistOutsideEditedOrder", { orderId: order.id, field }, () => persistOutsideEditedOrder(nextOrder));
+      const { savedOrder, backgroundSync } = await saveOrderCanonical({
+        action: "outsideFieldSave",
+        field,
+        previousOrder: order,
+        order: nextOrder,
+        context: {
+          persistOrder: (orderToPersist) => measurePerfAsync("sync", "orders.persistOutsideEditedOrder", { orderId: order.id, field }, () => persistOutsideEditedOrder(orderToPersist)),
+          runBackgroundSync: (previousOrder, savedOrder) => runOutsideEditBackgroundSync(previousOrder, savedOrder),
+          isFirebaseOrdersMode,
+        },
+      });
       cancelOutsideField(order.id);
       const successLabels: Record<OutsideEditField, string> = {
         orderNumber: "Order number updated.",
@@ -2073,8 +2120,8 @@ try {
         shipping: "Shipping updated.",
       };
       pushToast({ tone: "success", text: isFirebaseOrdersMode ? `${successLabels[field]} Related data is syncing in background.` : successLabels[field] });
-      if (isFirebaseOrdersMode && savedOrder) {
-        void runOutsideEditBackgroundSync(order, savedOrder).catch((error) => {
+      if (backgroundSync && savedOrder) {
+        void backgroundSync.catch((error) => {
           const message = error instanceof Error ? error.message : String(error);
           logError("outside_edit_background_sync_failure", { orderId: savedOrder.id, error: message });
           pushToast({ tone: "info", text: "Order updated, but background sync failed." });
@@ -2198,11 +2245,18 @@ try {
       saveAudit.mark("orderPayload:built", { status: "draft" });
       try {
         saveAudit.mark("orderWrite:start", { firebase: isFirebaseOrdersMode });
-        if (isFirebaseOrdersMode) {
-          await upsertFirebaseOrder({ ...draftOrder, draftAutosavedAt: new Date().toISOString() } as any);
-        } else {
-          upsertOrder(draftOrder);
-        }
+        await saveOrderCanonical({
+          action: "draftSave",
+          order: draftOrder,
+          context: {
+            upsertFirebaseOrder,
+            upsertLocalOrder: async (order) => {
+              upsertOrder(order);
+              return order;
+            },
+            isFirebaseOrdersMode,
+          },
+        });
         saveAudit.mark("orderWrite:end");
       } catch (e) {
         const message = e instanceof Error ? e.message : "Draft save failed.";
@@ -2361,146 +2415,46 @@ try {
         : undefined,
     };
     saveAudit.mark("orderPayload:built", { finalOrderNumber, resolvedLines: resolvedLines.length, resolvedPaymentAgentId: resolvedPaymentAgentId || null });
-    try {
-      saveAudit.mark("orderWrite:start", { firebase: isFirebaseOrdersMode });
-      if (isFirebaseOrdersMode) {
-        await upsertFirebaseOrder(savedOrder as any);
-      } else {
-          upsertOrder(savedOrder);
-      }
-      saveAudit.mark("orderWrite:end");
-      logDB("upsert_order_success", { orderId: savedOrder.id, status: savedOrder.status });
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      logError("upsert_order_failure", { orderId: savedOrder.id, error: message });
-      setOrderSaveState("idle");
-      saveAudit.flush("save:error", { stage: "order_write", message });
-      pushToast({ tone: "danger", text: message });
-      return;
-    }
-    const mergedOrders = activeOrders.some((o) => o.id === savedOrder.id) ? activeOrders.map((o) => (o.id === savedOrder.id ? savedOrder : o)) : [savedOrder, ...activeOrders];
-    logCustomer("skipped_unrelated_customer_upserts", { reason: "normal_save_should_not_rewrite_unrelated_customers", affectedCustomerIds: Array.from(new Set(savedOrder.lines.map((l) => l.customerId).filter(Boolean))) });
-    const result: OrderSideEffectResult = { mode: editingOrderId ? "edit" : "create", orderSaved: true, productsSynced: false, productSyncFailures: [], paymentSettlementApplied: !isFirebaseOrdersMode && Boolean(selectedPaymentAgentId), paymentSettlementReversed: false, customerReceivablesApplied: false, customerReceivablesReversed: false, generatedProductsArchived: editingOrderId ? false : true, blocked: false, warnings: [], errors: [] };
-    const affectedCustomerIds = Array.from(new Set(savedOrder.lines.map((l) => l.customerId).filter(Boolean)));
-    const generatedProductIds = savedOrder.lines.map((l) => `order-line-${savedOrder.id}-${l.id}`);
-    logDataFlow("Orders", JSON.stringify({ event: "order_side_effects_started", orderId: savedOrder.id, orderNumber: savedOrder.number, mode: result.mode, affectedCustomerIds, affectedPaymentAgentId: savedOrder.paymentAgentId || savedOrder.paymentBy, generatedProductIds }, null, 2));
-
-    setOrderSaveState("idle");
-    saveAudit.mark("ui:modalClosed");
-    resetOrderComposer(false);
-    pushToast({ tone: "info", text: "Order saved. Syncing ledgers..." });
-
+    let persisted = false;
     void (async () => {
-      const paymentAgentsService = getPaymentAgentsService();
-      const orderNumberSeriesService = getOrderNumberSeriesService();
-      saveAudit.mark("backgroundSync:start");
-      const syncTasks: Promise<unknown>[] = [];
+      const previousSavedOrder = editingOrder ?? activeOrders.find((order) => order.id === savedOrder.id) ?? null;
+      const { savedOrder: canonicalSavedOrder, mergedOrders, result, orderSaveExecution } = await saveOrderCanonical({
+        action: "fullSave",
+        order: savedOrder,
+        context: {
+          saveAudit,
+          currentOrder: previousSavedOrder,
+          upsertFirebaseOrder,
+          upsertLocalOrder: async (order) => {
+            upsertOrder(order);
+            return order;
+          },
+          activeOrders,
+          orderNumberSeriesService: getOrderNumberSeriesService(),
+          paymentAgentsService: getPaymentAgentsService(),
+          editingOrderId,
+          removedLineIds,
+          knownCustomerIdsBeforeSave,
+          knownPaymentAgentIdsBeforeSave,
+          isFirebaseOrdersMode,
+          selectedPaymentAgentId,
+          onPersisted: (nextSavedOrder) => {
+            persisted = true;
+            logDB("upsert_order_success", { orderId: nextSavedOrder.id, status: nextSavedOrder.status });
+            setOrderSaveState("idle");
+            saveAudit.mark("ui:modalClosed");
+            resetOrderComposer(false);
+            pushToast({ tone: "info", text: "Order saved. Syncing ledgers..." });
+          },
+        },
+      });
+      savedOrder = canonicalSavedOrder;
 
-      syncTasks.push((async () => {
-        saveAudit.mark("seriesUpdate:start");
-        try {
-          await orderNumberSeriesService.syncOrderNumberSeriesFromOrder(savedOrder, mergedOrders);
-          logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "sync_order_series", success: true }, null, 2));
-        } catch (error) {
-          result.warnings.push(`Order series sync failed: ${error instanceof Error ? error.message : String(error)}`);
-          logError("order_series_sync_failure", { orderId: savedOrder.id, orderNumber: savedOrder.number, error: error instanceof Error ? error.message : String(error) });
-        } finally {
-          saveAudit.mark("seriesUpdate:end");
-        }
-      })());
-
-      syncTasks.push((async () => {
-        if (editingOrderId && removedLineIds.length) {
-          try {
-            await archiveProductsForRemovedOrderLines(editingOrderId, removedLineIds);
-            result.generatedProductsArchived = true;
-            logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "archive_removed_line_products", success: true }, null, 2));
-          } catch (e) {
-            result.generatedProductsArchived = false;
-            result.warnings.push("Removed-line product archive failed.");
-            logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "archive_removed_line_products", error: e instanceof Error ? e.message : String(e) });
-          }
-        }
-
-        try {
-          const sync = await measurePerfAsync("sync", "orders.syncOrderLinesToProducts", { orderId: savedOrder.id }, () => syncOrderLinesToProducts(savedOrder));
-          result.productsSynced = sync.failed === 0;
-          result.productSyncFailures = sync.failures.map((f) => ({ lineId: f.lineId, reason: f.reason, errorCode: f.errorCode, errorMessage: f.errorMessage }));
-          if (!result.productsSynced) result.warnings.push(`Product sync failed for ${sync.failed} line(s).`);
-          logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "sync_products", success: result.productsSynced, productSyncFailures: result.productSyncFailures }, null, 2));
-        } catch (e) {
-          result.productsSynced = false;
-          result.warnings.push("Product sync failed.");
-          logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "sync_products", error: e instanceof Error ? e.message : String(e) });
-        }
-      })());
-
-      if (isFirebaseOrdersMode && (savedOrder.paymentAgentId || savedOrder.paymentBy)) {
-        syncTasks.push((async () => {
-          saveAudit.mark("paymentAgentLedger:start");
-          try {
-            await measurePerfAsync("sync", "orders.applyPaymentAgentSettlement", { orderId: savedOrder.id, paymentAgentId: savedOrder.paymentAgentId || savedOrder.paymentBy || "" }, () => paymentAgentsService.applyOrderSettlement?.(savedOrder) ?? Promise.resolve());
-            result.paymentSettlementApplied = true;
-            logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "apply_payment_settlement", success: true }, null, 2));
-          } catch (e) {
-            result.paymentSettlementApplied = false;
-            result.warnings.push(`Payment-agent settlement failed: ${e instanceof Error ? e.message : String(e)}`);
-            logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "apply_payment_settlement", error: e instanceof Error ? e.message : String(e) });
-          } finally {
-            saveAudit.mark("paymentAgentLedger:end", { applied: result.paymentSettlementApplied });
-          }
-        })());
-      } else if (isFirebaseOrdersMode && editingOrder && (editingOrder.paymentAgentId || editingOrder.paymentBy)) {
-        syncTasks.push((async () => {
-          saveAudit.mark("paymentAgentLedger:start");
-          try {
-            await measurePerfAsync("sync", "orders.reversePaymentAgentSettlement", { orderId: editingOrder.id, paymentAgentId: editingOrder.paymentAgentId || editingOrder.paymentBy || "" }, () => paymentAgentsService.reverseOrderSettlement?.(editingOrder) ?? Promise.resolve());
-            result.paymentSettlementReversed = true;
-            logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "reverse_payment_settlement", success: true }, null, 2));
-          } catch (e) {
-            result.paymentSettlementReversed = false;
-            result.warnings.push(`Payment-agent settlement reversal failed: ${e instanceof Error ? e.message : String(e)}`);
-            logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "reverse_payment_settlement", error: e instanceof Error ? e.message : String(e) });
-          } finally {
-            saveAudit.mark("paymentAgentLedger:end", { reversed: result.paymentSettlementReversed });
-          }
-        })());
+      if (!orderSaveExecution.shouldRunSideEffects) {
+        logDataFlow("Orders", JSON.stringify({ event: "order_side_effects_skipped_noop", orderId: savedOrder.id, orderNumber: savedOrder.number, mode: result.mode }, null, 2));
+        saveAudit.flush("save:done", { warnings: 0, mode: result.mode, sideEffectsSkipped: true });
+        return;
       }
-
-      syncTasks.push((async () => {
-        saveAudit.mark("customerLedger:start");
-        try {
-          await measurePerfAsync("sync", "orders.applyCustomerReceivables", { orderId: savedOrder.id }, () => customerLedgerService.applyOrderCustomerReceivables(savedOrder as any));
-          result.customerReceivablesApplied = true;
-          logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "apply_customer_receivables", success: true }, null, 2));
-        } catch (e) {
-          result.customerReceivablesApplied = false;
-          result.warnings.push(`Customer receivable update failed: ${e instanceof Error ? e.message : String(e)}`);
-          logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "apply_customer_receivables", error: e instanceof Error ? e.message : String(e) });
-        } finally {
-          saveAudit.mark("customerLedger:end", { applied: result.customerReceivablesApplied });
-        }
-      })());
-
-      if (isFirebaseOrdersMode) {
-        syncTasks.push((async () => {
-          saveAudit.mark("lifecycleSync:start");
-          try {
-            savedOrder = { ...savedOrder, ...((await measurePerfAsync("sync", "orders.syncLifecycleMetadata", { orderId: savedOrder.id }, () => orderLifecycleService.syncOrderLifecycleMetadata(savedOrder, {
-              knownCustomerIds: knownCustomerIdsBeforeSave,
-              knownPaymentAgentIds: knownPaymentAgentIdsBeforeSave,
-            }))) || {}) };
-            logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "sync_lifecycle_metadata", success: true }, null, 2));
-          } catch (e) {
-            result.warnings.push(`Lifecycle sync failed: ${e instanceof Error ? e.message : String(e)}`);
-            logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "sync_lifecycle_metadata", error: e instanceof Error ? e.message : String(e) });
-          } finally {
-            saveAudit.mark("lifecycleSync:end");
-          }
-        })());
-      }
-
-      await Promise.allSettled(syncTasks);
 
       saveAudit.mark("stateRefresh:start");
       const refreshTasks: Promise<unknown>[] = [];
@@ -2518,18 +2472,24 @@ try {
 
       if (result.warnings.length > 0) {
         if (result.productSyncFailures.length) pushToast({ tone: "info", text: `Order saved, but product sync failed for ${result.productSyncFailures.length} line.` });
-        else if (result.warnings.some((warning) => warning.startsWith("Order series sync failed"))) pushToast({ tone: "info", text: result.warnings.find((warning) => warning.startsWith("Order series sync failed")) || "Order series sync failed." });
-        else if (!result.customerReceivablesApplied) pushToast({ tone: "info", text: `Order saved, but ${result.warnings.find((warning) => warning.startsWith("Customer receivable update failed")) || "customer receivable update failed."}` });
-        else if (!result.paymentSettlementApplied) pushToast({ tone: "info", text: `Order saved, but ${result.warnings.find((warning) => warning.startsWith("Payment-agent settlement failed")) || "payment-agent settlement failed."}` });
+        else if (result.warnings.some((warning: string) => warning.startsWith("Order series sync failed"))) pushToast({ tone: "info", text: result.warnings.find((warning: string) => warning.startsWith("Order series sync failed")) || "Order series sync failed." });
+        else if (!result.customerReceivablesApplied) pushToast({ tone: "info", text: `Order saved, but ${result.warnings.find((warning: string) => warning.startsWith("Customer receivable update failed")) || "customer receivable update failed."}` });
+        else if (!result.paymentSettlementApplied) pushToast({ tone: "info", text: `Order saved, but ${result.warnings.find((warning: string) => warning.startsWith("Payment-agent settlement failed")) || "payment-agent settlement failed."}` });
         else pushToast({ tone: "info", text: `Order saved with warnings: ${result.warnings[0]}` });
       }
       setOrderSaveState("idle");
       saveAudit.flush("save:done", { warnings: result.warnings.length, mode: result.mode });
     })().catch((error) => {
-      logError("order_side_effects_background_failure", { orderId: savedOrder.id, error: error instanceof Error ? error.message : String(error) });
-      pushToast({ tone: "danger", text: "Order saved, but background sync failed." });
+      const message = error instanceof Error ? error.message : String(error);
+      logError("order_side_effects_background_failure", { orderId: savedOrder.id, error: message });
+      if (!persisted) {
+        logError("upsert_order_failure", { orderId: savedOrder.id, error: message });
+        pushToast({ tone: "danger", text: message });
+      } else {
+        pushToast({ tone: "danger", text: "Order saved, but background sync failed." });
+      }
       setOrderSaveState("idle");
-      saveAudit.flush("save:error", { stage: "background_sync", message: error instanceof Error ? error.message : String(error) });
+      saveAudit.flush("save:error", { stage: !persisted ? "order_write" : "background_sync", message });
     });
     return;
     });
@@ -2630,7 +2590,6 @@ try {
   const formatRateAmount = (value: number) => formatRate(value);
   const formatPlainNumber = (value: number) => formatDisplayNumber(value, { maxFractionDigits: 6 });
   const formatFinalAmount = (value: number) => formatWholeMoney(value);
-  const getPaymentAgentMeta = (order: Order) => getOrderPaymentAgentDisplay(order, paymentAgents);
   const getLineCtns = (line: Order["lines"][number]) => Number(line.totalCtns) || 0;
   const getLinePcsPerCtn = (line: Order["lines"][number]) => Number(line.pcsPerCtn) || 0;
   const getLineTotalPcs = (line: Order["lines"][number]) => lineTotalPcs(line);
@@ -2667,18 +2626,17 @@ try {
     if (values.length > 0) return values;
     return line.details?.trim() ? [line.details.trim()] : [];
   };
-  const getCardCustomerValue = (line: Order["lines"][number] | null) => {
-    return line ? getLineCustomerDisplay(line, customers) : "-";
-  };
-  const isLineMatchedByQuery = (order: Order, line: Order["lines"][number]) => {
+  const isLineMatchedByQuery = (lineSearchText: string) => {
     const normalizedQuery = normalizeSearchText(query);
     if (!normalizedQuery) return false;
-    const searchable = buildOrderLineSearchText(line, order, customers);
-    return matchesSearchQuery(searchable, normalizedQuery);
+    return matchesSearchQuery(lineSearchText, normalizedQuery);
   };
   const isOrderExpanded = (row: FlatHistoryRow) =>
-    Boolean(expandedOrderIds[row.order.id]) ||
-    (query.trim().length > 0 && row.extraLines.some((line) => isLineMatchedByQuery(row.order, line)));
+    Boolean(expandedOrderIds[row.model.order.id]) ||
+    (query.trim().length > 0 && row.extraLineIds.some((lineId) => {
+      const lineModel = row.model.lineModelsById[lineId];
+      return lineModel ? isLineMatchedByQuery(lineModel.searchText) : false;
+    }));
   const updateOutsideDecimalValue = (orderId: string, nextValue: string) => {
     if (nextValue === "" || /^\d*\.?\d*$/.test(nextValue)) {
       setOutsideEditValue(orderId, { value: nextValue });
@@ -2957,7 +2915,7 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
       <div className="flex flex-wrap items-center gap-2 px-5 py-3 border-b border-border bg-bg">
         <div className="min-w-[280px] flex-1 max-w-xl"><Input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Search order no., payment agent, WeChat, marka, details, customer, amounts, status, dates..." leadingIcon={<Search size={15} />} /></div>
         <div className="relative z-30" ref={pickerRef}>
-          <Button size="sm" onClick={() => setPickerOpen((v) => !v)}><List size={14} /><span className="text-fg-muted">Order</span><span className="font-semibold">{(editingOrder?.number || draft.number || history[0]?.order.number || history[0]?.order.orderNumber || "-")}</span><ChevronDown size={13} /></Button>
+          <Button size="sm" onClick={() => setPickerOpen((v) => !v)}><List size={14} /><span className="text-fg-muted">Order</span><span className="font-semibold">{(editingOrder?.number || draft.number || history[0]?.model.order.number || history[0]?.model.order.orderNumber || "-")}</span><ChevronDown size={13} /></Button>
           {pickerOpen && <div className="absolute left-0 top-full z-40 mt-2 w-72 rounded-xl border border-border bg-bg-card p-1.5 shadow-card max-h-[320px] overflow-y-auto">{pickerOrders.slice(0,30).map((o) => <button key={o.id} onClick={() => { setPickerOpen(false); startEdit(o); }} className="block w-full rounded-md px-2.5 py-2 text-left text-[12.5px] hover:bg-bg-subtle transition-colors"><div className="flex items-center justify-between"><span className="text-[14px] font-semibold">{o.number || o.orderNumber || "Draft"}</span><span className="text-[11px] text-fg-subtle">{formatDate(o.date)}</span></div><div className="mt-0.5 text-[11.5px] text-fg-muted">{o.lines.length} lines | {formatFinalAmount(orderTotal(o))}</div></button>)}</div>}
         </div>
         <div className="relative z-30">
@@ -2996,15 +2954,22 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
               </thead>
               <tbody>
                 {pagedDrafts.length === 0 ? <tr><td colSpan={7} className="px-4 py-8 text-center text-fg-subtle">No draft orders yet.</td></tr> : pagedDrafts.map((o) => {
-                  const photo = getFirstDraftPhoto(o);
-                  const paymentMeta = getPaymentAgentMeta(o);
-                  const marka = getDraftMarkaSummary(o);
-                  const totalPcs = o.lines.reduce((sum, line) => sum + ((Number(line.totalCtns) || 0) * (Number(line.pcsPerCtn) || 0)), 0);
-                  const totalCtns = getOrderTotalCtns(o);
-                  const totalAmount = getOrderTotalAmount(o);
+                  const draftRowModel = getOrderModel(o, {
+                    paymentAgents,
+                    orders: activeOrders,
+                    ledgerEntries: paymentAgentLedgerEntries,
+                    customers,
+                    paymentAgentModelsById: Object.values(activeOrderModelsById)[0]?.paymentAgentModelsById,
+                  });
+                  const photo = draftRowModel.firstPhoto;
+                  const paymentMeta = draftRowModel.paymentAgentDisplay;
+                  const marka = draftRowModel.draftMarkaSummary;
+                  const totalPcs = draftRowModel.lineModels.reduce((sum, line) => sum + line.totalPcs, 0);
+                  const totalCtns = draftRowModel.totalCtns;
+                  const totalAmount = draftRowModel.total;
                   return <tr key={o.id} className="border-t border-border/80 hover:bg-bg-subtle/40 align-middle">
                     <td className="px-4 py-3"><div className="grid h-10 w-10 place-items-center overflow-hidden rounded-lg border border-border bg-bg-subtle">{photo ? <button type="button" title="Open image preview" aria-label="Open image preview" className="h-full w-full cursor-zoom-in" onClick={() => setPreviewImage({ src: photo, alt: "Draft line photo" })}><img src={photo} alt="draft line" className="h-full w-full object-cover" loading="lazy" decoding="async" /></button> : <span className="text-[10px] text-fg-subtle">-</span>}</div></td>
-                    <td>{o.wechatId?.trim() ? <span>{o.wechatId.trim()}</span> : renderDraftMissing()}</td>
+                    <td>{draftRowModel.displayWechatId !== "Not Set" ? <span>{draftRowModel.displayWechatId}</span> : renderDraftMissing()}</td>
                     <td>{paymentMeta.isMissing ? renderDraftMissing() : <span>{paymentMeta.value}</span>}</td>
                     <td>{marka ? <span>{marka}</span> : renderDraftMissing()}</td>
                     <td>{(totalPcs > 0 || totalCtns > 0) ? <span>{formatPlainNumber(totalPcs)} PCS / {formatPlainNumber(totalCtns)} CTNS</span> : renderDraftMissing()}</td>
@@ -3039,50 +3004,33 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
               </div>
               <div className="space-y-2 pt-2">
                 {pagedHistory.length === 0 ? <div className="px-4 py-8 text-center text-fg-subtle">No orders yet. Click Add Order to create one.</div> : pagedHistory.map((row) => {
-                  const { order, line, extraLines, paymentMeta } = row;
-                  const paymentName = paymentMeta.value;
-                  const paymentSplits = getOrderPaymentAgentSplits(order);
+                  const { model } = row;
+                  const { order } = model;
+                  const paymentName = model.paymentAgentDisplay.value;
+                  const paymentSplits = model.paymentAgentSplits;
                   const canEditOperationalFields = order.status !== "draft" && order.status !== "archived";
                   const rowValue = getRowValue(order);
                   const rowDirty = rowValue.loadingDate !== order.loadingDate || rowValue.status !== order.status;
-                  const orderLines = line ? [line, ...extraLines] : [];
+                  const orderLines = row.lineId ? [row.lineId, ...row.extraLineIds].map((lineId) => model.lineModelsById[lineId]?.line).filter((line): line is Order["lines"][number] => Boolean(line)) : [];
+                  const orderLineModels = row.lineId ? [row.lineId, ...row.extraLineIds].map((lineId) => model.lineModelsById[lineId]).filter((lineModel): lineModel is NonNullable<typeof model.lineModels[number]> => Boolean(lineModel)) : [];
                   const selectedLineIndex = getSelectedOrderLineIndex(order.id, orderLines.length);
                   const selectedLine = orderLines[selectedLineIndex] ?? null;
+                  const selectedLineModel = orderLineModels[selectedLineIndex] ?? null;
                   const rowClass = "grid items-center border-b border-border transition-colors last:border-b-0";
-                  const productPhoto = selectedLine ? getLineProductPhoto(selectedLine) : "";
-                  const ctns = selectedLine ? getLineCtns(selectedLine) : 0;
-                  const pcsPerCtn = selectedLine ? getLinePcsPerCtn(selectedLine) : 0;
-                  const totalPcs = selectedLine ? getLineTotalPcs(selectedLine) : 0;
-                  const rate = selectedLine ? getLineRate(selectedLine) : 0;
-                  const amount = getOrderTotalAmount(order);
-                  const shippingAmount = getOrderShippingAmount(order);
-                  const splitPaidAmount = paymentSplits.reduce((sum, split) => {
-                    const creditUsed = Number(split.settlementSnapshot?.creditUsed);
-                    if (Number.isFinite(creditUsed)) return sum + Math.max(0, creditUsed);
-                    const paidNow = Number(split.paidNow);
-                    return sum + (Number.isFinite(paidNow) ? Math.max(0, paidNow) : 0);
-                  }, 0);
-                  const hasSplitSettlementInfo = paymentSplits.some((split) =>
-                    Number.isFinite(Number(split.settlementSnapshot?.creditUsed)) || Number.isFinite(Number(split.paidNow)),
-                  );
-                  const paidAmount = Math.max(0, hasSplitSettlementInfo ? splitPaidAmount : (Number.isFinite(Number(order.paidAmount)) ? Number(order.paidAmount) : 0));
-                  const remainingPayable = Math.max(0, hasSplitSettlementInfo ? Math.max(0, amount - paidAmount) : (Number.isFinite(Number(order.dueAmount)) ? Number(order.dueAmount) : Math.max(0, amount - paidAmount)));
-                  const isFullySettled = remainingPayable <= 0;
-                  const paymentAgentSummary = paymentSplits
-                    .map((split) => split.paymentAgentSnapshot?.name?.trim() || split.paymentAgentName?.trim() || split.paymentBy?.trim())
-                    .filter(Boolean)
-                    .join(", ") || paymentName;
-                  const paymentBreakdown = paymentSplits
-                    .map((split) => {
-                      const creditUsed = Number(split.settlementSnapshot?.creditUsed);
-                      const paidNow = Number(split.paidNow);
-                      const amountPaid = Number.isFinite(creditUsed) ? Math.max(0, creditUsed) : (Number.isFinite(paidNow) ? Math.max(0, paidNow) : 0);
-                      const agentName = split.paymentAgentSnapshot?.name?.trim() || split.paymentAgentName?.trim() || split.paymentBy?.trim() || split.paymentAgentId?.trim() || "Payment Agent";
-                      return amountPaid > 0 ? { agentName, amount: amountPaid } : null;
-                    })
-                    .filter((entry): entry is { agentName: string; amount: number } => Boolean(entry));
-                  const marka = selectedLine?.marka?.trim() || "-";
-                  const customerName = getCardCustomerValue(selectedLine);
+                  const productPhoto = selectedLineModel?.productPhoto || "";
+                  const ctns = selectedLineModel?.totalCtns ?? 0;
+                  const pcsPerCtn = selectedLineModel?.pcsPerCtn ?? 0;
+                  const totalPcs = selectedLineModel?.totalPcs ?? 0;
+                  const rate = selectedLineModel?.rate ?? 0;
+                  const amount = model.total;
+                  const shippingAmount = model.shippingAmount;
+                  const paidAmount = model.paidAmount;
+                  const remainingPayable = model.remainingPayable;
+                  const isFullySettled = model.isFullySettled;
+                  const paymentAgentSummary = model.paymentAgentSummary || paymentName;
+                  const paymentBreakdown = model.paymentBreakdown;
+                  const marka = selectedLineModel?.marka || "-";
+                  const customerName = selectedLineModel?.customerDisplay || "-";
                   const hasMultipleLines = orderLines.length > 1;
                   const customerMissing = isMissingCustomerDisplay(customerName);
                   const hasLoadingDateHighlight = Boolean(order.loadingDate?.trim());
@@ -3241,7 +3189,7 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                           field: "payment",
                           displayValue: paymentName,
                           placeholder: "Set Paid By",
-                          buttonClassName: cn("block w-full rounded-md px-1 py-1 text-center text-[14.5px] font-semibold leading-tight transition-colors hover:bg-bg-subtle", paymentMeta.isMissing && "text-[var(--danger)]"),
+                          buttonClassName: cn("block w-full rounded-md px-1 py-1 text-center text-[14.5px] font-semibold leading-tight transition-colors hover:bg-bg-subtle", model.paymentAgentDisplay.isMissing && "text-[var(--danger)]"),
                           inputClassName: "h-8 min-w-0 text-[13px]",
                           listOptions: paymentAgents.map((agent) => agent.name),
                         })}
@@ -3290,7 +3238,7 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
             <div className="grid items-end gap-3 xl:grid-cols-[minmax(720px,2.65fr)_132px_minmax(320px,1.08fr)_minmax(160px,0.58fr)_52px]">
               <section className="min-w-0">
                 <PaymentAgentEventsEditor
-                  events={getEditablePaymentAgentPaymentEvents(draft)}
+                  events={draftOrderModel.paymentAgentPaymentEvents}
                   paymentAgents={paymentAgents}
                   totalAmount={total}
                   onChange={setDraftPaymentAgentPaymentEvents}
@@ -3383,7 +3331,7 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
           <div className="min-h-0 flex-1 overflow-hidden bg-bg-subtle/20">
             <OrderForm showOrderInfo={false} draft={draft} setDraft={(u) => setDraft((d) => u(d))} paymentAgents={paymentAgents} paymentAgentCreditById={paymentAgentCreditById} customers={customers} onUploadingChange={onUploadingChange} onRemoveLine={handleRemoveLine} wechatSuggestions={wechatSuggestions.filter((w) => draft.wechatId.trim() ? w.toLowerCase().includes(draft.wechatId.trim().toLowerCase()) : false)} customerSuggestions={customerSuggestions} onPreviewImage={(src) => setPreviewImage({ src, alt: "Order line photo preview" })} onCustomerValidityChange={(lineId, issue) => setPopupCustomerIssues((prev) => ({ ...prev, [lineId]: issue }))} defaultMarka={mode === "add" ? currentDraftDefaultMarka : ""} />
           </div>
-          <OrderFooter lineTotal={lineTotal} shippingPrice={getOrderShippingAmount(draft)} total={total} onCancel={requestExitComposer} showCancel={false} onSaveDraft={() => onSave("draft")} onSaveOrder={() => onSave("saved")} onViewDetails={() => setViewOrder(draft)} saveOrderLabel={orderSaveState === "saving" ? "Saving Order..." : (editingOrderId ? "Save Changes" : "Save Order")} saveDraftLabel={orderSaveState === "saving" ? "Saving Draft..." : "Save as Draft"} disableSaveDraft={orderSaveState !== "idle"} disableSaveOrder={orderSaveState !== "idle"} paymentAgents={paymentAgents} paymentAgentSplits={getEditablePaymentAgentSplits(draft)} orderModel={draftOrderModel} onPaymentAgentSplitsChange={() => {}} onPaymentAgentSplitManualAmountEdit={() => {}} onShippingPriceChange={(value) => setDraft((d) => ({ ...d, shippingPrice: value }))} paymentBreakdownReadOnly />
+          <OrderFooter lineTotal={lineTotal} shippingPrice={draftOrderModel.shippingAmount} total={total} onCancel={requestExitComposer} showCancel={false} onSaveDraft={() => onSave("draft")} onSaveOrder={() => onSave("saved")} onViewDetails={() => setViewOrder(draft)} saveOrderLabel={orderSaveState === "saving" ? "Saving Order..." : (editingOrderId ? "Save Changes" : "Save Order")} saveDraftLabel={orderSaveState === "saving" ? "Saving Draft..." : "Save as Draft"} disableSaveDraft={orderSaveState !== "idle"} disableSaveOrder={orderSaveState !== "idle"} paymentAgents={paymentAgents} paymentAgentSplits={draftOrderModel.paymentAgentSplits} orderModel={draftOrderModel} onPaymentAgentSplitsChange={() => {}} onPaymentAgentSplitManualAmountEdit={() => {}} onShippingPriceChange={(value) => setDraft((d) => ({ ...d, shippingPrice: value }))} paymentBreakdownReadOnly />
         </div>
       </div>}
       {showExitConfirm ? <div className="fixed inset-0 z-[65] bg-black/50 grid place-items-center p-4"><div className="card w-full max-w-lg p-4 space-y-3"><div className="text-lg font-semibold">{editingOrderId ? "Save changes before closing?" : "Save order before closing?"}</div><div className="text-sm text-fg-subtle">{editingOrderId ? "You made changes to this order. Save them now or discard them." : "Save this order as a draft before closing, or discard it."}</div><div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={() => { setShowExitConfirm(false); resetOrderComposer(); }}>{editingOrderId ? "Discard Changes" : "Discard Order"}</Button><Button variant="primary" onClick={() => { setShowExitConfirm(false); void onSave(editingOrderId ? "saved" : "draft", true); }}>{editingOrderId ? "Save Changes" : "Save Draft"}</Button></div></div></div> : null}
@@ -3419,7 +3367,13 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
         isOpen={!!viewOrder}
         onClose={() => setViewOrder(null)}
         paymentAgents={paymentAgents}
-        paymentAgentEvents={viewOrder ? getEditablePaymentAgentPaymentEvents(viewOrder) : []}
+        paymentAgentEvents={viewOrder ? getOrderModel(viewOrder, {
+          paymentAgents,
+          orders: activeOrders,
+          ledgerEntries: paymentAgentLedgerEntries,
+          customers,
+          paymentAgentModelsById: Object.values(activeOrderModelsById)[0]?.paymentAgentModelsById,
+        }).paymentAgentPaymentEvents : []}
         createPaymentEvent={(seed) => createPaymentAgentPaymentEvent(viewOrder?.id ? "order_detail_add" : (editingOrderId ? "order_edit" : "order_create"), seed)}
         onSavePaymentAgentEvents={viewOrder ? async (events) => saveOrderPaymentEventsFromDetails(viewOrder, events) : undefined}
         paymentEventsSaving={paymentEventsModalSaving}

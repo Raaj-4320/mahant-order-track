@@ -11,10 +11,8 @@ import type { Customer, Order, PaymentAgentLedgerEntry } from "@/lib/types";
 import { CalendarDays, Download, Plus, Trash2, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { TablePagination } from "@/components/table/TablePagination";
-import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
-import { getPaymentAgentDirectOrderFacts } from "@/services/paymentAgentDirectFinanceSync";
-import { getOrderPaymentAgentPaymentEvents } from "@/services/settlement/paymentAgentSplits";
 import type { PaymentAgentModel } from "@/services/models/paymentAgentModel";
+import { getPaymentAgentLedgerModel } from "@/services/models/paymentAgentLedgerTruthModel";
 
 type Props = {
   open: boolean;
@@ -29,59 +27,10 @@ type Props = {
   onDeletePayment: (entryId: string) => Promise<void>;
 };
 
-type CreditUsageRow = {
-  id: string;
-  date: string;
-  orderNumber: string;
-  customer: string;
-  amount: number;
-  runningCreditLeft: number;
-};
-
-type PaymentRow = {
-  id: string;
-  date: string;
-  amount: number;
-  method: string;
-  notes: string;
-  canDelete: boolean;
-  createdSortAt?: string;
-};
-
-type OrderRow = {
-  id: string;
-  date: string;
-  orderNumber: string;
-  customer: string;
-  productImage: string;
-  lineLabel: string;
-  amount: number;
-  showOrderNumber: boolean;
-};
-
-type PaymentEventRow = {
-  id: string;
-  date: string;
-  orderNumber: string;
-  customer: string;
-  amount: number;
-  note: string;
-};
-
 const formatDateLabel = (value?: string) => {
   if (!value) return "-";
   return formatIndianDate(value);
 };
-
-const clampMoney = (value: number | undefined | null) => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
-const sortableTime = (value?: string) => {
-  if (!value) return 0;
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? 0 : parsed;
-};
-const entryTime = (entry: PaymentAgentLedgerEntry) => entry.paymentDate || entry.updatedAt || entry.createdAt || "";
-const getOrderCustomerSummary = (order: Order, customers: Customer[]) =>
-  Array.from(new Set((order.lines || []).map((line) => getLineCustomerDisplay(line, customers)).filter(Boolean))).join(", ") || "-";
 
 export function PaymentAgentLedgerModal({ open, model, entries, orders, customers, error, onClose, onExport, onAddPayment, onDeletePayment }: Props) {
   const PAGE_SIZE = 100;
@@ -101,155 +50,14 @@ export function PaymentAgentLedgerModal({ open, model, entries, orders, customer
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const directOrderFacts = useMemo(
-    () => (model ? getPaymentAgentDirectOrderFacts(model.agent, orders) : []),
-    [model, orders],
+  const ledgerModel = useMemo(
+    () => (model ? getPaymentAgentLedgerModel(model, entries, orders, customers) : null),
+    [customers, entries, model, orders],
   );
-  const transactionRows = useMemo<CreditUsageRow[]>(() => {
-    if (!model) return [];
-
-    const usageRows = directOrderFacts
-      .filter((fact) => fact.usedAmount > 0)
-      .map((fact) => ({
-        id: `${fact.order.id}:${fact.split.id}`,
-        date:
-          fact.split.settlementSnapshot?.updatedAt
-          || fact.split.settlementSnapshot?.createdAt
-          || fact.split.updatedAt
-          || fact.split.createdAt
-          || fact.order.updatedAt
-          || fact.order.createdAt
-          || fact.order.date
-          || "",
-        orderNumber: fact.order.number || fact.order.orderNumber || "-",
-        customer: getOrderCustomerSummary(fact.order, customers),
-        amount: clampMoney(fact.usedAmount),
-        runningCreditLeft: 0,
-      }));
-
-    const datedEvents = [
-      ...(clampMoney(model.agent.openingCreditBalance) > 0
-        ? [{
-            id: `opening-${model.agent.id}`,
-            date: model.agent.createdAt || model.agent.updatedAt || "",
-            delta: clampMoney(model.agent.openingCreditBalance),
-            usageRowId: "",
-          }]
-        : []),
-      ...entries
-        .filter((entry) => entry.agentId === model.agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true)
-        .map((entry) => ({
-          id: `payment-${entry.id}`,
-          date: entryTime(entry),
-          delta: clampMoney(entry.amount),
-          usageRowId: "",
-        })),
-      ...usageRows.map((row) => ({
-        id: `usage-${row.id}`,
-        date: row.date,
-        delta: -row.amount,
-        usageRowId: row.id,
-      })),
-    ].sort((left, right) => sortableTime(left.date) - sortableTime(right.date) || left.id.localeCompare(right.id));
-
-    let runningCredit = 0;
-    const runningByUsageId = new Map<string, number>();
-    datedEvents.forEach((event) => {
-      runningCredit = Math.max(0, runningCredit + event.delta);
-      if (event.usageRowId) {
-        runningByUsageId.set(event.usageRowId, runningCredit);
-      }
-    });
-
-    return usageRows
-      .map((row) => ({
-        ...row,
-        runningCreditLeft: runningByUsageId.get(row.id) ?? model.creditLeft ?? 0,
-      }))
-      .sort((left, right) => sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
-  }, [customers, directOrderFacts, entries, model]);
-  const paymentRows = useMemo<PaymentRow[]>(() => {
-    if (!model) return [];
-    const rows: PaymentRow[] = [];
-    const openingAmount = clampMoney(model.agent.openingCreditBalance);
-    if (openingAmount > 0) {
-      rows.push({
-        id: `opening-${model.agent.id}`,
-        date: model.agent.createdAt || model.agent.updatedAt || "",
-        amount: openingAmount,
-        method: "Opening Balance",
-        notes: "Opening advance balance",
-        canDelete: false,
-        createdSortAt: model.agent.createdAt || model.agent.updatedAt || "",
-      });
-    }
-    entries
-      .filter((entry) => entry.agentId === model.agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true)
-      .forEach((entry) => {
-        rows.push({
-          id: entry.id,
-          date: entry.paymentDate || entry.createdAt || "",
-          amount: clampMoney(entry.amount),
-          method: entry.paymentMethod?.trim() || "Manual Payment",
-          notes: entry.note?.trim() || "-",
-          canDelete: true,
-          createdSortAt: entry.createdAt || entry.updatedAt || entry.paymentDate || "",
-        });
-      });
-    return rows.sort((left, right) => sortableTime(right.createdSortAt) - sortableTime(left.createdSortAt) || sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
-  }, [entries, model]);
-  const orderRows = useMemo<OrderRow[]>(() => {
-    return directOrderFacts
-      .flatMap((fact) => {
-        const orderNumber = fact.order.number || fact.order.orderNumber || "-";
-        const orderDate = fact.order.date || fact.order.createdAt || fact.order.updatedAt || "";
-        const customer = getOrderCustomerSummary(fact.order, customers);
-        const lineCount = Math.max(1, fact.order.lines?.length || 0);
-        const perLineAmount = lineCount > 0 ? clampMoney(fact.orderPortionAmount) / lineCount : clampMoney(fact.orderPortionAmount);
-
-        return (fact.order.lines?.length ? fact.order.lines : [null]).map((line, index) => ({
-          id: `${fact.order.id}-${line?.id || index}`,
-          date: orderDate,
-          orderNumber,
-          customer,
-          productImage: line?.productPhotoUrl || line?.photoUrl || "",
-          lineLabel:
-            line
-              ? [line.marka, line.detail1 || line.details, line.detail2, line.detail3].filter(Boolean).join(" · ") || `Line ${index + 1}`
-              : `Line ${index + 1}`,
-          amount: perLineAmount,
-          showOrderNumber: index === 0,
-        }));
-      })
-      .sort((left, right) => {
-        const dateDiff = sortableTime(right.date) - sortableTime(left.date);
-        if (dateDiff !== 0) return dateDiff;
-        const orderDiff = right.orderNumber.localeCompare(left.orderNumber, undefined, { numeric: true, sensitivity: "base" });
-        if (orderDiff !== 0) return orderDiff;
-        return left.id.localeCompare(right.id);
-      });
-  }, [customers, directOrderFacts]);
-  const paymentEventRows = useMemo<PaymentEventRow[]>(() => {
-    if (!model) return [];
-    return orders
-      .filter((order) => order.status === "saved")
-      .flatMap((order) =>
-        getOrderPaymentAgentPaymentEvents(order)
-          .filter((event) => {
-            const eventAgentId = event.paymentAgentId?.trim() || event.paymentBy?.trim() || event.paymentAgentSnapshot?.id?.trim() || "";
-            return eventAgentId === model.agent.id;
-          })
-          .map((event) => ({
-            id: `${order.id}-${event.id}`,
-            date: event.updatedAt || event.createdAt || order.updatedAt || order.createdAt || order.date || "",
-            orderNumber: order.number || order.orderNumber || "-",
-            customer: getOrderCustomerSummary(order, customers),
-            amount: clampMoney(event.amount),
-            note: event.note?.trim() || "-",
-          })),
-      )
-      .sort((left, right) => sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
-  }, [customers, model, orders]);
+  const transactionRows = ledgerModel?.transactionRows ?? [];
+  const paymentRows = ledgerModel?.paymentRows ?? [];
+  const orderRows = ledgerModel?.orderRows ?? [];
+  const paymentEventRows = ledgerModel?.paymentEventRows ?? [];
   const pagedTransactionRows = useMemo(
     () => transactionRows.slice((transactionsPage - 1) * PAGE_SIZE, transactionsPage * PAGE_SIZE),
     [transactionRows, transactionsPage],
@@ -342,11 +150,11 @@ export function PaymentAgentLedgerModal({ open, model, entries, orders, customer
   };
 
   const kpis = [
-    { label: "Advance Payments", value: formatAmount(model.totalAdvanced), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <Wallet size={16} /> },
-    { label: "Net Credit Used", value: formatAmount(model.totalUsed), tone: "text-fg bg-bg-subtle border-border", icon: <Download size={16} /> },
-    { label: "Available Credit", value: formatAmount(model.creditLeft), tone: "text-emerald-700 bg-emerald-50 border-emerald-100", icon: <Wallet size={16} /> },
-    { label: "Due / Pending", value: formatAmount(model.duePending), tone: "text-rose-700 bg-rose-50 border-rose-100", icon: <CalendarDays size={16} /> },
-    { label: "Total Orders", value: model.totalOrders.toLocaleString(), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <CalendarDays size={16} /> },
+    { label: "Advance Payments", value: formatAmount(ledgerModel?.kpis.advancePayments ?? 0), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <Wallet size={16} /> },
+    { label: "Net Credit Used", value: formatAmount(ledgerModel?.kpis.netCreditUsed ?? 0), tone: "text-fg bg-bg-subtle border-border", icon: <Download size={16} /> },
+    { label: "Available Credit", value: formatAmount(ledgerModel?.kpis.availableCredit ?? 0), tone: "text-emerald-700 bg-emerald-50 border-emerald-100", icon: <Wallet size={16} /> },
+    { label: "Due / Pending", value: formatAmount(ledgerModel?.kpis.duePending ?? 0), tone: "text-rose-700 bg-rose-50 border-rose-100", icon: <CalendarDays size={16} /> },
+    { label: "Total Orders", value: (ledgerModel?.kpis.totalOrders ?? 0).toLocaleString(), tone: "text-sky-700 bg-sky-50 border-sky-100", icon: <CalendarDays size={16} /> },
   ];
 
   return (

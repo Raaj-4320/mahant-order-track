@@ -1,17 +1,23 @@
 "use client";
 
+import { useMemo } from "react";
 import { List } from "lucide-react";
 import { formatDate } from "@/lib/data";
 import { useStore } from "@/lib/store";
-import { orderTotal } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { formatWholeMoney } from "@/lib/numbers";
-import type { Order, OrderLine } from "@/lib/types";
-import { getOrderPaymentAgentDisplay } from "@/lib/orderDisplay";
-import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
+import { useCustomers } from "@/hooks/useCustomers";
+import { usePaymentAgents } from "@/hooks/usePaymentAgents";
+import { getOrderModels } from "@/services/models/orderModel";
 
 export function OrdersSidebar() {
   const { orders, selectedOrderId, selectOrder } = useStore();
+  const { data: customers } = useCustomers();
+  const { data: paymentAgents } = usePaymentAgents();
+  const orderModels = useMemo(
+    () => getOrderModels(orders, { paymentAgents, orders, ledgerEntries: [], customers }),
+    [customers, orders, paymentAgents],
+  );
 
   const summarize = (namesInput: string[]) => {
     const names = Array.from(new Set(namesInput.map((value) => value.trim()).filter(Boolean)));
@@ -20,27 +26,27 @@ export function OrdersSidebar() {
     return `${names[0]} & ${names.length - 1} more`;
   };
 
-  const resolveCustomerName = (line: OrderLine) => getLineCustomerDisplay(line);
-  const resolveSupplierName = (line: OrderLine) =>
-    line.supplierSnapshot?.name?.trim() || line.supplierName?.trim() || (line.supplierId?.trim() ? "Invalid Supplier Reference" : "Not Linked");
-  const getOrderCustomerNames = (order: Order) => summarize(order.lines.map(resolveCustomerName));
-  const getOrderSupplierNames = (order: Order) => summarize(order.lines.map(resolveSupplierName));
-  const getOrderPaymentAgentName = (order: Order) => getOrderPaymentAgentDisplay(order).value;
+  const resolveCustomerName = (value: string) => value;
+  const resolveSupplierName = (value: string) => value;
+  const getOrderCustomerNames = (names: string[]) => summarize(names.map(resolveCustomerName));
+  const getOrderSupplierNames = (names: string[]) => summarize(names.map(resolveSupplierName));
+  const getOrderPaymentAgentName = (value: string) => value;
 
   return (
     <aside className="w-[260px] shrink-0 border-l border-border bg-bg-subtle">
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h3 className="text-[13.5px] font-semibold">Orders ({orders.length})</h3>
+          <h3 className="text-[13.5px] font-semibold">Orders ({orderModels.length})</h3>
         </div>
 
         <div className="flex-1 space-y-1.5 overflow-y-auto p-2">
-          {orders.map((order) => {
+          {orderModels.map((model) => {
+            const { order } = model;
             const active = order.id === selectedOrderId;
-            const supplierNames = getOrderSupplierNames(order);
-            const customerNames = getOrderCustomerNames(order);
-            const paymentAgentName = getOrderPaymentAgentName(order);
-            const total = orderTotal(order);
+            const supplierNames = getOrderSupplierNames([model.sidebarSupplierSummary]);
+            const customerNames = getOrderCustomerNames([model.sidebarCustomerSummary]);
+            const paymentAgentName = getOrderPaymentAgentName(model.paymentAgentDisplay.value);
+            const total = model.total;
             return (
               <button
                 key={order.id}

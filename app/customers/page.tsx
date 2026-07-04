@@ -14,14 +14,13 @@ import { usePaymentAgents } from "@/hooks/usePaymentAgents";
 import { getCloudinaryOptimizedUrl } from "@/lib/cloudinary/image";
 import { formatAmount, formatDate } from "@/lib/data";
 import { formatRate, formatWholeMoney } from "@/lib/numbers";
-import { joinLineDetails } from "@/lib/orderLineDetails";
-import { getOrderPaymentAgentDisplay } from "@/lib/orderDisplay";
-import { lineTotalPcs, type Customer, type Order } from "@/lib/types";
-import { getOrderCustomerReceivableAmount } from "@/services/settlement/customerReceivableLedger";
+import type { Customer, Order } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { ordersDataSource } from "@/lib/runtimeConfig";
 import { orderLifecycleService } from "@/services/orderLifecycleService";
 import { measurePerfSync } from "@/lib/perfDebug";
+import { getCustomerModels } from "@/services/models/customerModel";
+import { getCustomerLedgerModel } from "@/services/models/customerLedgerModel";
 
 const PAGE_SIZE = 100;
 const CUSTOMER_DELETE_AUDIT_ENABLED = process.env.NODE_ENV !== "production";
@@ -512,89 +511,10 @@ export default function CustomersPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const summaries = useMemo(() => {
-    return measurePerfSync("calc", "customersPage.summaries", { customersCount: customers.length, ordersCount: orders.length }, () => customers
-      .filter(isActiveCustomer)
-      .map((customer) => {
-      const ledgerRows = sortLedgerRowsNewestFirst(
-        orders.flatMap((order) =>
-          order.lines
-            .filter((line) => sameCustomer(line, customer))
-            .map((line) => {
-              const totalPieces = lineTotalPcs(line);
-              const totalAmount = getOrderCustomerReceivableAmount(order, line);
-              return {
-                customerId: customer.id,
-                orderId: order.id,
-                lineId: line.id,
-                orderNumber: order.number || order.orderNumber || "—",
-                orderDate: getOrderTimelineValue(order),
-                loadingDate: order.loadingDate || "",
-                status: order.status || "—",
-                paidBy: getOrderPaymentAgentDisplay(order, paymentAgents).value,
-                wechatId: order.wechatId?.trim() || "—",
-                productName: line.productSnapshot?.name || "",
-                productImage: getLineImage(line),
-                marka: line.marka?.trim() || "—",
-                details: joinLineDetails(line).trim() || "—",
-                totalCtns: Number(line.totalCtns) || 0,
-                pcsPerCtn: Number(line.pcsPerCtn) || 0,
-                totalPieces,
-                pricePerPiece: Number(line.rmbPerPcs) || 0,
-                totalAmount,
-              } satisfies CustomerLedgerRow;
-            }),
-        ),
-      );
-
-      const totalOrders = new Set(ledgerRows.map((row) => row.orderId)).size;
-      const totalPurchaseAmount = ledgerRows.reduce((sum, row) => sum + row.totalAmount, 0);
-      const latestLine = ledgerRows[0] || null;
-      const searchIndex = [
-        customer.displayName || customer.name || "",
-        customer.name || "",
-        customer.customerCode || "",
-        customer.wechatId || "",
-        customer.phone || "",
-        customer.email || "",
-        formatTotalAmount(totalPurchaseAmount),
-        String(totalOrders),
-        ...ledgerRows.flatMap((row) => [
-          row.orderNumber,
-          row.wechatId,
-          row.productName,
-          row.marka,
-          row.details,
-          row.paidBy,
-          row.orderDate,
-          row.loadingDate,
-          row.status,
-          formatTotalAmount(row.totalAmount),
-          formatRate(row.pricePerPiece),
-          String(row.totalCtns),
-          String(row.pcsPerCtn),
-          String(row.totalPieces),
-        ]),
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return {
-        customer,
-        ledgerRows,
-        totalOrders,
-        totalPurchaseAmount,
-        lastOrderNumber: latestLine?.orderNumber || "—",
-        lastOrderDate: latestLine?.orderDate || "",
-        lastOrderMarka: latestLine?.marka || "—",
-        lastOrderAmount: latestLine?.totalAmount || 0,
-        lastPaidBy: latestLine?.paidBy || "—",
-        lastWechatId: latestLine?.wechatId || customer.wechatId || "—",
-        lastOrderImage: latestLine?.productImage || "",
-        searchIndex,
-      } satisfies CustomerSummaryRow;
-    }));
+    return measurePerfSync("calc", "customersPage.summaries", { customersCount: customers.length, ordersCount: orders.length }, () =>
+      getCustomerModels(customers, orders, paymentAgents),
+    );
   }, [customers, orders, paymentAgents]);
-
   const filteredAndSorted = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     const filtered = summaries.filter((row) => !normalizedQuery || row.searchIndex.includes(normalizedQuery));
@@ -611,10 +531,11 @@ export default function CustomersPage() {
   const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / PAGE_SIZE));
   const pagedRows = useMemo(() => filteredAndSorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [filteredAndSorted, currentPage]);
   const activeSummary = filteredAndSorted.find((row) => row.customer.id === viewCustomerId) || null;
-  const ledgerTotalPages = Math.max(1, Math.ceil((activeSummary?.ledgerRows.length || 0) / PAGE_SIZE));
+  const activeLedgerModel = useMemo(() => (activeSummary ? getCustomerLedgerModel(activeSummary) : null), [activeSummary]);
+  const ledgerTotalPages = Math.max(1, Math.ceil((activeLedgerModel?.rows.length || 0) / PAGE_SIZE));
   const pagedLedgerRows = useMemo(
-    () => (activeSummary?.ledgerRows || []).slice((ledgerPage - 1) * PAGE_SIZE, ledgerPage * PAGE_SIZE),
-    [activeSummary, ledgerPage],
+    () => (activeLedgerModel?.rows || []).slice((ledgerPage - 1) * PAGE_SIZE, ledgerPage * PAGE_SIZE),
+    [activeLedgerModel, ledgerPage],
   );
 
   useEffect(() => {

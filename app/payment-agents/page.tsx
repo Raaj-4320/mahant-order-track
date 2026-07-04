@@ -18,23 +18,10 @@ import type { PaymentAgent, PaymentAgentLedgerEntry } from "@/lib/types";
 import { ordersDataSource } from "@/lib/runtimeConfig";
 import { openStatementPdfPrint } from "@/services/statementPdf";
 import { orderLifecycleService } from "@/services/orderLifecycleService";
-import { buildPaymentAgentAccountingSummary } from "@/services/settlement/paymentAgentAccounting";
-import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { measurePerfSync } from "@/lib/perfDebug";
 import { getPaymentAgentModels } from "@/services/models/paymentAgentModel";
 
 const ALL_LEDGER_ROWS_KEY = "__all__";
-type LedgerViewRow = {
-  id: string;
-  date: string;
-  type: string;
-  reference: string;
-  description: string;
-  debit: number;
-  credit: number;
-  balance: number;
-};
-
 const clampPercent = (value: number) => Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
 const formatPercent = (value: number) => {
   const safe = clampPercent(value);
@@ -89,31 +76,7 @@ export default function PaymentAgentsPage() {
   const rows = useMemo(() => {
     return measurePerfSync("calc", "paymentAgentsPage.rows", { agentsCount: agents.length, ordersCount: sourceOrders.length, ledgerCount: (ledgerRows[ALL_LEDGER_ROWS_KEY] || []).length }, () => {
     const allLedger = ledgerRows[ALL_LEDGER_ROWS_KEY] || [];
-    return getPaymentAgentModels(agents, sourceOrders, allLedger, customers).map((model) => {
-      const searchText = [
-        model.agent.name,
-        model.agent.wechatId || "",
-        model.agent.phone || "",
-        model.agent.country || "",
-        model.agent.notes || "",
-        formatAmount(model.totalAdvanced),
-        formatAmount(model.totalUsed),
-        formatAmount(model.duePending),
-        formatAmount(model.creditLeft),
-        formatAmount(model.paymentsMade),
-        model.summary.matchedOrders.map((order) => order.number || order.orderNumber || "").join(" "),
-        model.summary.matchedOrders.flatMap((order) => order.lines.map((line) => getLineCustomerDisplay(line, customers))).join(" "),
-        model.summary.matchedEntries.map((entry) => entry.note || "").join(" "),
-        model.summary.matchedEntries.map((entry) => entry.paymentMethod || "").join(" "),
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return {
-        ...model,
-        searchText,
-      };
-    });
+    return getPaymentAgentModels(agents, sourceOrders, allLedger, customers);
     });
   }, [agents, ledgerRows, sourceOrders, customers]);
   const visibleRows = useMemo(
@@ -188,26 +151,10 @@ export default function PaymentAgentsPage() {
     });
   }, [filtered, isPaymentAgentsLoading, visibleRows]);
 
-  const buildLedgerTable = (agent: PaymentAgent) => {
-    const summary = buildPaymentAgentAccountingSummary(agent, sourceOrders, ledgerRows[ALL_LEDGER_ROWS_KEY] || [], customers);
-    return [...summary.matchedEntries]
-      .sort((a, b) => (a.paymentDate || a.createdAt || "").localeCompare(b.paymentDate || b.createdAt || ""))
-      .map<LedgerViewRow>((entry) => ({
-        id: entry.id,
-        date: entry.paymentDate || entry.createdAt || "",
-        type: entry.type === "agent_payment" ? "Payment Made" : entry.type === "order_settlement_reversal" ? "Settlement Reversal" : "Order Settlement",
-        reference: entry.sourceOrderNumber || entry.sourceOrderId || "—",
-        description: entry.type === "agent_payment" ? `${entry.paymentMethod || "—"} · ${entry.note || "—"}` : entry.note || "—",
-        debit: entry.type === "agent_payment" ? 0 : Number(entry.amount || 0),
-        credit: entry.type === "agent_payment" ? Number(entry.amount || 0) : 0,
-        balance: 0,
-      }));
-  };
-
   const exportLedgerStatement = () => {
     const active = ledgerAgent ? rows.find((row) => row.agent.id === ledgerAgent) ?? null : null;
     if (!active) return;
-      const ledgerTable = buildLedgerTable(active.agent);
+    const ledgerTable = active.statementRows;
     const printableRows = ledgerTable
       .map(
         (row) =>

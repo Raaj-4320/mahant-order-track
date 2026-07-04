@@ -8,6 +8,7 @@ import { getOrdersService } from "@/services/ordersService";
 import { customerLedgerService } from "@/services/customerLedgerService";
 import { customersDataSourceSelection, ordersDataSourceSelection } from "@/lib/runtimeConfig";
 import { getOrderPaymentAgentLedgerEntryIds, getOrderPaymentAgentLinkedAgentIds } from "@/services/settlement/paymentAgentSplits";
+import { saveLifecycleCanonical } from "@/services/lifecycle/saveLifecycleCanonical";
 
 const RECYCLE_BIN_PREFIX = "recycle";
 
@@ -95,7 +96,9 @@ export const orderLifecycleService = {
   },
 
   async syncOrderLifecycleMetadata(order: Order, context: { knownCustomerIds: Set<string>; knownPaymentAgentIds: Set<string> }) {
-    if (!isFirebaseLifecycleEnabled()) return order;
+    return saveLifecycleCanonical("syncOrderLifecycleMetadata", { orderId: order.id }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return order;
 
     const referenceService = await getReferenceRecordsFirebaseService();
     const productsService = getProductsService();
@@ -209,12 +212,16 @@ export const orderLifecycleService = {
       dependencyMap,
     };
 
-    await ordersService.upsertOrder(nextOrder);
-    return nextOrder;
+        await ordersService.upsertOrder(nextOrder);
+        return nextOrder;
+      },
+    });
   },
 
   async softDeleteOrder(order: Order, deletedBy = "system") {
-    if (!isFirebaseLifecycleEnabled()) return order;
+    return saveLifecycleCanonical("softDeleteOrder", { orderId: order.id, deletedBy }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return order;
     const ordersService = getOrdersService();
     const productsService = getProductsService();
     const customersService = getCustomersService();
@@ -407,21 +414,25 @@ export const orderLifecycleService = {
       },
     };
 
-    await ordersService.upsertOrder(nextOrder);
-    return nextOrder;
+        await ordersService.upsertOrder(nextOrder);
+        return nextOrder;
+      },
+    });
   },
 
   async restoreOrder(orderId: string, restoredBy = "system") {
-    if (!isFirebaseLifecycleEnabled()) return null;
-    const ordersService = getOrdersService();
-    const order = await ordersService.getOrderById(orderId);
-    if (!order) throw new Error("Order not found.");
-    const productsService = getProductsService();
-    const customersService = getCustomersService();
-    const paymentAgentsService = getPaymentAgentsService();
-    const referenceService = await getReferenceRecordsFirebaseService();
-    const recycleBin = await getRecycleBinFirebaseService();
-    const now = new Date().toISOString();
+    return saveLifecycleCanonical("restoreOrder", { orderId, restoredBy }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return null;
+        const ordersService = getOrdersService();
+        const order = await ordersService.getOrderById(orderId);
+        if (!order) throw new Error("Order not found.");
+        const productsService = getProductsService();
+        const customersService = getCustomersService();
+        const paymentAgentsService = getPaymentAgentsService();
+        const referenceService = await getReferenceRecordsFirebaseService();
+        const recycleBin = await getRecycleBinFirebaseService();
+        const now = new Date().toISOString();
 
     for (const productId of order.dependencyMap?.createdProductIds ?? []) {
       const product = await productsService.getProductById(productId);
@@ -527,27 +538,31 @@ export const orderLifecycleService = {
       }),
     };
 
-    await ordersService.upsertOrder(restoredOrder);
-    if (order.lifecycle?.recycleBinEntryId) {
-      await markRecycleEntryRestored(order.lifecycle.recycleBinEntryId, await recycleBin.getRecycleBinEntryById(order.lifecycle.recycleBinEntryId), restoredBy);
-    }
-    await paymentAgentsService.applyOrderSettlement?.(restoredOrder);
-    if (customersDataSourceSelection().source === "firebase") {
-      await customerLedgerService.applyOrderCustomerReceivables(restoredOrder);
-    }
-    return restoredOrder;
+        await ordersService.upsertOrder(restoredOrder);
+        if (order.lifecycle?.recycleBinEntryId) {
+          await markRecycleEntryRestored(order.lifecycle.recycleBinEntryId, await recycleBin.getRecycleBinEntryById(order.lifecycle.recycleBinEntryId), restoredBy);
+        }
+        await paymentAgentsService.applyOrderSettlement?.(restoredOrder);
+        if (customersDataSourceSelection().source === "firebase") {
+          await customerLedgerService.applyOrderCustomerReceivables(restoredOrder);
+        }
+        return restoredOrder;
+      },
+    });
   },
 
   async restoreRecycleBinItem(entryId: string, restoredBy = "system") {
-    if (!isFirebaseLifecycleEnabled()) return null;
-    const recycleBin = await getRecycleBinFirebaseService();
-    const referenceService = await getReferenceRecordsFirebaseService();
-    const productsService = getProductsService();
-    const customersService = getCustomersService();
-    const paymentAgentsService = getPaymentAgentsService();
-    const entry = await recycleBin.getRecycleBinEntryById(entryId);
-    if (!entry) throw new Error("Recycle bin entry not found.");
-    const now = new Date().toISOString();
+    return saveLifecycleCanonical("restoreRecycleBinItem", { entryId, restoredBy }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return null;
+        const recycleBin = await getRecycleBinFirebaseService();
+        const referenceService = await getReferenceRecordsFirebaseService();
+        const productsService = getProductsService();
+        const customersService = getCustomersService();
+        const paymentAgentsService = getPaymentAgentsService();
+        const entry = await recycleBin.getRecycleBinEntryById(entryId);
+        if (!entry) throw new Error("Recycle bin entry not found.");
+        const now = new Date().toISOString();
 
     if (entry.itemType === "order") return this.restoreOrder(entry.itemId, restoredBy);
     if (entry.itemType === "product") {
@@ -622,62 +637,70 @@ export const orderLifecycleService = {
         deletedBy: undefined,
       }),
     });
-    await markRecycleEntryRestored(entry.id, entry, restoredBy);
-    return record;
+        await markRecycleEntryRestored(entry.id, entry, restoredBy);
+        return record;
+      },
+    });
   },
 
   async safeDeleteProduct(productId: string, deletedBy = "system") {
-    if (!isFirebaseLifecycleEnabled()) return null;
-    const productsService = getProductsService();
-    const ordersService = getOrdersService();
-    const product = await productsService.getProductById(productId);
-    if (!product) throw new Error("Product not found.");
-    const activeOrders = (await ordersService.listOrders()).filter(isActiveOrder);
-    const inUse = activeOrders.some((order) => (product.sourceOrderIds ?? []).includes(order.id));
-    if (inUse) throw new Error("Product is still used by an active order and cannot be deleted.");
-    const recycleEntry = await createRecycleEntry({
-      id: deterministicRecycleBinId("product", product.id),
-      itemId: product.id,
-      itemType: "product",
-      label: product.name || product.id,
-      originalReference: product.productCode || product.sku || product.id,
-      sourceOrderId: product.sourceOrderId,
-      snapshot: product as unknown as Record<string, unknown>,
-      deletedAt: new Date().toISOString(),
-      deletedBy,
-      status: "deleted",
+    return saveLifecycleCanonical("safeDeleteProduct", { productId, deletedBy }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return null;
+        const productsService = getProductsService();
+        const ordersService = getOrdersService();
+        const product = await productsService.getProductById(productId);
+        if (!product) throw new Error("Product not found.");
+        const activeOrders = (await ordersService.listOrders()).filter(isActiveOrder);
+        const inUse = activeOrders.some((order) => (product.sourceOrderIds ?? []).includes(order.id));
+        if (inUse) throw new Error("Product is still used by an active order and cannot be deleted.");
+        const recycleEntry = await createRecycleEntry({
+          id: deterministicRecycleBinId("product", product.id),
+          itemId: product.id,
+          itemType: "product",
+          label: product.name || product.id,
+          originalReference: product.productCode || product.sku || product.id,
+          sourceOrderId: product.sourceOrderId,
+          snapshot: product as unknown as Record<string, unknown>,
+          deletedAt: new Date().toISOString(),
+          deletedBy,
+          status: "deleted",
+        });
+        await productsService.upsertProduct({
+          ...product,
+          status: "inactive",
+          lifecycle: ensureLifecycle(product.lifecycle, {
+            type: "product",
+            status: "deleted",
+            sourceType: product.lifecycle?.sourceType ?? (product.source === "order-line" ? "order" : "manual"),
+            sourceOrderId: product.sourceOrderId,
+            deletedAt: recycleEntry.deletedAt,
+            deletedBy,
+            recycleBinEntryId: recycleEntry.id,
+          }),
+        });
+        return recycleEntry;
+      },
     });
-    await productsService.upsertProduct({
-      ...product,
-      status: "inactive",
-      lifecycle: ensureLifecycle(product.lifecycle, {
-        type: "product",
-        status: "deleted",
-        sourceType: product.lifecycle?.sourceType ?? (product.source === "order-line" ? "order" : "manual"),
-        sourceOrderId: product.sourceOrderId,
-        deletedAt: recycleEntry.deletedAt,
-        deletedBy,
-        recycleBinEntryId: recycleEntry.id,
-      }),
-    });
-    return recycleEntry;
   },
 
   async safeDeleteCustomer(customerId: string, deletedBy = "system") {
-    if (!isFirebaseLifecycleEnabled()) return null;
-    const customersService = getCustomersService();
-    const ordersService = getOrdersService();
-    try {
-      const customer = await customersService.getCustomerById(customerId);
-      if (!customer || !customersService.upsertCustomer) throw new Error("Customer not found.");
-      const allOrders = await ordersService.listOrders();
-      const relatedOrders = allOrders.filter((order) => order.lines.some((line) => line.customerId === customerId));
-      const activeOrders = relatedOrders.filter(isActiveOrder);
-      const archivedOrders = relatedOrders.filter((order) => order.status === "archived");
-      const recycledOrders = relatedOrders.filter((order) => order.lifecycle?.status === "deleted");
-      const deletedOrdersCount = Math.max(0, relatedOrders.length - activeOrders.length - archivedOrders.length - recycledOrders.length);
-      const blockingActiveOrderIds = activeOrders.map((order) => order.id);
-      const inUse = blockingActiveOrderIds.length > 0;
+    return saveLifecycleCanonical("safeDeleteCustomer", { customerId, deletedBy }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return null;
+        const customersService = getCustomersService();
+        const ordersService = getOrdersService();
+        try {
+          const customer = await customersService.getCustomerById(customerId);
+          if (!customer || !customersService.upsertCustomer) throw new Error("Customer not found.");
+          const allOrders = await ordersService.listOrders();
+          const relatedOrders = allOrders.filter((order) => order.lines.some((line) => line.customerId === customerId));
+          const activeOrders = relatedOrders.filter(isActiveOrder);
+          const archivedOrders = relatedOrders.filter((order) => order.status === "archived");
+          const recycledOrders = relatedOrders.filter((order) => order.lifecycle?.status === "deleted");
+          const deletedOrdersCount = Math.max(0, relatedOrders.length - activeOrders.length - archivedOrders.length - recycledOrders.length);
+          const blockingActiveOrderIds = activeOrders.map((order) => order.id);
+          const inUse = blockingActiveOrderIds.length > 0;
 
       logCustomerDeleteAudit({
         step: "safeDeleteCustomer-loaded-state",
@@ -763,52 +786,58 @@ export const orderLifecycleService = {
         reason: "customer_moved_to_recycle_bin",
         recycleEntryId: recycleEntry.id,
       });
-      return recycleEntry;
-    } catch (error) {
-      logCustomerDeleteAudit({
-        step: "safeDeleteCustomer-failure",
-        customerId,
-        decision: "block",
-        reason: error instanceof Error ? error.message : "Could not delete customer.",
-      });
-      throw error;
-    }
+          return recycleEntry;
+        } catch (error) {
+          logCustomerDeleteAudit({
+            step: "safeDeleteCustomer-failure",
+            customerId,
+            decision: "block",
+            reason: error instanceof Error ? error.message : "Could not delete customer.",
+          });
+          throw error;
+        }
+      },
+    });
   },
 
   async safeDeletePaymentAgent(agentId: string, deletedBy = "system") {
-    if (!isFirebaseLifecycleEnabled()) return null;
-    const paymentAgentsService = getPaymentAgentsService();
-    const ordersService = getOrdersService();
-    const agent = await paymentAgentsService.getPaymentAgentById(agentId);
-    if (!agent) throw new Error("Payment agent not found.");
-    if (!agent.lifecycle?.createdByOrder) throw new Error("Only payment agents created from an order can be deleted from here.");
-    const activeOrders = (await ordersService.listOrders()).filter(isActiveOrder);
-    const inUse = activeOrders.some((order) => getOrderPaymentAgentLinkedAgentIds(order).includes(agentId));
-    if (inUse) throw new Error("Payment agent is still used by an active order and cannot be deleted.");
-    const recycleEntry = await createRecycleEntry({
-      id: deterministicRecycleBinId("paymentAgent", agent.id),
-      itemId: agent.id,
-      itemType: "paymentAgent",
-      label: agent.name || agent.id,
-      originalReference: agent.agentCode || agent.id,
-      sourceOrderId: agent.lifecycle?.sourceOrderId,
-      snapshot: agent as unknown as Record<string, unknown>,
-      deletedAt: new Date().toISOString(),
-      deletedBy,
-      status: "deleted",
+    return saveLifecycleCanonical("safeDeletePaymentAgent", { agentId, deletedBy }, {
+      perform: async () => {
+        if (!isFirebaseLifecycleEnabled()) return null;
+        const paymentAgentsService = getPaymentAgentsService();
+        const ordersService = getOrdersService();
+        const agent = await paymentAgentsService.getPaymentAgentById(agentId);
+        if (!agent) throw new Error("Payment agent not found.");
+        if (!agent.lifecycle?.createdByOrder) throw new Error("Only payment agents created from an order can be deleted from here.");
+        const activeOrders = (await ordersService.listOrders()).filter(isActiveOrder);
+        const inUse = activeOrders.some((order) => getOrderPaymentAgentLinkedAgentIds(order).includes(agentId));
+        if (inUse) throw new Error("Payment agent is still used by an active order and cannot be deleted.");
+        const recycleEntry = await createRecycleEntry({
+          id: deterministicRecycleBinId("paymentAgent", agent.id),
+          itemId: agent.id,
+          itemType: "paymentAgent",
+          label: agent.name || agent.id,
+          originalReference: agent.agentCode || agent.id,
+          sourceOrderId: agent.lifecycle?.sourceOrderId,
+          snapshot: agent as unknown as Record<string, unknown>,
+          deletedAt: new Date().toISOString(),
+          deletedBy,
+          status: "deleted",
+        });
+        await paymentAgentsService.upsertPaymentAgent({
+          ...agent,
+          status: "inactive",
+          lifecycle: ensureLifecycle(agent.lifecycle, {
+            type: "paymentAgent",
+            status: "deleted",
+            sourceType: agent.lifecycle?.sourceType ?? "order",
+            deletedAt: recycleEntry.deletedAt,
+            deletedBy,
+            recycleBinEntryId: recycleEntry.id,
+          }),
+        });
+        return recycleEntry;
+      },
     });
-    await paymentAgentsService.upsertPaymentAgent({
-      ...agent,
-      status: "inactive",
-      lifecycle: ensureLifecycle(agent.lifecycle, {
-        type: "paymentAgent",
-        status: "deleted",
-        sourceType: agent.lifecycle?.sourceType ?? "order",
-        deletedAt: recycleEntry.deletedAt,
-        deletedBy,
-        recycleBinEntryId: recycleEntry.id,
-      }),
-    });
-    return recycleEntry;
   },
 };

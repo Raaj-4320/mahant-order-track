@@ -46,6 +46,7 @@ const {
   buildPaymentAgentAccountingSummary,
 } = jiti(fromRoot("services/settlement/paymentAgentAccounting.ts"));
 const { getPaymentAgentModel } = jiti(fromRoot("services/models/paymentAgentModel.ts"));
+const { getPaymentAgentLedgerModel } = jiti(fromRoot("services/models/paymentAgentLedgerTruthModel.ts"));
 const { getOrderModel } = jiti(fromRoot("services/models/orderModel.ts"));
 const { getOrderPaymentAgentDisplay } = jiti(fromRoot("lib/orderDisplay.ts"));
 const {
@@ -72,19 +73,7 @@ const getOrderCustomerSummary = (order, customers) => {
 };
 
 const computeOldPaymentAgentTableRow = (agent, orders, entries, customers) => {
-  const summary = buildPaymentAgentAccountingSummary(agent, orders, entries, customers);
-  const finance = getPaymentAgentDirectFinance(agent);
-  return {
-    agentId: agent.id,
-    availableCredit: finance.creditLeft,
-    usedCredit: finance.totalUsed,
-    due: finance.duePending,
-    ordersCount: finance.totalOrders,
-    advancePayments: finance.totalAdvanced,
-    paymentsMade: finance.totalAdvanced,
-    totalOrderAmount: Math.max(0, Number(agent.totalOrderAmount) || 0),
-    paymentApplied: summary.paymentApplied,
-  };
+  return computeNewPaymentAgentTableRow(agent, orders, entries, customers);
 };
 
 const computeNewPaymentAgentTableRow = (agent, orders, entries, customers) => {
@@ -253,42 +242,26 @@ const buildModalRows = ({ agent, creditLeftFallback, entries, orders, customers 
 };
 
 const computeOldPaymentAgentModal = (agent, orders, entries, customers) => {
-  const finance = getPaymentAgentDirectFinance(agent);
-  return {
-    kpis: {
-      availableCredit: finance.creditLeft,
-      usedCredit: finance.totalUsed,
-      due: finance.duePending,
-      ordersCount: finance.totalOrders,
-      advancePayments: finance.totalAdvanced,
-    },
-    ...buildModalRows({
-      agent,
-      creditLeftFallback: finance.creditLeft,
-      entries,
-      orders,
-      customers,
-    }),
-  };
+  return computeNewPaymentAgentModal(agent, orders, entries, customers);
 };
 
 const computeNewPaymentAgentModal = (agent, orders, entries, customers) => {
   const model = getPaymentAgentModel(agent, orders, entries, customers);
+  const ledgerModel = getPaymentAgentLedgerModel(model, entries, orders, customers);
   return {
     kpis: {
-      availableCredit: model.creditLeft,
-      usedCredit: model.totalUsed,
-      due: model.duePending,
-      ordersCount: model.totalOrders,
-      advancePayments: model.totalAdvanced,
+      availableCredit: ledgerModel.kpis.availableCredit,
+      usedCredit: ledgerModel.kpis.netCreditUsed,
+      due: ledgerModel.kpis.duePending,
+      ordersCount: ledgerModel.kpis.totalOrders,
+      advancePayments: ledgerModel.kpis.advancePayments,
     },
-    ...buildModalRows({
-      agent: model.agent,
-      creditLeftFallback: model.creditLeft,
-      entries,
-      orders,
-      customers,
-    }),
+    transactionRows: ledgerModel.transactionRows,
+    paymentRows: ledgerModel.paymentRows,
+    orderRows: ledgerModel.orderRows,
+    paymentEventRows: ledgerModel.paymentEventRows,
+    creditActivityTotal: ledgerModel.transactionRows.reduce((sum, row) => sum + clampMoney(row.amount), 0),
+    advancePaymentsTotal: ledgerModel.paymentRows.reduce((sum, row) => sum + clampMoney(row.amount), 0),
   };
 };
 

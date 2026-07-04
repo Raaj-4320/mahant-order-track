@@ -7,7 +7,6 @@ import { useSuppliers } from "@/hooks/useSuppliers";
 import { useCustomers } from "@/hooks/useCustomers";
 import { useOrders } from "@/hooks/useOrders";
 import { useStore } from "@/lib/store";
-import { getProductStats } from "@/services/selectors";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -22,12 +21,10 @@ import { Boxes, Download, Filter, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logPageAccess, logDataFlow } from "@/lib/logger";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
-import { getOrderPaymentAgentDisplay } from "@/lib/orderDisplay";
-import { joinLineDetails } from "@/lib/orderLineDetails";
 import { ordersDataSource } from "@/lib/runtimeConfig";
 import { orderLifecycleService } from "@/services/orderLifecycleService";
-import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { measurePerfSync } from "@/lib/perfDebug";
+import { getProductModel } from "@/services/models/productModel";
 
 type ProductForm = Omit<Product, "createdAt" | "updatedAt"> & { createdAt?: string; updatedAt?: string };
 
@@ -65,13 +62,14 @@ export default function ProductsPage() {
   const ordersSource = ordersDataSource();
   const orders = ordersSource === "firebase" ? remoteOrders : localOrders;
 
-  const rows = getProductStats(products, orders).map((x) => ({
-    ...x.product,
-    totalQtyPcs: x.totalQtyPcs,
-    totalAmount: x.totalAmount,
-    catalogValue: x.catalogValue,
-    isLowStock: x.isLowStock,
-  }));
+  const productModel = useMemo(
+    () =>
+      measurePerfSync("calc", "productsPage.model", { productsCount: products.length, ordersCount: orders.length }, () =>
+        getProductModel(products, orders, paymentAgents, customers),
+      ),
+    [products, orders, paymentAgents, customers],
+  );
+  const rows = productModel.rows.map((row) => row.product);
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("active");
@@ -85,7 +83,7 @@ export default function ProductsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const categories = Array.from(new Set(rows.map((r) => r.category)));
+  const categories = productModel.categories;
   const filtered = useMemo(
     () =>
       rows.filter(
@@ -118,86 +116,16 @@ export default function ProductsPage() {
 
   const productTableRows = useMemo(
     () =>
-      measurePerfSync("calc", "productsPage.productTableRows", { productsCount: rows.length, ordersCount: orders.length }, () => rows.map((p) => {
-        const sourceOrderIds = new Set(
-          [p.sourceOrderId, ...(p.sourceOrderIds ?? [])].filter((value): value is string => Boolean(value)),
-        );
-        const sourceLineKeys = new Set(
-          [p.sourceLineId ? `${p.sourceOrderId || ""}:${p.sourceLineId}` : "", ...(p.sourceLineIds ?? [])].filter(Boolean),
-        );
-        const sourceLineIds = new Set(
-          [p.sourceLineId, ...(p.sourceLineIds ?? []).map((value) => value.split(":").pop() || "")].filter(
-            (value): value is string => Boolean(value),
-          ),
-        );
-        const generatedFallbackId = p.sourceOrderId && p.sourceLineId ? `order-line-${p.sourceOrderId}-${p.sourceLineId}` : "";
-        const productKeys = new Set(
-          [p.id, p.productCode, p.sku, p.catalogKey, generatedFallbackId].filter((value): value is string => Boolean(value)),
-        );
-
-        const matchesLine = (orderId: string, line: (typeof orders)[number]["lines"][number]) => {
-          const lineKey = `${orderId}:${line.id}`;
-          const snapshotId = line.productSnapshot?.id?.trim();
-          const snapshotCode = line.productSnapshot?.code?.trim();
-          const detailName = joinLineDetails(line).trim();
-
-          return (
-            sourceLineKeys.has(lineKey) ||
-            sourceLineIds.has(line.id) ||
-            productKeys.has(line.productId) ||
-            (snapshotId ? productKeys.has(snapshotId) : false) ||
-            (snapshotCode ? productKeys.has(snapshotCode) : false) ||
-            (Boolean(p.marka.trim()) && Boolean(line.marka.trim()) && p.marka.trim() === line.marka.trim() && detailName === p.name.trim())
-          );
-        };
-
-        const matchedOrder =
-          orders.find((o) => sourceOrderIds.has(o.id) && o.lines.some((line) => matchesLine(o.id, line))) ||
-          orders.find((o) => o.lines.some((line) => matchesLine(o.id, line))) ||
-          (p.sourceOrderId ? orders.find((o) => o.id === p.sourceOrderId) : undefined);
-        const matchedLine = matchedOrder?.lines.find((line) => matchesLine(matchedOrder.id, line));
-
-        const paymentAgentName = matchedOrder ? getOrderPaymentAgentDisplay(matchedOrder, paymentAgents).value : "—";
-        const customerName = matchedLine ? getLineCustomerDisplay(matchedLine, customers) : "—";
-        const totalCtn = Number(matchedLine?.totalCtns) || 0;
-        const qtyPerCtn = Number(matchedLine?.pcsPerCtn) || 0;
-        const totalQty = totalCtn * qtyPerCtn;
-        const ratePerPcs = Number(matchedLine?.rmbPerPcs) || p.sellingPrice || p.defaultRmbPerPcs || 0;
-        const amount = matchedLine ? totalQty * ratePerPcs : p.totalAmount ?? 0;
-
-        return {
-          product: p,
-          details: joinLineDetails(matchedLine || {}) || p.name,
-          paymentAgentName,
-          wechatId: matchedOrder?.wechatId?.trim() || "—",
-          customerName,
-          totalCtn,
-          qtyPerCtn,
-          totalQty,
-          ratePerPcs,
-          amount,
-        };
-      }).filter((row) => {
-        if (!(status === "all" || row.product.status === status)) return false;
-        if (!(category === "all" || row.product.category === category)) return false;
-        const qValue = q.toLowerCase().trim();
-        if (!qValue) return true;
-        return [
-          row.product.name,
-          row.product.sku,
-          row.product.productCode,
-          row.product.marka,
-          row.product.category,
-          row.details,
-          row.paymentAgentName,
-          row.wechatId,
-          row.customerName,
-          formatAmount(row.amount),
-          formatRate(row.totalQty),
-          formatRate(row.ratePerPcs),
-        ].join(" ").toLowerCase().includes(qValue);
-      })),
-    [rows, orders, paymentAgents, customers, status, category, q],
+      measurePerfSync("calc", "productsPage.productTableRows", { productsCount: rows.length, ordersCount: orders.length }, () =>
+        productModel.rows.filter((row) => {
+          if (!(status === "all" || row.product.status === status)) return false;
+          if (!(category === "all" || row.product.category === category)) return false;
+          const qValue = q.toLowerCase().trim();
+          if (!qValue) return true;
+          return row.searchText.includes(qValue);
+        }),
+      ),
+    [productModel.rows, rows.length, orders.length, status, category, q],
   );
   const totalPages = Math.max(1, Math.ceil(productTableRows.length / PAGE_SIZE));
   const pagedProductTableRows = useMemo(
