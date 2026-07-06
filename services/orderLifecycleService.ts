@@ -87,6 +87,48 @@ const orderUsesReference = (order: Order, type: ReferenceRecordType, value: stri
 };
 
 const isActiveOrder = (order: Order) => order.lifecycle?.status !== "deleted" && order.status !== "archived";
+const normalizeValue = (value?: string | null) => (value || "").trim();
+
+const unlinkCustomerFromOrder = (order: Order, customerId: string): Order => {
+  const lines = order.lines.map((line) => {
+    if (normalizeValue(line.customerId) !== customerId) return line;
+    return {
+      ...line,
+      customerId: "",
+      customerName: "",
+      customerSnapshot: undefined,
+    };
+  });
+
+  const remainingCustomerIds = unique(lines.map((line) => normalizeValue(line.customerId)).filter(Boolean));
+  const remainingCustomerLedgerEntryIds = lines
+    .filter((line) => normalizeValue(line.customerId) && normalizeValue(line.id))
+    .map((line) => `customer-receivable-${order.id}-${line.id}`);
+
+  return {
+    ...order,
+    lines,
+    customerSummary: undefined,
+    dependencyMap: order.dependencyMap
+      ? {
+          ...order.dependencyMap,
+          createdCustomerIds: (order.dependencyMap.createdCustomerIds ?? []).filter((id) => id !== customerId),
+          customerLedgerEntryIds: remainingCustomerLedgerEntryIds,
+          affectedCustomerIds: remainingCustomerIds,
+        }
+      : order.dependencyMap,
+    lifecycle: order.lifecycle
+      ? {
+          ...order.lifecycle,
+          linkedCustomerIds: remainingCustomerIds,
+          linkedLedgerEntryIds: unique([
+            ...(order.lifecycle.linkedLedgerEntryIds ?? []).filter((entryId) => !entryId.startsWith(`customer-receivable-${order.id}-`)),
+            ...remainingCustomerLedgerEntryIds,
+          ]),
+        }
+      : order.lifecycle,
+  };
+};
 
 export const orderLifecycleService = {
   async listRecycleBin() {
@@ -699,8 +741,7 @@ export const orderLifecycleService = {
           const archivedOrders = relatedOrders.filter((order) => order.status === "archived");
           const recycledOrders = relatedOrders.filter((order) => order.lifecycle?.status === "deleted");
           const deletedOrdersCount = Math.max(0, relatedOrders.length - activeOrders.length - archivedOrders.length - recycledOrders.length);
-          const blockingActiveOrderIds = activeOrders.map((order) => order.id);
-          const inUse = blockingActiveOrderIds.length > 0;
+          const linkedActiveOrderIds = activeOrders.map((order) => order.id);
 
       logCustomerDeleteAudit({
         step: "safeDeleteCustomer-loaded-state",
@@ -712,18 +753,21 @@ export const orderLifecycleService = {
         loadedOrdersCount: allOrders.length,
         relatedOrdersCount: relatedOrders.length,
         activeOrdersCount: activeOrders.length,
-        blockingActiveOrderIds,
+        linkedActiveOrderIds,
         deletedOrdersCount,
         archivedOrdersCount: archivedOrders.length,
         recycledOrdersCount: recycledOrders.length,
-        hasActiveReference: inUse,
-        decision: inUse ? "block" : "allow",
-        reason: inUse ? "active_order_reference_exists" : "no_active_order_references",
+        hasActiveReference: linkedActiveOrderIds.length > 0,
+        decision: "allow",
+        reason: linkedActiveOrderIds.length > 0 ? "active_order_references_will_be_unlinked" : "no_active_order_references",
       });
 
-      if (inUse) {
-        throw new Error("Customer is still used by an active order and cannot be deleted.");
+      for (const activeOrder of activeOrders) {
+        const nextOrder = unlinkCustomerFromOrder(activeOrder, customerId);
+        await ordersService.upsertOrder(nextOrder);
+        await customerLedgerService.applyOrderCustomerReceivables(nextOrder);
       }
+
       const recycleEntry = await createRecycleEntry({
         id: deterministicRecycleBinId("customer", customer.id),
         itemId: customer.id,
@@ -745,13 +789,13 @@ export const orderLifecycleService = {
         lifecycleStatus: customer.lifecycle?.status || "active",
         createdByOrder: customer.lifecycle?.createdByOrder ?? false,
         activeOrdersCount: activeOrders.length,
-        blockingActiveOrderIds,
+        linkedActiveOrderIds,
         deletedOrdersCount,
         archivedOrdersCount: archivedOrders.length,
         recycledOrdersCount: recycledOrders.length,
         hasActiveReference: false,
         decision: "allow",
-        reason: "writing_recycle_bin_and_customer_lifecycle",
+        reason: linkedActiveOrderIds.length > 0 ? "linked_orders_unlinked_then_writing_recycle_bin_and_customer_lifecycle" : "writing_recycle_bin_and_customer_lifecycle",
         recycleEntryId: recycleEntry.id,
       });
 
@@ -777,13 +821,13 @@ export const orderLifecycleService = {
         lifecycleStatus: updatedCustomer.lifecycle?.status || "deleted",
         createdByOrder: updatedCustomer.lifecycle?.createdByOrder ?? false,
         activeOrdersCount: 0,
-        blockingActiveOrderIds: [],
+        linkedActiveOrderIds: [],
         deletedOrdersCount,
         archivedOrdersCount: archivedOrders.length,
         recycledOrdersCount: recycledOrders.length,
         hasActiveReference: false,
         decision: "allow",
-        reason: "customer_moved_to_recycle_bin",
+        reason: linkedActiveOrderIds.length > 0 ? "customer_unlinked_from_active_orders_then_moved_to_recycle_bin" : "customer_moved_to_recycle_bin",
         recycleEntryId: recycleEntry.id,
       });
           return recycleEntry;

@@ -1,4 +1,5 @@
 import type { Customer, Order, PaymentAgent } from "@/lib/types";
+import { getOrderModels } from "@/services/models/orderModel";
 import { getDashboardIncludedStatuses, getDashboardRows, getDashboardStats, isDashboardOrder } from "@/services/selectors";
 
 export type DashboardModel = {
@@ -13,8 +14,18 @@ export function getDashboardModel(
   paymentAgents: PaymentAgent[],
 ): DashboardModel {
   const dashboardOrders = orders.filter(isDashboardOrder);
+  const dashboardOrderModels = getOrderModels(dashboardOrders, {
+    paymentAgents,
+    orders: dashboardOrders,
+    ledgerEntries: [],
+    customers,
+  });
+  const baseStats = getDashboardStats(dashboardOrders);
   return {
-    stats: getDashboardStats(dashboardOrders),
+    stats: {
+      ...baseStats,
+      pendingPayments: dashboardOrderModels.filter((model) => model.remainingPayable > 0).length,
+    },
     rows: getDashboardRows(dashboardOrders, [], customers, paymentAgents),
     includedStatuses: getDashboardIncludedStatuses(),
   };

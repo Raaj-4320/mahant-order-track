@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "@/lib/store";
 import { OrderForm, newLine } from "@/components/orders/OrderForm";
 import { OrderFooter } from "@/components/orders/OrderFooter";
-import { PaymentAgentEventsEditor } from "@/components/orders/PaymentAgentEventsEditor";
+import { PaymentAgentHeaderPicker } from "@/components/orders/PaymentAgentHeaderPicker";
 import { formatAmount, formatDate } from "@/lib/data";
 import { formatDisplayNumber, formatRate, formatWholeMoney } from "@/lib/numbers";
 import { formatIndianDate } from "@/lib/dateFormat";
@@ -51,7 +51,8 @@ import {
   getOrderModel,
   getOrderModelMap,
 } from "@/services/models/orderModel";
-import { saveOrderCanonical } from "@/services/orders/saveOrderCanonical";
+import { saveOrderCanonical, shouldRunOrderSettlement } from "@/services/orders/saveOrderCanonical";
+import { executeOrderSettlementChange } from "@/services/orders/orderSettlementExecution";
 import {
   type OrderSaveSideEffectResult,
 } from "@/services/orders/orderSaveSideEffects";
@@ -475,6 +476,46 @@ const applyPaymentAgentEventsToOrder = (order: Order, rawEvents: PaymentAgentPay
   return {
     ...baseOrder,
     paymentAgentPaymentEvents: events,
+  };
+};
+const buildPaymentAgentEventsFromSplits = (
+  rawSplits: PaymentAgentOrderSplit[],
+  source: PaymentAgentPaymentEvent["source"],
+): PaymentAgentPaymentEvent[] =>
+  rawSplits
+    .map(normalizeDraftPaymentSplit)
+    .filter((split) =>
+      normalizePaymentSplitAmount(split.paidNow || split.assignedAmount) > 0,
+    )
+    .map((split) =>
+      createPaymentAgentPaymentEvent(source, {
+        id: split.id ? `event-${split.id}` : undefined,
+        paymentAgentId: split.paymentAgentId,
+        paymentBy: split.paymentBy || split.paymentAgentId,
+        paymentAgentName: split.paymentAgentName || split.paymentAgentSnapshot?.name || split.paymentBy || "",
+        paymentAgentSnapshot: split.paymentAgentSnapshot
+          ? {
+              id: split.paymentAgentSnapshot.id || "",
+              name: split.paymentAgentSnapshot.name || "",
+              code: split.paymentAgentSnapshot.code || undefined,
+            }
+          : undefined,
+        amount: normalizePaymentSplitAmount(split.paidNow || split.assignedAmount),
+        note: split.note,
+        createdAt: split.createdAt,
+        updatedAt: split.updatedAt,
+      }),
+    )
+    .filter((event) => !isPaymentAgentPaymentEventEmpty(event));
+const applyPaymentAgentSplitsToOrder = (
+  order: Order,
+  rawSplits: PaymentAgentOrderSplit[],
+  source: PaymentAgentPaymentEvent["source"],
+): Order => {
+  const splits = rawSplits.map(normalizeDraftPaymentSplit);
+  return {
+    ...applyLegacyPaymentAgentFromSplits(order, splits),
+    paymentAgentPaymentEvents: buildPaymentAgentEventsFromSplits(splits, source),
   };
 };
 const hasLinkedPaymentAgent = (order: Pick<Order, "paymentBy" | "paymentAgentId">) =>
@@ -1321,7 +1362,6 @@ export default function OrdersPage() {
       const remainingPayable = Math.max(0, paidAmount - creditUsed);
 
       const nextName = resolvedAgent.name;
-      const splitStatus: "paid" | "partial" | "unpaid" = paidAmount <= 0 ? "unpaid" : remainingPayable > 0 ? "partial" : "paid";
       resolvedSplits.push({
         ...split,
         paymentAgentId: resolvedAgent.id,
@@ -1330,19 +1370,6 @@ export default function OrdersPage() {
         paymentAgentSnapshot: { id: resolvedAgent.id, name: resolvedAgent.name, code: resolvedAgent.agentCode },
         assignedAmount: paidAmount,
         paidNow: creditUsed,
-        settlementSnapshot: {
-          orderPortionTotal: paidAmount,
-          existingCredit,
-          creditUsed,
-          payableAfterCredit: remainingPayable,
-          remainingPayable,
-          newCreditCreated: 0,
-          resultingCreditBalance: Math.max(0, existingCredit - creditUsed),
-          paidNow: 0,
-          status: splitStatus,
-          createdAt: split.settlementSnapshot?.createdAt || new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
       });
     }
 
@@ -1414,15 +1441,33 @@ export default function OrdersPage() {
     return created;
   };
 
-  const setDraftPaymentAgentPaymentEvents = (
-    updater: PaymentAgentPaymentEvent[] | ((current: PaymentAgentPaymentEvent[]) => PaymentAgentPaymentEvent[]),
+  const setDraftPaymentAgentSplits = useCallback((
+    updater: PaymentAgentOrderSplit[] | ((current: PaymentAgentOrderSplit[]) => PaymentAgentOrderSplit[]),
   ) => {
-    setDraft((current) => {
-      const existingEvents = getEditablePaymentAgentPaymentEvents(current);
-      const nextEvents = typeof updater === "function" ? updater(existingEvents) : updater;
-      return applyPaymentAgentEventsToOrder(current, nextEvents);
+      setDraft((current) => {
+        const existingSplits = getEditablePaymentAgentSplits(current);
+        const nextSplits = typeof updater === "function" ? updater(existingSplits) : updater;
+        return applyPaymentAgentSplitsToOrder(current, nextSplits, editingOrderId ? "order_edit" : "order_create");
+      });
+    }, [editingOrderId]);
+  const addDraftPaymentAgentSplit = useCallback(() => {
+      setDraftPaymentAgentSplits((current) => [...current, createEmptyPaymentAgentSplit()]);
+    }, [setDraftPaymentAgentSplits]);
+  const removeDraftPaymentAgentSplit = useCallback((splitId: string) => {
+      setDraftPaymentAgentSplits((current) => {
+        const nextSplits = current.filter((split) => split.id !== splitId);
+        return nextSplits.length > 0 ? nextSplits : [createEmptyPaymentAgentSplit()];
+      });
+    }, [setDraftPaymentAgentSplits]);
+  const draftPaymentAgentSplits = useMemo(() => getEditablePaymentAgentSplits(draft), [draft]);
+  const handlePopupCustomerValidityChange = useCallback((lineId: string, issue: string | null) => {
+    setPopupCustomerIssues((prev) => {
+      if ((prev[lineId] ?? null) === issue) {
+        return prev;
+      }
+      return { ...prev, [lineId]: issue };
     });
-  };
+  }, []);
 
   const handleCreateSeries = async () => {
     const normalizedLabel = normalizeSeriesLabel(seriesForm.label);
@@ -1697,9 +1742,11 @@ try {
               return nextOrder;
             },
             paymentAgentsService: getPaymentAgentsService(),
+            persistSettlementSnapshot: upsertFirebaseOrder,
             recalculateFromOrders,
             existingOrders: orders,
             isFirebaseOrdersMode,
+            paymentAgents,
           },
         });
       } else {
@@ -1714,9 +1761,11 @@ try {
               return nextOrder;
             },
             paymentAgentsService: getPaymentAgentsService(),
+            persistSettlementSnapshot: upsertFirebaseOrder,
             recalculateFromOrders,
             existingOrders: orders,
             isFirebaseOrdersMode,
+            paymentAgents,
           },
         });
       }
@@ -1763,10 +1812,18 @@ try {
 
     syncTasks.push((async () => {
       try {
-        if (nextOrder.paymentAgentId || nextOrder.paymentBy) {
-          await measurePerfAsync("sync", "orders.outsideEdit.applyPaymentAgentSettlement", { orderId: nextOrder.id, paymentAgentId: nextOrder.paymentAgentId || nextOrder.paymentBy || "" }, () => paymentAgentsService.applyOrderSettlement?.(nextOrder) ?? Promise.resolve());
-        } else if (previousOrder.paymentAgentId || previousOrder.paymentBy) {
-          await measurePerfAsync("sync", "orders.outsideEdit.reversePaymentAgentSettlement", { orderId: nextOrder.id }, () => paymentAgentsService.reverseOrderSettlement?.(nextOrder) ?? Promise.resolve());
+        if (shouldRunOrderSettlement(previousOrder, nextOrder)) {
+          await measurePerfAsync(
+            "sync",
+            "orders.outsideEdit.executeOrderSettlementChange",
+            { orderId: nextOrder.id, paymentAgentId: nextOrder.paymentAgentId || nextOrder.paymentBy || previousOrder.paymentAgentId || previousOrder.paymentBy || "" },
+            () => executeOrderSettlementChange(previousOrder, nextOrder, {
+              isFirebaseOrdersMode,
+              paymentAgentsService,
+              persistSettlementSnapshot: upsertFirebaseOrder,
+              policy: "paymentAgentLink",
+            }),
+          );
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -1849,7 +1906,6 @@ try {
         ...applyLegacyPaymentAgentFromSplits(preparedOrder, splitResolution.splits),
         paymentAgentPaymentEvents: normalizedEvents,
       };
-      const primarySplit = splitResolution.splits[0];
       const paidAmount = calculateOrderAgentPaidTotal(splitResolution.splits);
       const dueAmount = calculateOrderRemainingPayable(orderTotal(resolvedOrderBase), splitResolution.splits);
       const nextOrder: Order = {
@@ -1857,41 +1913,24 @@ try {
         paidAmount,
         dueAmount,
         paymentStatus: getOrderPaymentStatusFromDue(orderTotal(resolvedOrderBase), dueAmount),
-        paymentAgentSettlementSnapshot: primarySplit?.settlementSnapshot
-          ? {
-              orderTotal: primarySplit.settlementSnapshot.orderPortionTotal,
-              existingCredit: primarySplit.settlementSnapshot.existingCredit,
-              creditUsed: primarySplit.settlementSnapshot.creditUsed,
-              payableAfterCredit: primarySplit.settlementSnapshot.payableAfterCredit,
-              remainingPayable: primarySplit.settlementSnapshot.remainingPayable,
-              newCreditCreated: primarySplit.settlementSnapshot.newCreditCreated,
-              resultingCreditBalance: primarySplit.settlementSnapshot.resultingCreditBalance,
-              paidNow: primarySplit.settlementSnapshot.paidNow,
-              status: primarySplit.settlementSnapshot.status,
-              paymentAgentId: resolvedOrderBase.paymentAgentId || "",
-              paymentAgentName: resolvedOrderBase.paymentAgentName || "",
-              createdAt: primarySplit.settlementSnapshot.createdAt || order.paymentAgentSettlementSnapshot?.createdAt || new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            }
-          : undefined,
       };
 
       await saveOrderCanonical({
         action: "paymentEventDetailSave",
         order: nextOrder,
         context: {
+          currentOrder: order,
           upsertFirebaseOrder,
           upsertLocalOrder: async (order) => {
             upsertOrder(order);
             return order;
           },
-          paymentAgentsService: {
-            applyOrderSettlement,
-            reverseOrderSettlement,
-          },
+          paymentAgentsService: { applyOrderSettlement, reverseOrderSettlement, listPaymentAgentLedger },
+          persistSettlementSnapshot: upsertFirebaseOrder,
           recalculateFromOrders,
           activeOrders,
           isFirebaseOrdersMode,
+          paymentAgents,
         },
       });
 
@@ -1978,7 +2017,6 @@ try {
           nextOrder.paymentByName = "";
           nextOrder.paymentAgentName = "";
           nextOrder.paymentAgentSnapshot = undefined;
-          nextOrder.paymentAgentSettlementSnapshot = undefined;
         } else {
           if (currentEvents.length > 1) {
             throw new Error("This order has multiple payment events. Open Order Details to edit them safely.");
@@ -1994,8 +2032,6 @@ try {
           const paidAmount = hadPreviousPaymentAgent
             ? normalizePaymentSplitAmount(primarySplit.paidNow)
             : Math.max(0, Math.min(orderTotal(nextOrder), existingCredit));
-          const remainingPayable = Math.max(0, orderTotal(nextOrder) - paidAmount);
-          const splitStatus: "paid" | "unpaid" = paidAmount > 0 ? "paid" : "unpaid";
           const nextSplits = [{
             ...primarySplit,
             paymentAgentId: nextPaymentAgentId,
@@ -2003,19 +2039,7 @@ try {
             paymentAgentName: resolvedAgent?.name || "",
             paymentAgentSnapshot: resolvedAgent ? { id: resolvedAgent.id, name: resolvedAgent.name, code: resolvedAgent.agentCode } : undefined,
             assignedAmount: paidAmount,
-            settlementSnapshot: {
-              orderPortionTotal: paidAmount,
-              existingCredit,
-              creditUsed: paidAmount,
-              payableAfterCredit: 0,
-              remainingPayable,
-              newCreditCreated: 0,
-              resultingCreditBalance: Math.max(0, existingCredit - paidAmount),
-              paidNow: 0,
-              status: splitStatus,
-              updatedAt: new Date().toISOString(),
-              createdAt: primarySplit.settlementSnapshot?.createdAt || new Date().toISOString(),
-            },
+            paidNow: paidAmount,
           }];
           nextOrder.paymentAgentPaymentEvents = [
             createPaymentAgentPaymentEvent("order_edit", {
@@ -2035,21 +2059,6 @@ try {
           nextOrder.paymentByName = resolvedAgent?.name || "";
           nextOrder.paymentAgentName = resolvedAgent?.name || "";
           nextOrder.paymentAgentSnapshot = { id: nextPaymentAgentId, name: resolvedAgent?.name || "", code: resolvedAgent?.agentCode || "" };
-          nextOrder.paymentAgentSettlementSnapshot = {
-            orderTotal: nextSplits[0].settlementSnapshot.orderPortionTotal,
-            existingCredit: nextSplits[0].settlementSnapshot.existingCredit,
-            creditUsed: nextSplits[0].settlementSnapshot.creditUsed,
-            payableAfterCredit: 0,
-            remainingPayable,
-            newCreditCreated: 0,
-            resultingCreditBalance: nextSplits[0].settlementSnapshot.resultingCreditBalance,
-            paidNow: 0,
-            status: nextSplits[0].settlementSnapshot.status,
-            paymentAgentId: nextPaymentAgentId,
-            paymentAgentName: resolvedAgent?.name || "",
-            updatedAt: new Date().toISOString(),
-            createdAt: nextSplits[0].settlementSnapshot.createdAt || order.paymentAgentSettlementSnapshot?.createdAt || new Date().toISOString(),
-          };
         }
       } else if (field === "shipping") {
         nextOrder.shippingPrice = Math.max(0, Number(rawValue) || 0);
@@ -2102,8 +2111,10 @@ try {
         order: nextOrder,
         context: {
           persistOrder: (orderToPersist) => measurePerfAsync("sync", "orders.persistOutsideEditedOrder", { orderId: order.id, field }, () => persistOutsideEditedOrder(orderToPersist)),
+          persistSettlementSnapshot: upsertFirebaseOrder,
           runBackgroundSync: (previousOrder, savedOrder) => runOutsideEditBackgroundSync(previousOrder, savedOrder),
           isFirebaseOrdersMode,
+          paymentAgents,
         },
       });
       cancelOutsideField(order.id);
@@ -2208,7 +2219,6 @@ try {
         ...applyLegacyPaymentAgentFromSplits(cleanedDraft, draftSplitResolution.splits),
         paymentAgentPaymentEvents: cleanedDraft.paymentAgentPaymentEvents,
       };
-      const primaryDraftSplit = draftSplitResolution.splits[0];
       const draftPaidAmount = calculateOrderAgentPaidTotal(draftSplitResolution.splits);
       const draftTotalAmount = orderTotal({ ...cleanedDraft, lines: meaningfulLines });
       const draftDueAmount = calculateOrderRemainingPayable(draftTotalAmount, draftSplitResolution.splits);
@@ -2221,26 +2231,6 @@ try {
         paidAmount: draftPaidAmount,
         dueAmount: draftDueAmount,
         paymentStatus: getOrderPaymentStatusFromDue(draftTotalAmount, draftDueAmount),
-      paymentAgentSettlementSnapshot: (() => {
-        const now = new Date().toISOString();
-        return primaryDraftSplit?.settlementSnapshot
-          ? {
-              orderTotal: primaryDraftSplit.settlementSnapshot.orderPortionTotal,
-              existingCredit: primaryDraftSplit.settlementSnapshot.existingCredit,
-              creditUsed: primaryDraftSplit.settlementSnapshot.creditUsed,
-              payableAfterCredit: primaryDraftSplit.settlementSnapshot.payableAfterCredit,
-              remainingPayable: primaryDraftSplit.settlementSnapshot.remainingPayable,
-              newCreditCreated: primaryDraftSplit.settlementSnapshot.newCreditCreated,
-              resultingCreditBalance: primaryDraftSplit.settlementSnapshot.resultingCreditBalance,
-              paidNow: primaryDraftSplit.settlementSnapshot.paidNow,
-              status: primaryDraftSplit.settlementSnapshot.status,
-              paymentAgentId: draftOrderBase.paymentAgentId || "",
-              paymentAgentName: draftOrderBase.paymentAgentName || "",
-              createdAt: primaryDraftSplit.settlementSnapshot.createdAt || now,
-              updatedAt: now,
-            }
-          : undefined;
-      })(),
       };
       saveAudit.mark("orderPayload:built", { status: "draft" });
       try {
@@ -2255,6 +2245,7 @@ try {
               return order;
             },
             isFirebaseOrdersMode,
+            paymentAgents,
           },
         });
         saveAudit.mark("orderWrite:end");
@@ -2371,8 +2362,6 @@ try {
       paymentAgentPaymentEvents: cleanedDraft.paymentAgentPaymentEvents,
     };
     const resolvedPaymentAgentId = resolvedAgent?.id || resolvedDraftWithSplits.paymentAgentId || "";
-    const primaryResolvedSplit = splitResolution.splits[0];
-    const primarySettlementSnapshot = primaryResolvedSplit?.settlementSnapshot;
     const finalOrderSeriesFields = deriveOrderSeriesFields(finalOrderNumber);
     const finalTotalAmount = orderTotal({ ...cleanedDraft, lines: resolvedLines });
     const finalPaidAmount = calculateOrderAgentPaidTotal(splitResolution.splits);
@@ -2396,23 +2385,6 @@ try {
       paymentAgentSnapshot: resolvedAgent
         ? { id: resolvedAgent.id, name: resolvedAgent.name, code: resolvedAgent.agentCode }
         : resolvedDraftWithSplits.paymentAgentSnapshot,
-      paymentAgentSettlementSnapshot: primarySettlementSnapshot
-        ? {
-            orderTotal: primarySettlementSnapshot.orderPortionTotal,
-            existingCredit: primarySettlementSnapshot.existingCredit,
-            creditUsed: primarySettlementSnapshot.creditUsed,
-            payableAfterCredit: primarySettlementSnapshot.payableAfterCredit,
-            remainingPayable: primarySettlementSnapshot.remainingPayable,
-            newCreditCreated: primarySettlementSnapshot.newCreditCreated,
-            resultingCreditBalance: primarySettlementSnapshot.resultingCreditBalance,
-            paidNow: primarySettlementSnapshot.paidNow,
-            status: primarySettlementSnapshot.status,
-            paymentAgentId: resolvedPaymentAgentId,
-            paymentAgentName: resolvedAgent?.name || resolvedDraftWithSplits.paymentAgentName || "",
-            updatedAt: now,
-            createdAt: primarySettlementSnapshot.createdAt || draft.paymentAgentSettlementSnapshot?.createdAt || now,
-          }
-        : undefined,
     };
     saveAudit.mark("orderPayload:built", { finalOrderNumber, resolvedLines: resolvedLines.length, resolvedPaymentAgentId: resolvedPaymentAgentId || null });
     let persisted = false;
@@ -2438,6 +2410,8 @@ try {
           knownPaymentAgentIdsBeforeSave,
           isFirebaseOrdersMode,
           selectedPaymentAgentId,
+          persistSettlementSnapshot: upsertFirebaseOrder,
+          paymentAgents,
           onPersisted: (nextSavedOrder) => {
             persisted = true;
             logDB("upsert_order_success", { orderId: nextSavedOrder.id, status: nextSavedOrder.status });
@@ -3237,14 +3211,20 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
           <div className="border-b border-border/70 px-4 py-4 pr-5">
             <div className="grid items-end gap-3 xl:grid-cols-[minmax(720px,2.65fr)_132px_minmax(320px,1.08fr)_minmax(160px,0.58fr)_52px]">
               <section className="min-w-0">
-                <PaymentAgentEventsEditor
-                  events={draftOrderModel.paymentAgentPaymentEvents}
-                  paymentAgents={paymentAgents}
-                  totalAmount={total}
-                  onChange={setDraftPaymentAgentPaymentEvents}
-                  createEvent={(seed) => createPaymentAgentPaymentEvent(editingOrderId ? "order_edit" : "order_create", seed)}
-                  compact
-                />
+                <div className="rounded-2xl border border-border/60 bg-bg-card p-3">
+                  <div className="mb-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">Payment Agent Payments</div>
+                    <div className="mt-1 text-[12px] text-fg-subtle">Select one payment agent or add another to split the order payment cleanly.</div>
+                  </div>
+                    <PaymentAgentHeaderPicker
+                    splits={draftPaymentAgentSplits}
+                      paymentAgents={paymentAgents}
+                      paymentAgentCreditById={paymentAgentCreditById}
+                      onChange={setDraftPaymentAgentSplits}
+                      onAdd={addDraftPaymentAgentSplit}
+                      onRemove={removeDraftPaymentAgentSplit}
+                    />
+                </div>
               </section>
               <section className="min-w-0">
                 <label className="flex flex-col gap-1.5 text-[14px] text-fg-muted"><span className="font-medium tracking-[0.01em]">Date</span><Input className="h-10 rounded-xl px-3 text-[13px]" type="date" value={draft.date} onChange={(e)=>setDraft((d)=>({...d,date:e.target.value}))} /></label>
@@ -3297,7 +3277,22 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                       </div>
                     ) : null}
                   </div>
-                  {orderSeries.length === 0 ? <div className="pt-0.5 text-[10.5px] text-amber-700">No order number series yet. Create one before saving a new order number.</div> : null}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="text-[10.5px] text-fg-subtle">
+                      {orderSeries.length === 0
+                        ? "No order number series yet. Create one before saving a new order number."
+                        : selectedOrderSeries
+                          ? `Current series: ${getSeriesSuggestion(selectedOrderSeries)}`
+                          : "Select an order series or type an order number."}
+                    </div>
+                    <button
+                      type="button"
+                      className="text-[11px] font-semibold text-brand transition-colors hover:underline"
+                      onClick={openCreateSeriesModal}
+                    >
+                      + Add New Series
+                    </button>
+                  </div>
                 </label>
               </section>
               <section className="min-w-0">
@@ -3329,9 +3324,9 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
             </div>
           </div> : null}
           <div className="min-h-0 flex-1 overflow-hidden bg-bg-subtle/20">
-            <OrderForm showOrderInfo={false} draft={draft} setDraft={(u) => setDraft((d) => u(d))} paymentAgents={paymentAgents} paymentAgentCreditById={paymentAgentCreditById} customers={customers} onUploadingChange={onUploadingChange} onRemoveLine={handleRemoveLine} wechatSuggestions={wechatSuggestions.filter((w) => draft.wechatId.trim() ? w.toLowerCase().includes(draft.wechatId.trim().toLowerCase()) : false)} customerSuggestions={customerSuggestions} onPreviewImage={(src) => setPreviewImage({ src, alt: "Order line photo preview" })} onCustomerValidityChange={(lineId, issue) => setPopupCustomerIssues((prev) => ({ ...prev, [lineId]: issue }))} defaultMarka={mode === "add" ? currentDraftDefaultMarka : ""} />
-          </div>
-          <OrderFooter lineTotal={lineTotal} shippingPrice={draftOrderModel.shippingAmount} total={total} onCancel={requestExitComposer} showCancel={false} onSaveDraft={() => onSave("draft")} onSaveOrder={() => onSave("saved")} onViewDetails={() => setViewOrder(draft)} saveOrderLabel={orderSaveState === "saving" ? "Saving Order..." : (editingOrderId ? "Save Changes" : "Save Order")} saveDraftLabel={orderSaveState === "saving" ? "Saving Draft..." : "Save as Draft"} disableSaveDraft={orderSaveState !== "idle"} disableSaveOrder={orderSaveState !== "idle"} paymentAgents={paymentAgents} paymentAgentSplits={draftOrderModel.paymentAgentSplits} orderModel={draftOrderModel} onPaymentAgentSplitsChange={() => {}} onPaymentAgentSplitManualAmountEdit={() => {}} onShippingPriceChange={(value) => setDraft((d) => ({ ...d, shippingPrice: value }))} paymentBreakdownReadOnly />
+            <OrderForm showOrderInfo={false} draft={draft} setDraft={(u) => setDraft((d) => u(d))} paymentAgents={paymentAgents} paymentAgentCreditById={paymentAgentCreditById} customers={customers} onUploadingChange={onUploadingChange} onRemoveLine={handleRemoveLine} wechatSuggestions={wechatSuggestions.filter((w) => draft.wechatId.trim() ? w.toLowerCase().includes(draft.wechatId.trim().toLowerCase()) : false)} customerSuggestions={customerSuggestions} onPreviewImage={(src) => setPreviewImage({ src, alt: "Order line photo preview" })} onCustomerValidityChange={handlePopupCustomerValidityChange} defaultMarka={mode === "add" ? currentDraftDefaultMarka : ""} />
+            </div>
+          <OrderFooter lineTotal={lineTotal} shippingPrice={draftOrderModel.shippingAmount} total={total} onCancel={requestExitComposer} showCancel={false} onSaveDraft={() => onSave("draft")} onSaveOrder={() => onSave("saved")} onViewDetails={() => setViewOrder(draft)} saveOrderLabel={orderSaveState === "saving" ? "Saving Order..." : (editingOrderId ? "Save Changes" : "Save Order")} saveDraftLabel={orderSaveState === "saving" ? "Saving Draft..." : "Save as Draft"} disableSaveDraft={orderSaveState !== "idle"} disableSaveOrder={orderSaveState !== "idle"} paymentAgents={paymentAgents} paymentAgentSplits={draftPaymentAgentSplits} orderModel={draftOrderModel} onPaymentAgentSplitsChange={setDraftPaymentAgentSplits} onPaymentAgentSplitManualAmountEdit={() => {}} onShippingPriceChange={(value) => setDraft((d) => ({ ...d, shippingPrice: value }))} />
         </div>
       </div>}
       {showExitConfirm ? <div className="fixed inset-0 z-[65] bg-black/50 grid place-items-center p-4"><div className="card w-full max-w-lg p-4 space-y-3"><div className="text-lg font-semibold">{editingOrderId ? "Save changes before closing?" : "Save order before closing?"}</div><div className="text-sm text-fg-subtle">{editingOrderId ? "You made changes to this order. Save them now or discard them." : "Save this order as a draft before closing, or discard it."}</div><div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={() => { setShowExitConfirm(false); resetOrderComposer(); }}>{editingOrderId ? "Discard Changes" : "Discard Order"}</Button><Button variant="primary" onClick={() => { setShowExitConfirm(false); void onSave(editingOrderId ? "saved" : "draft", true); }}>{editingOrderId ? "Save Changes" : "Save Draft"}</Button></div></div></div> : null}

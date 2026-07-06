@@ -204,7 +204,6 @@ export default function PaymentAgentsPage() {
   };
 
   const activeLedgerSummary = ledgerAgent ? rows.find((row) => row.agent.id === ledgerAgent) ?? null : null;
-  const activeLedgerRows = ledgerRows[ALL_LEDGER_ROWS_KEY] || [];
   const activeLedgerError = ledgerErrors[ALL_LEDGER_ROWS_KEY] || null;
 
   const refreshPaymentAgentFinanceView = async () => {
@@ -518,9 +517,6 @@ export default function PaymentAgentsPage() {
           <PaymentAgentLedgerModal
             open={Boolean(activeLedgerSummary)}
             model={activeLedgerSummary}
-            entries={activeLedgerRows}
-            orders={sourceOrders}
-            customers={customers}
             error={activeLedgerError}
             onClose={() => setLedgerAgent(null)}
             onExport={exportLedgerStatement}

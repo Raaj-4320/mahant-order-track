@@ -5,7 +5,7 @@ import { Customer, OrderLine, lineTotalPcs, lineTotalRmb } from "@/lib/types";
 import { Input } from "@/components/ui/Input";
 import { applyTypedCustomerToLine, findCustomerByTypedName } from "@/services/customers/customerResolution";
 import { PhotoUpload } from "./PhotoUpload";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getLineDetailsParts } from "@/lib/orderLineDetails";
 import { formatWholeMoney, formatRate } from "@/lib/numbers";
 import { cn } from "@/lib/cn";
@@ -36,7 +36,7 @@ export function OrderLineRow({ line, onChange, onRemove, onUploadingChange, cust
   const [totalCtnsInput, setTotalCtnsInput] = useState(line.totalCtns ? String(line.totalCtns) : "");
   const [pcsPerCtnInput, setPcsPerCtnInput] = useState(line.pcsPerCtn ? String(line.pcsPerCtn) : "");
   const [rateInput, setRateInput] = useState(line.rmbPerPcs ? String(line.rmbPerPcs) : "");
-  const currentCustomerLabel = line.customerName || line.customerSnapshot?.name || "";
+  const lastReportedCustomerIssueRef = useRef<string | null | undefined>(undefined);
   const normalizedCustomerInput = customerInput.trim().toLowerCase();
   const matchedTypedCustomer = useMemo(() => findCustomerByTypedName(customers, customerInput), [customers, customerInput]);
 
@@ -65,13 +65,11 @@ export function OrderLineRow({ line, onChange, onRemove, onUploadingChange, cust
 
   useEffect(() => {
     if (!onCustomerValidityChange) return;
-    const trimmed = customerInput.trim();
-    if (!trimmed || matchedTypedCustomer || trimmed === currentCustomerLabel.trim()) {
-      onCustomerValidityChange(line.id, null);
-      return;
-    }
-    onCustomerValidityChange(line.id, null);
-  }, [customerInput, matchedTypedCustomer, currentCustomerLabel, line.id, onCustomerValidityChange]);
+    const nextIssue: string | null = null;
+    if (lastReportedCustomerIssueRef.current === nextIssue) return;
+    lastReportedCustomerIssueRef.current = nextIssue;
+    onCustomerValidityChange(line.id, nextIssue);
+  }, [customerInput, line.id, onCustomerValidityChange]);
 
   const handleDecimalInput = (nextValue: string, commit: (value: number) => void, setValue: (value: string) => void) => {
     if (nextValue === "" || /^\d*\.?\d*$/.test(nextValue)) {

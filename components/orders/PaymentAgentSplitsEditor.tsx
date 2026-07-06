@@ -45,9 +45,6 @@ export function PaymentAgentSplitsEditor({
   const visibleSplits = useMemo(() => {
     const hasMeaningfulSplit = (split: PaymentAgentOrderSplit) =>
       Boolean(getSplitLabel(split) || (Number(split.assignedAmount) || 0) > 0 || (Number(split.paidNow) || 0) > 0);
-    if (!splits.some(hasMeaningfulSplit)) {
-      return splits.slice(0, 1);
-    }
     return splits.filter(hasMeaningfulSplit);
   }, [splits]);
 

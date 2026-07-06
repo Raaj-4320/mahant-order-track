@@ -8,6 +8,7 @@ import type { PaymentAgentsService } from "@/services/contracts";
 import type { Order, PaymentAgent, PaymentAgentLedgerEntry, PaymentAgentOrderSplit, PaymentAgentSplitSettlementSnapshot } from "@/lib/types";
 import { buildOrderSplitSettlementEntry, buildOrderSplitSettlementReversalEntry } from "@/services/settlement/paymentAgentLedger";
 import { isOrderEligibleForCreditSettlement } from "@/services/settlement/orderCreditEligibility";
+import { isPaymentAgentActive } from "@/lib/orderDisplay";
 import {
   getOrderPaymentAgentLedgerEntryIds,
   getOrderPaymentAgentSplits,
@@ -20,9 +21,18 @@ const BUSINESS_ID = process.env.NEXT_PUBLIC_FIREBASE_BUSINESS_ID ?? "mahant";
 const makeId = () => (globalThis.crypto?.randomUUID?.() ?? `pa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 const requireDb = () => { const db = getFirestoreDb(); if (!db) throw new Error("Firebase not configured."); return db; };
 const clamp = (n: number) => Math.max(0, Number.isFinite(n) ? n : 0);
+const warnedSettlementReversalKeys = new Set<string>();
+
+const warnSettlementReversal = (key: string, message: string, meta: Record<string, unknown>) => {
+  if (process.env.NODE_ENV === "production") return;
+  if (warnedSettlementReversalKeys.has(key)) return;
+  warnedSettlementReversalKeys.add(key);
+  console.warn(`[PaymentAgent Settlement Reversal] ${message}`, meta);
+};
 
 const toSplitSettlementSnapshot = (
   split: Pick<PaymentAgentOrderSplit, "assignedAmount" | "paidNow" | "settlementSnapshot">,
+  agent: Pick<PaymentAgent, "creditBalance">,
 ): PaymentAgentSplitSettlementSnapshot => {
   const now = new Date().toISOString();
   if (split.settlementSnapshot) {
@@ -36,23 +46,28 @@ const toSplitSettlementSnapshot = (
       resultingCreditBalance: clamp(split.settlementSnapshot.resultingCreditBalance),
       paidNow: clamp(split.settlementSnapshot.paidNow),
       status: split.settlementSnapshot.status,
-      createdAt: now,
+      createdAt: split.settlementSnapshot.createdAt || now,
       updatedAt: now,
     };
   }
 
-  const usedAmount = clamp(split.paidNow ?? split.assignedAmount);
+  const orderPortionTotal = clamp(split.assignedAmount ?? split.paidNow);
+  const existingCredit = clamp(agent.creditBalance ?? 0);
+  const requestedCreditUse = split.paidNow === undefined ? orderPortionTotal : clamp(split.paidNow);
+  const creditUsed = Math.min(orderPortionTotal, requestedCreditUse, existingCredit);
+  const remainingPayable = clamp(orderPortionTotal - creditUsed);
+  const newCreditCreated = 0;
 
   return {
-    orderPortionTotal: usedAmount,
-    existingCredit: 0,
-    creditUsed: usedAmount,
-    payableAfterCredit: 0,
-    remainingPayable: 0,
-    newCreditCreated: 0,
-    resultingCreditBalance: 0,
+    orderPortionTotal,
+    existingCredit,
+    creditUsed,
+    payableAfterCredit: remainingPayable,
+    remainingPayable,
+    newCreditCreated,
+    resultingCreditBalance: clamp(existingCredit - creditUsed + newCreditCreated),
     paidNow: 0,
-    status: usedAmount > 0 ? "paid" : "unpaid",
+    status: orderPortionTotal <= 0 ? "unpaid" : remainingPayable > 0 ? "partial" : "paid",
     createdAt: now,
     updatedAt: now,
   };
@@ -447,13 +462,6 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
     await measurePerfAsync("firestore-write", "paymentAgents.deletePaymentAgent", { path: paymentAgentPath(BUSINESS_ID, id), agentId: id }, () => deleteDoc(doc(requireDb(), paymentAgentPath(BUSINESS_ID, id))));
   },
   async applyOrderSettlement(order) {
-    if (!isOrderEligibleForCreditSettlement(order)) {
-      const reverseSettlement = paymentAgentsFirebaseService.reverseOrderSettlement;
-      if (reverseSettlement) {
-        await reverseSettlement(order);
-      }
-      return;
-    }
     const rawSplits = getOrderPaymentAgentSplits(order);
     if (rawSplits.length === 0) {
       await paymentAgentsFirebaseService.reverseOrderSettlement?.(order);
@@ -465,27 +473,15 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
     }
     const db = requireDb();
     const now = new Date().toISOString();
-    const preparedSplits = rawSplits.map((split) => {
-      const agentId = getPaymentAgentSplitAgentId(split);
-      if (!agentId) {
-        throw new Error(`Payment agent split ${split.id} is missing an agent id.`);
-      }
-      const settlement = toSplitSettlementSnapshot(split);
-      return {
-        ...split,
-        paymentAgentId: agentId,
-        paymentBy: agentId,
-        paymentAgentName: split.paymentAgentName || split.paymentAgentSnapshot?.name || split.paymentBy || "",
-        settlementSnapshot: settlement,
-      };
-    });
-    const desiredEntries = preparedSplits.map((split) => buildOrderSplitSettlementEntry(order, split));
-    const desiredEntryById = new Map(desiredEntries.map((entry, index) => [entry.id, { entry, split: preparedSplits[index]! }]));
     const existingEntryIds = Array.from(new Set([
       ...(order.dependencyMap?.paymentAgentLedgerEntryIds ?? []),
       ...getOrderPaymentAgentLedgerEntryIds(order),
     ]));
-    const affectedAgentIds = new Set<string>(preparedSplits.map((split) => split.paymentAgentId).filter(Boolean));
+    const affectedAgentIds = new Set<string>();
+    rawSplits.forEach((split) => {
+      const agentId = getPaymentAgentSplitAgentId(split);
+      if (agentId) affectedAgentIds.add(agentId);
+    });
 
     await runTransaction(db, async (tx) => {
       const existingEntries = new Map<string, PaymentAgentLedgerEntry>();
@@ -507,7 +503,10 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
           activeAgentIds.add(entry.agentId.trim());
         }
       });
-      preparedSplits.forEach((split) => activeAgentIds.add(split.paymentAgentId));
+      rawSplits.forEach((split) => {
+        const agentId = getPaymentAgentSplitAgentId(split);
+        if (agentId) activeAgentIds.add(agentId);
+      });
 
       const agentDocs = new Map<string, PaymentAgent>();
       for (const agentId of activeAgentIds) {
@@ -516,6 +515,27 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
         if (!agentSnap.exists()) throw new Error(`Payment agent ${agentId} not found for order settlement.`);
         agentDocs.set(agentId, paymentAgentFromFirestore({ id: agentSnap.id, ...(agentSnap.data() as Record<string, unknown>) }));
       }
+
+      const preparedSplits = rawSplits.map((split) => {
+        const agentId = getPaymentAgentSplitAgentId(split);
+        if (!agentId) {
+          throw new Error(`Payment agent split ${split.id} is missing an agent id.`);
+        }
+        const agent = agentDocs.get(agentId);
+        if (!agent) {
+          throw new Error(`Payment agent ${agentId} not found for order settlement.`);
+        }
+        const settlement = toSplitSettlementSnapshot(split, agent);
+        return {
+          ...split,
+          paymentAgentId: agentId,
+          paymentBy: agentId,
+          paymentAgentName: split.paymentAgentName || split.paymentAgentSnapshot?.name || split.paymentBy || "",
+          settlementSnapshot: settlement,
+        };
+      });
+      const desiredEntries = preparedSplits.map((split) => buildOrderSplitSettlementEntry(order, split));
+      const desiredEntryById = new Map(desiredEntries.map((entry, index) => [entry.id, { entry, split: preparedSplits[index]! }]));
 
       const applyAgentUpdate = (agentId: string, direction: 1 | -1, entry: PaymentAgentLedgerEntry) => {
         const current = agentDocs.get(agentId);
@@ -573,6 +593,7 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
 
       const existingEntries: PaymentAgentLedgerEntry[] = [];
       const agentIds = new Set<string>();
+      const skippedAgentStates = new Map<string, "missing" | "inactive">();
 
       for (const entryId of entryIds) {
         const settlementRef = doc(db, paymentAgentLedgerPath(BUSINESS_ID), entryId);
@@ -584,7 +605,6 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
         if (typeof existing.agentId === "string" && existing.agentId.trim()) {
           const agentId = existing.agentId.trim();
           agentIds.add(agentId);
-          affectedAgentIds.add(agentId);
         }
       }
 
@@ -594,20 +614,48 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
       for (const agentId of agentIds) {
         const agentRef = doc(db, paymentAgentPath(BUSINESS_ID, agentId));
         const agentSnap = await tx.get(agentRef);
-        if (!agentSnap.exists()) throw new Error(`Payment agent ${agentId} not found for settlement reversal.`);
-        agentDocs.set(agentId, paymentAgentFromFirestore({ id: agentSnap.id, ...(agentSnap.data() as Record<string, unknown>) }));
+        if (!agentSnap.exists()) {
+          skippedAgentStates.set(agentId, "missing");
+          warnSettlementReversal(
+            `missing:${order.id}:${agentId}`,
+            "Settlement reversal skipped payment-agent balance update because the agent no longer exists.",
+            { orderId: order.id, paymentAgentId: agentId, state: "missing" },
+          );
+          continue;
+        }
+        const agent = paymentAgentFromFirestore({ id: agentSnap.id, ...(agentSnap.data() as Record<string, unknown>) });
+        if (!isPaymentAgentActive(agent)) {
+          skippedAgentStates.set(agentId, "inactive");
+          warnSettlementReversal(
+            `inactive:${order.id}:${agentId}`,
+            "Settlement reversal skipped payment-agent balance update because the agent is inactive or deleted.",
+            { orderId: order.id, paymentAgentId: agentId, state: "inactive" },
+          );
+          continue;
+        }
+        agentDocs.set(agentId, agent);
+        affectedAgentIds.add(agentId);
       }
 
       for (const existing of existingEntries) {
         const agentId = typeof existing.agentId === "string" ? existing.agentId.trim() : "";
         if (!agentId) throw new Error("Payment agent id missing for settlement reversal.");
         const current = agentDocs.get(agentId);
-        if (!current) throw new Error(`Payment agent ${agentId} not found during settlement reversal.`);
-        agentDocs.set(agentId, applySettlementDelta(current, existing, -1, now));
+        if (current) {
+          agentDocs.set(agentId, applySettlementDelta(current, existing, -1, now));
+        }
         const reversal = buildOrderSplitSettlementReversalEntry(order, existing);
+        const skippedState = skippedAgentStates.get(agentId);
         const reversalRef = doc(db, paymentAgentLedgerPath(BUSINESS_ID), reversal.id);
         recordPerfEvent("firestore-write", "paymentAgents.reverseOrderSettlement.reversal", { path: `${paymentAgentLedgerPath(BUSINESS_ID)}/${reversalRef.id}`, orderId: order.id, splitId: existing.sourcePaymentAgentSplitId || "legacy" });
-        tx.set(reversalRef, paymentAgentLedgerEntryToFirestore({ ...reversal, createdAt: now, updatedAt: now }), { merge: true });
+        tx.set(reversalRef, paymentAgentLedgerEntryToFirestore({
+          ...reversal,
+          note: skippedState
+            ? `${reversal.note} (agent balance update skipped: ${skippedState} payment agent ${agentId})`
+            : reversal.note,
+          createdAt: now,
+          updatedAt: now,
+        }), { merge: true });
         recordPerfEvent("firestore-write", "paymentAgents.reverseOrderSettlement.deactivateExisting", { path: `${paymentAgentLedgerPath(BUSINESS_ID)}/${existing.id}`, orderId: order.id, splitId: existing.sourcePaymentAgentSplitId || "legacy" });
         tx.set(doc(db, paymentAgentLedgerPath(BUSINESS_ID), String(existing.id)), { active: false, isReversed: true, updatedAt: now }, { merge: true });
       }

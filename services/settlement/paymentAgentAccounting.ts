@@ -2,7 +2,11 @@ import { orderTotal, type Customer, type Order, type PaymentAgent, type PaymentA
 import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { measurePerfSync } from "@/lib/perfDebug";
 import { isPaymentAgentActive, resolveOrderPaymentAgentMatch } from "@/lib/orderDisplay";
-import { getOrderPaymentAgentSplits, getPaymentAgentSplitAgentId } from "@/services/settlement/paymentAgentSplits";
+import {
+  getOrderPaymentAgentPaymentEvents,
+  getOrderPaymentAgentSplits,
+  getPaymentAgentSplitAgentId,
+} from "@/services/settlement/paymentAgentSplits";
 
 const clamp = (value: number) => Math.max(0, Number.isFinite(value) ? value : 0);
 const entryTime = (entry: PaymentAgentLedgerEntry) => entry.paymentDate || entry.updatedAt || entry.createdAt || "";
@@ -82,6 +86,15 @@ export type PaymentAgentOrderRow = {
   amount: number;
   customer: string;
   loadingDate: string;
+};
+
+export type PaymentAgentPaymentEventRow = {
+  id: string;
+  date: string;
+  orderNumber: string;
+  customer: string;
+  amount: number;
+  note: string;
 };
 
 const isEntryActive = (entry: PaymentAgentLedgerEntry) => entry.active !== false && entry.isReversed !== true;
@@ -180,14 +193,21 @@ export const buildPaymentAgentAccountingSummary = (
   customers: Customer[] = [],
 ): PaymentAgentAccountingSummary => {
   return measurePerfSync("calc", "paymentAgentAccounting.buildSummary", { agentId: agent.id, ordersCount: orders.length, entriesCount: entries.length }, () => {
-  const matchedOrders = orders.filter((order) => order.status !== "archived" && isOrderMatchedToPaymentAgent(order, agent));
-  const matchedOrderIds = new Set(matchedOrders.map((order) => order.id));
-  const matchedOrderNumbers = new Set(matchedOrders.map((order) => order.number || order.orderNumber).filter(Boolean));
+  const nonArchivedOrders = orders.filter((order) => order.status !== "archived");
+  const orderById = new Map(nonArchivedOrders.map((order) => [order.id, order]));
+  const orderByNumber = new Map(
+    nonArchivedOrders
+      .map((order) => [order.number || order.orderNumber, order] as const)
+      .filter(([orderNumber]) => Boolean(orderNumber)),
+  );
+  const directlyMatchedOrders = nonArchivedOrders.filter((order) => isOrderMatchedToPaymentAgent(order, agent));
+  const directlyMatchedOrderIds = new Set(directlyMatchedOrders.map((order) => order.id));
+  const directlyMatchedOrderNumbers = new Set(directlyMatchedOrders.map((order) => order.number || order.orderNumber).filter(Boolean));
 
   const matchedEntries = entries.filter((entry) => {
     const byAgentId = Boolean(entry.agentId && entry.agentId === agent.id);
-    const byOrderId = Boolean(entry.sourceOrderId && matchedOrderIds.has(entry.sourceOrderId));
-    const byOrderNumber = Boolean(entry.sourceOrderNumber && matchedOrderNumbers.has(entry.sourceOrderNumber));
+    const byOrderId = Boolean(entry.sourceOrderId && directlyMatchedOrderIds.has(entry.sourceOrderId));
+    const byOrderNumber = Boolean(entry.sourceOrderNumber && directlyMatchedOrderNumbers.has(entry.sourceOrderNumber));
     return byAgentId || byOrderId || byOrderNumber;
   });
 
@@ -216,11 +236,24 @@ export const buildPaymentAgentAccountingSummary = (
   const settlementKeys = new Set(
     activeSettlementEntries.map((entry) => entry.settlementEntryKey || entry.sourceOrderId || entry.sourceOrderNumber || entry.id),
   );
-  const fallbackSettlementEntries = matchedOrders
+  const fallbackSettlementEntries = directlyMatchedOrders
     .flatMap((order) => buildFallbackSettlementEntries(order, agent))
     .filter((entry) => !settlementKeys.has(entry.settlementEntryKey || entry.sourceOrderId || entry.sourceOrderNumber || entry.id));
 
   const netSettlementEntries = [...activeSettlementEntries, ...fallbackSettlementEntries];
+  const matchedOrders = Array.from(
+    new Map(
+      [
+        ...directlyMatchedOrders,
+        ...netSettlementEntries.flatMap((entry) => {
+          const linkedById = entry.sourceOrderId ? orderById.get(entry.sourceOrderId) ?? null : null;
+          if (linkedById) return [linkedById];
+          const linkedByNumber = entry.sourceOrderNumber ? orderByNumber.get(entry.sourceOrderNumber) ?? null : null;
+          return linkedByNumber ? [linkedByNumber] : [];
+        }),
+      ].map((order) => [order.id, order] as const),
+    ).values(),
+  );
   const reversalEntries = pickLatestByKey(
     matchedEntries.filter((entry) => entry.type === "order_settlement_reversal" && isEntryActive(entry)),
     (entry) => entry.reversalOfId || entry.sourceOrderId || entry.sourceOrderNumber || entry.id,
@@ -428,6 +461,33 @@ export const buildPaymentAgentOrderRows = (summary: PaymentAgentAccountingSummar
       if (dateDiff !== 0) return dateDiff;
       return right.orderNumber.localeCompare(left.orderNumber, undefined, { numeric: true, sensitivity: "base" });
     });
+};
+
+export const buildPaymentAgentPaymentEventRows = (summary: PaymentAgentAccountingSummary): PaymentAgentPaymentEventRow[] => {
+  const allowedOrderIds = new Set(summary.activeSettlementEntries.map((entry) => entry.sourceOrderId).filter(Boolean));
+  const allowedOrderNumbers = new Set(summary.activeSettlementEntries.map((entry) => entry.sourceOrderNumber).filter(Boolean));
+
+  return summary.matchedOrders
+    .filter((order) =>
+      allowedOrderIds.has(order.id)
+      || allowedOrderNumbers.has(order.number || order.orderNumber || ""),
+    )
+    .flatMap((order) =>
+      getOrderPaymentAgentPaymentEvents(order)
+        .filter((event) => {
+          const eventAgentId = event.paymentAgentId?.trim() || event.paymentBy?.trim() || event.paymentAgentSnapshot?.id?.trim() || "";
+          return eventAgentId === summary.agent.id && clamp(event.amount) > 0;
+        })
+        .map((event) => ({
+          id: `${order.id}-${event.id}`,
+          date: event.updatedAt || event.createdAt || order.updatedAt || order.createdAt || order.date || "",
+          orderNumber: order.number || order.orderNumber || "-",
+          customer: getOrderCustomerSummary(order, summary.customers),
+          amount: clamp(event.amount),
+          note: event.note?.trim() || "-",
+        })),
+    )
+    .sort((left, right) => sortableTime(right.date) - sortableTime(left.date) || right.id.localeCompare(left.id));
 };
 
 type CreditEvent = {

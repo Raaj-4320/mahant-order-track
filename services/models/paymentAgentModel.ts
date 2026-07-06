@@ -1,11 +1,12 @@
 import type { Customer, Order, PaymentAgent, PaymentAgentLedgerEntry } from "@/lib/types";
 import {
-  buildPaymentAgentAccountingSummary,
   buildPaymentAgentOrderRows,
+  buildPaymentAgentPaymentEventRows,
   buildPaymentAgentPaymentRows,
   buildPaymentAgentTransactionRows,
   type PaymentAgentAccountingSummary,
 } from "@/services/settlement/paymentAgentAccounting";
+import { getPaymentAgentSettlementTruth } from "@/services/settlement/settlementTruth";
 import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
 import { formatAmount } from "@/lib/data";
 
@@ -38,6 +39,7 @@ export type PaymentAgentModel = {
   transactionRows: ReturnType<typeof buildPaymentAgentTransactionRows>;
   paymentRows: ReturnType<typeof buildPaymentAgentPaymentRows>;
   orderRows: ReturnType<typeof buildPaymentAgentOrderRows>;
+  paymentEventRows: ReturnType<typeof buildPaymentAgentPaymentEventRows>;
   searchText: string;
   statementRows: PaymentAgentStatementRow[];
 };
@@ -62,7 +64,7 @@ export function getPaymentAgentModel(
   entries: PaymentAgentLedgerEntry[],
   customers: Customer[] = [],
 ): PaymentAgentModel {
-  const summary = buildPaymentAgentAccountingSummary(agent, orders, entries, customers);
+  const summary = getPaymentAgentSettlementTruth(agent, orders, entries, customers);
   const totalOrders = summary.totalOrders;
   const totalAdvanced = summary.totalAdvanced;
   const totalUsed = summary.totalUsed;
@@ -104,6 +106,7 @@ export function getPaymentAgentModel(
     transactionRows: buildPaymentAgentTransactionRows(summary),
     paymentRows: buildPaymentAgentPaymentRows(summary),
     orderRows: buildPaymentAgentOrderRows(summary),
+    paymentEventRows: buildPaymentAgentPaymentEventRows(summary),
     searchText,
     statementRows: buildPaymentAgentStatementRows(summary),
   };

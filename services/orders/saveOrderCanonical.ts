@@ -1,7 +1,9 @@
-import type { Order } from "@/lib/types";
+import type { Order, PaymentAgent } from "@/lib/types";
+import { orderTotal } from "@/lib/types";
 import type { OrderNumberSeriesService, PaymentAgentsService } from "@/services/contracts";
 import { areBusinessValuesEqual } from "@/lib/firebase/noopWrite";
-import { isOrderEligibleForCreditSettlement } from "@/services/settlement/orderCreditEligibility";
+import { isPaymentAgentActive } from "@/lib/orderDisplay";
+import { executeOrderSettlementChange } from "@/services/orders/orderSettlementExecution";
 import {
   runOrderCustomerLedgerSync,
   runOrderLifecycleSync,
@@ -65,6 +67,7 @@ export type RunOrderSaveSideEffectsContext = {
   knownCustomerIdsBeforeSave: Set<string>;
   knownPaymentAgentIdsBeforeSave: Set<string>;
   isFirebaseOrdersMode: boolean;
+  persistSettlementSnapshot: (order: Order) => Promise<Order>;
 };
 
 export type FullSaveOrderContext = {
@@ -82,6 +85,8 @@ export type FullSaveOrderContext = {
   isFirebaseOrdersMode: boolean;
   selectedPaymentAgentId?: string | null;
   onPersisted?: (savedOrder: Order) => Promise<void> | void;
+  persistSettlementSnapshot: (order: Order) => Promise<Order>;
+  paymentAgents: PaymentAgent[];
 };
 
 export type FullSaveOrderPayload = {
@@ -102,6 +107,7 @@ type DraftSaveOrderContext = {
   upsertFirebaseOrder: (order: Order) => Promise<Order>;
   upsertLocalOrder: (order: Order) => Promise<Order> | Order;
   isFirebaseOrdersMode: boolean;
+  paymentAgents: PaymentAgent[];
 };
 
 type DraftSaveOrderPayload = {
@@ -115,12 +121,15 @@ type DraftSaveOrderResult = {
 };
 
 type PaymentEventDetailSaveOrderContext = {
+  currentOrder: Order | null | undefined;
   upsertFirebaseOrder: (order: Order) => Promise<Order>;
   upsertLocalOrder: (order: Order) => Promise<Order> | Order;
-  paymentAgentsService: Pick<PaymentAgentsService, "applyOrderSettlement" | "reverseOrderSettlement">;
+  paymentAgentsService: Pick<PaymentAgentsService, "applyOrderSettlement" | "reverseOrderSettlement" | "listPaymentAgentLedger">;
+  persistSettlementSnapshot: (order: Order) => Promise<Order>;
   recalculateFromOrders: (orders: Order[]) => Promise<unknown>;
   activeOrders: Order[];
   isFirebaseOrdersMode: boolean;
+  paymentAgents: PaymentAgent[];
 };
 
 type PaymentEventDetailSaveOrderPayload = {
@@ -135,8 +144,10 @@ type PaymentEventDetailSaveOrderResult = {
 
 type OutsideFieldSaveOrderContext = {
   persistOrder: (order: Order) => Promise<Order>;
+  persistSettlementSnapshot: (order: Order) => Promise<Order>;
   runBackgroundSync: (previousOrder: Order, savedOrder: Order) => Promise<void>;
   isFirebaseOrdersMode: boolean;
+  paymentAgents: PaymentAgent[];
 };
 
 type OutsideFieldSaveOrderPayload = {
@@ -156,10 +167,12 @@ type RowSaveOrderContext = {
   currentOrder: Order;
   upsertFirebaseOrder: (order: Order) => Promise<Order>;
   upsertLocalOrder: (order: Order) => Promise<Order> | Order;
-  paymentAgentsService: PaymentAgentsService;
+  paymentAgentsService: Pick<PaymentAgentsService, "applyOrderSettlement" | "reverseOrderSettlement" | "listPaymentAgentLedger">;
+  persistSettlementSnapshot: (order: Order) => Promise<Order>;
   recalculateFromOrders: (orders: Order[]) => Promise<unknown>;
   existingOrders: Order[];
   isFirebaseOrdersMode: boolean;
+  paymentAgents: PaymentAgent[];
 };
 
 type RowSaveOrderPayload = {
@@ -179,12 +192,112 @@ const ORDER_NOOP_VOLATILE_FIELDS = new Set([
   "draftAutosavedAt",
 ]);
 
+const warnedPaymentAgentIntegrityKeys = new Set<string>();
+
 const mergeOrder = (orders: Order[], nextOrder: Order) =>
   orders.some((entry) => entry.id === nextOrder.id)
     ? orders.map((entry) => (entry.id === nextOrder.id ? nextOrder : entry))
     : [nextOrder, ...orders];
 
 const trimValue = (value?: string | null) => (value || "").trim();
+
+export const clearOrderPaymentAgentOwnershipCluster = (order: Order): Order => ({
+  ...order,
+  paymentAgentId: "",
+  paymentBy: "",
+  paymentByName: "",
+  paymentAgentName: "",
+  paymentAgentSnapshot: undefined,
+  paymentAgentSplits: [],
+  paymentAgentPaymentEvents: [],
+  paymentAgentSettlementSnapshot: undefined,
+});
+
+const warnPaymentAgentIntegrity = (key: string, message: string, meta: Record<string, unknown>) => {
+  if (process.env.NODE_ENV === "production") return;
+  if (warnedPaymentAgentIntegrityKeys.has(key)) return;
+  warnedPaymentAgentIntegrityKeys.add(key);
+  console.warn(`[PaymentAgent Integrity] ${message}`, meta);
+};
+
+const stripSettlementVolatileFields = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(stripSettlementVolatileFields);
+  }
+  if (!value || typeof value !== "object") {
+    return value;
+  }
+
+  const result: Record<string, unknown> = {};
+  for (const [key, entryValue] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "createdAt" || key === "updatedAt" || key === "savedAt" || key === "lastEditedAt" || key === "draftAutosavedAt") {
+      continue;
+    }
+    result[key] = stripSettlementVolatileFields(entryValue);
+  }
+  return result;
+};
+
+type PaymentAgentReferenceIntegrityStatus = "preserved" | "cleared_removed" | "cleared_invalid";
+
+type PaymentAgentReferenceIntegrityResult = {
+  order: Order;
+  status: PaymentAgentReferenceIntegrityStatus;
+  invalidReferences: Array<{ source: string; id: string; state: "missing" | "inactive" }>;
+};
+
+const hasPaymentAgentClusterData = (order: Order) =>
+  Boolean(
+    trimValue(order.paymentAgentId)
+    || trimValue(order.paymentBy)
+    || trimValue(order.paymentByName)
+    || trimValue(order.paymentAgentName)
+    || trimValue(order.paymentAgentSnapshot?.id)
+    || trimValue(order.paymentAgentSnapshot?.name)
+    || order.paymentAgentSettlementSnapshot
+    || (Array.isArray(order.paymentAgentSplits) && order.paymentAgentSplits.length > 0)
+    || (Array.isArray(order.paymentAgentPaymentEvents) && order.paymentAgentPaymentEvents.length > 0),
+  );
+
+const hasOrderSettlementLink = (order: Order | null | undefined) => {
+  if (!order) return false;
+  const normalizedOrder = normalizeOrderPaymentAgentOwnership(order);
+  return Boolean(
+    trimValue(normalizedOrder.paymentAgentId)
+    || trimValue(normalizedOrder.paymentBy)
+    || (normalizedOrder.paymentAgentSplits?.length ?? 0) > 0
+    || (normalizedOrder.paymentAgentPaymentEvents?.length ?? 0) > 0,
+  );
+};
+
+const collectExplicitPaymentAgentReferences = (order: Order, paymentAgents: PaymentAgent[]) => {
+  const knownAgentIds = new Set(paymentAgents.map((agent) => trimValue(agent.id)).filter(Boolean));
+  const references: Array<{ source: string; id: string }> = [];
+  const pushRef = (source: string, value?: string | null, includeUnknown = true) => {
+    const id = trimValue(value);
+    if (!id) return;
+    if (!includeUnknown && !knownAgentIds.has(id)) return;
+    references.push({ source, id });
+  };
+
+  pushRef("order.paymentAgentId", order.paymentAgentId);
+  pushRef("order.paymentAgentSnapshot.id", order.paymentAgentSnapshot?.id);
+  pushRef("order.paymentBy", order.paymentBy, false);
+
+  (order.paymentAgentSplits ?? []).forEach((split, index) => {
+    pushRef(`order.paymentAgentSplits[${index}].paymentAgentId`, split.paymentAgentId);
+    pushRef(`order.paymentAgentSplits[${index}].paymentAgentSnapshot.id`, split.paymentAgentSnapshot?.id);
+    pushRef(`order.paymentAgentSplits[${index}].paymentBy`, split.paymentBy, false);
+  });
+
+  (order.paymentAgentPaymentEvents ?? []).forEach((event, index) => {
+    pushRef(`order.paymentAgentPaymentEvents[${index}].paymentAgentId`, event.paymentAgentId);
+    pushRef(`order.paymentAgentPaymentEvents[${index}].paymentAgentSnapshot.id`, event.paymentAgentSnapshot?.id);
+    pushRef(`order.paymentAgentPaymentEvents[${index}].paymentBy`, event.paymentBy, false);
+  });
+
+  return Array.from(new Map(references.map((entry) => [`${entry.source}:${entry.id}`, entry])).values());
+};
 
 const hasPaymentAgentSplitIdentity = (split: NonNullable<Order["paymentAgentSplits"]>[number] | null | undefined) =>
   Boolean(
@@ -217,6 +330,53 @@ const isOrderLike = (value: unknown): value is Order =>
     && typeof (value as { id?: unknown }).id === "string"
     && Array.isArray((value as { lines?: unknown }).lines),
   );
+
+const stripOrderSettlementSnapshots = (order: Order): Order => ({
+  ...order,
+  paymentAgentSettlementSnapshot: undefined,
+  paymentAgentSplits: Array.isArray(order.paymentAgentSplits)
+    ? order.paymentAgentSplits.map((split) => ({
+        ...split,
+        settlementSnapshot: undefined,
+      }))
+    : order.paymentAgentSplits,
+});
+
+const normalizeSettlementComparison = (order: Order | null | undefined) => {
+  if (!order) {
+    return {
+      paymentAgentId: "",
+      paymentBy: "",
+      paymentAgentSplits: [],
+      paymentAgentPaymentEvents: [],
+      paymentAgentSettlementSnapshot: null,
+      orderTotal: 0,
+    };
+  }
+
+  const paymentAgentSplits = Array.isArray(order.paymentAgentSplits)
+    ? order.paymentAgentSplits.filter(hasPaymentAgentSplitIdentity)
+    : [];
+  const paymentAgentPaymentEvents = Array.isArray(order.paymentAgentPaymentEvents)
+    ? order.paymentAgentPaymentEvents.filter(hasPaymentAgentEventIdentity)
+    : [];
+
+  return {
+    paymentAgentId: trimValue(order.paymentAgentId),
+    paymentBy: trimValue(order.paymentBy),
+    paymentAgentSplits: stripSettlementVolatileFields(paymentAgentSplits.map((split) => ({
+      ...split,
+      settlementSnapshot: undefined,
+    }))),
+    paymentAgentPaymentEvents: stripSettlementVolatileFields(paymentAgentPaymentEvents),
+    orderTotal: orderTotal(order),
+  };
+};
+
+export function shouldRunOrderSettlement(previousOrder: Order | null | undefined, nextOrder: Order | null | undefined): boolean {
+  if (!nextOrder && !previousOrder) return false;
+  return JSON.stringify(normalizeSettlementComparison(previousOrder)) !== JSON.stringify(normalizeSettlementComparison(nextOrder));
+}
 
 const isRowSaveOrderPayload = (value: unknown): value is RowSaveOrderPayload =>
   Boolean(
@@ -275,23 +435,82 @@ export function normalizeOrderPaymentAgentOwnership(order: Order): Order {
   const hasPaymentAgentLink = hasLinkedIdentity || paymentAgentSplits.length > 0 || paymentAgentPaymentEvents.length > 0;
 
   if (!hasPaymentAgentLink) {
-    return {
-      ...order,
-      paymentAgentId: "",
-      paymentBy: "",
-      paymentByName: "",
-      paymentAgentName: "",
-      paymentAgentSnapshot: undefined,
-      paymentAgentSplits: [],
-      paymentAgentPaymentEvents: [],
-      paymentAgentSettlementSnapshot: undefined,
-    };
+    return clearOrderPaymentAgentOwnershipCluster(order);
   }
 
   return {
     ...order,
     paymentAgentSplits,
     paymentAgentPaymentEvents,
+  };
+}
+
+export function enforceOrderPaymentAgentReferenceIntegrity(
+  order: Order,
+  paymentAgents: PaymentAgent[] | undefined,
+): PaymentAgentReferenceIntegrityResult {
+  const normalizedOrder = normalizeOrderPaymentAgentOwnership(order);
+
+  if (!hasPaymentAgentClusterData(normalizedOrder)) {
+    return {
+      order: clearOrderPaymentAgentOwnershipCluster(normalizedOrder),
+      status: "cleared_removed",
+      invalidReferences: [],
+    };
+  }
+
+  const explicitReferences = collectExplicitPaymentAgentReferences(normalizedOrder, paymentAgents ?? []);
+  if (explicitReferences.length === 0) {
+    warnPaymentAgentIntegrity(
+      `name-only:${normalizedOrder.id || normalizedOrder.orderNumber || normalizedOrder.number || "unknown-order"}`,
+      "Payment-agent reference cluster had no active explicit id owner and was cleared during canonical save.",
+      {
+        orderId: normalizedOrder.id,
+        orderNumber: normalizedOrder.orderNumber || normalizedOrder.number || "",
+      },
+    );
+    return {
+      order: clearOrderPaymentAgentOwnershipCluster(normalizedOrder),
+      status: "cleared_invalid",
+      invalidReferences: [],
+    };
+  }
+
+  const paymentAgentsById = new Map((paymentAgents ?? []).map((agent) => [trimValue(agent.id), agent]));
+  const invalidReferences = explicitReferences.reduce<Array<{ source: string; id: string; state: "missing" | "inactive" }>>((acc, reference) => {
+    const agent = paymentAgentsById.get(reference.id) ?? null;
+    if (!agent) {
+      acc.push({ source: reference.source, id: reference.id, state: "missing" });
+      return acc;
+    }
+    if (!isPaymentAgentActive(agent)) {
+      acc.push({ source: reference.source, id: reference.id, state: "inactive" });
+    }
+    return acc;
+  }, []);
+
+  if (invalidReferences.length > 0) {
+    const orderRef = normalizedOrder.id || normalizedOrder.orderNumber || normalizedOrder.number || "unknown-order";
+    warnPaymentAgentIntegrity(
+      `invalid:${orderRef}:${invalidReferences.map((entry) => `${entry.source}:${entry.id}:${entry.state}`).join("|")}`,
+      "Payment-agent reference cluster contained missing or inactive ids and was cleared during canonical save.",
+      {
+        orderId: normalizedOrder.id,
+        orderNumber: normalizedOrder.orderNumber || normalizedOrder.number || "",
+        invalidReferences,
+      },
+    );
+    return {
+      order: clearOrderPaymentAgentOwnershipCluster(normalizedOrder),
+      status: "cleared_invalid",
+      invalidReferences,
+    };
+  }
+
+  return {
+    order: normalizedOrder,
+    status: "preserved",
+    invalidReferences: [],
   };
 }
 
@@ -317,6 +536,7 @@ export function getOrderSaveSideEffectPlan(input: OrderSaveSideEffectPlanInput) 
     runProductSync: shouldRunSideEffects,
     runPaymentAgentSettlement: shouldRunSideEffects
       && input.isFirebaseOrdersMode
+      && shouldRunOrderSettlement(input.currentOrder, input.nextOrder)
       && (input.hasSavedPaymentAgentLink || input.hadPreviousPaymentAgentLink),
     runCustomerLedger: shouldRunSideEffects,
     runLifecycleSync: shouldRunSideEffects && input.isFirebaseOrdersMode,
@@ -364,6 +584,9 @@ export async function runOrderSaveSideEffects(context: RunOrderSaveSideEffectsCo
     editingOrder,
     result,
     isFirebaseOrdersMode,
+    persistSettlementSnapshot: context.persistSettlementSnapshot,
+  }).then((nextSavedOrder) => {
+    savedOrder = nextSavedOrder;
   }));
 
   if (plan.runCustomerLedger) syncTasks.push(runOrderCustomerLedgerSync({
@@ -418,41 +641,58 @@ export async function saveOrderCanonical(
 ): Promise<unknown> {
   if (isDraftSaveOrderPayload(orderOrAction)) {
     const payload = orderOrAction;
-    const { upsertFirebaseOrder, upsertLocalOrder, isFirebaseOrdersMode } = payload.context;
+    const { upsertFirebaseOrder, upsertLocalOrder, isFirebaseOrdersMode, paymentAgents } = payload.context;
+    const nextOrder = stripOrderSettlementSnapshots(enforceOrderPaymentAgentReferenceIntegrity(payload.order, paymentAgents).order);
 
     if (isFirebaseOrdersMode) {
       const savedOrder = await upsertFirebaseOrder({
-        ...payload.order,
+        ...nextOrder,
         draftAutosavedAt: new Date().toISOString(),
       } as Order);
       return { savedOrder };
     }
 
-    const savedOrder = await Promise.resolve(upsertLocalOrder(payload.order));
+    const savedOrder = await Promise.resolve(upsertLocalOrder(nextOrder));
     return { savedOrder };
   }
 
   if (isPaymentEventDetailSaveOrderPayload(orderOrAction)) {
     const payload = orderOrAction;
-    const nextOrder = payload.order;
     const {
+      currentOrder,
       upsertFirebaseOrder,
       upsertLocalOrder,
       paymentAgentsService,
       recalculateFromOrders,
       activeOrders,
       isFirebaseOrdersMode,
+      persistSettlementSnapshot,
+      paymentAgents,
     } = payload.context;
+    const validatedCurrentOrder = currentOrder ? enforceOrderPaymentAgentReferenceIntegrity(currentOrder, paymentAgents).order : currentOrder;
+    const nextOrder = enforceOrderPaymentAgentReferenceIntegrity(payload.order, paymentAgents).order;
+    const shouldOwnSnapshots = shouldRunOrderSettlement(validatedCurrentOrder, nextOrder);
+    const orderToPersist = shouldOwnSnapshots ? stripOrderSettlementSnapshots(nextOrder) : nextOrder;
 
     if (isFirebaseOrdersMode) {
-      const savedOrder = await upsertFirebaseOrder(nextOrder);
-      if (savedOrder.paymentAgentId || savedOrder.paymentBy) await paymentAgentsService.applyOrderSettlement?.(savedOrder);
-      else await paymentAgentsService.reverseOrderSettlement?.(savedOrder);
+      let savedOrder = await upsertFirebaseOrder(orderToPersist);
+      const shouldExecuteSettlement =
+        shouldRunOrderSettlement(validatedCurrentOrder, savedOrder)
+        && (hasOrderSettlementLink(savedOrder) || hasOrderSettlementLink(validatedCurrentOrder));
+      if (shouldExecuteSettlement) {
+        const settlement = await executeOrderSettlementChange(validatedCurrentOrder, savedOrder, {
+          isFirebaseOrdersMode,
+          paymentAgentsService,
+          persistSettlementSnapshot,
+          policy: "paymentAgentLink",
+        });
+        savedOrder = settlement.order;
+      }
       return { savedOrder };
     }
 
-    const savedOrder = await Promise.resolve(upsertLocalOrder(nextOrder));
-    await recalculateFromOrders(activeOrders.filter((entry) => entry.id !== nextOrder.id).concat(savedOrder));
+    const savedOrder = await Promise.resolve(upsertLocalOrder(orderToPersist));
+    await recalculateFromOrders(activeOrders.filter((entry) => entry.id !== orderToPersist.id).concat(savedOrder));
     return { savedOrder };
   }
 
@@ -460,13 +700,19 @@ export async function saveOrderCanonical(
     const payload = orderOrAction;
     const {
       persistOrder,
+      persistSettlementSnapshot,
       runBackgroundSync,
       isFirebaseOrdersMode,
+      paymentAgents,
     } = payload.context;
-
-    const savedOrder = await persistOrder(payload.order);
+    const validatedPreviousOrder = enforceOrderPaymentAgentReferenceIntegrity(payload.previousOrder, paymentAgents).order;
+    const validatedNextOrder = enforceOrderPaymentAgentReferenceIntegrity(payload.order, paymentAgents).order;
+    const orderToPersist = shouldRunOrderSettlement(validatedPreviousOrder, validatedNextOrder)
+      ? stripOrderSettlementSnapshots(validatedNextOrder)
+      : validatedNextOrder;
+    const savedOrder = await persistOrder(orderToPersist);
     const backgroundSync = isFirebaseOrdersMode
-      ? runBackgroundSync(payload.previousOrder, savedOrder)
+      ? runBackgroundSync(validatedPreviousOrder, savedOrder)
       : null;
     return {
       savedOrder,
@@ -476,7 +722,6 @@ export async function saveOrderCanonical(
 
   if (isRowSaveOrderPayload(orderOrAction)) {
     const payload = orderOrAction;
-    const nextOrder = normalizeOrderPaymentAgentOwnership(payload.order);
     const {
       currentOrder,
       upsertFirebaseOrder,
@@ -485,23 +730,39 @@ export async function saveOrderCanonical(
       recalculateFromOrders,
       existingOrders,
       isFirebaseOrdersMode,
+      persistSettlementSnapshot,
+      paymentAgents,
     } = payload.context;
+    const validatedCurrentOrder = enforceOrderPaymentAgentReferenceIntegrity(currentOrder, paymentAgents).order;
+    const nextOrder = enforceOrderPaymentAgentReferenceIntegrity(payload.order, paymentAgents).order;
+    const shouldOwnSnapshots = shouldRunOrderSettlement(validatedCurrentOrder, nextOrder);
+    const orderToPersist = shouldOwnSnapshots ? stripOrderSettlementSnapshots(nextOrder) : nextOrder;
 
     if (isFirebaseOrdersMode) {
-      const savedOrder = await upsertFirebaseOrder(nextOrder);
-      if (isOrderEligibleForCreditSettlement(savedOrder)) await paymentAgentsService.applyOrderSettlement?.(savedOrder);
-      else await paymentAgentsService.reverseOrderSettlement?.(savedOrder);
+      let savedOrder = await upsertFirebaseOrder(orderToPersist);
+      const shouldExecuteSettlement =
+        shouldRunOrderSettlement(validatedCurrentOrder, savedOrder)
+        && (hasOrderSettlementLink(savedOrder) || hasOrderSettlementLink(validatedCurrentOrder));
+      if (shouldExecuteSettlement) {
+        const settlement = await executeOrderSettlementChange(validatedCurrentOrder, savedOrder, {
+          isFirebaseOrdersMode,
+          paymentAgentsService,
+          persistSettlementSnapshot,
+          policy: "creditEligibility",
+        });
+        savedOrder = settlement.order;
+      }
       return { savedOrder };
     }
 
-    const savedOrder = await Promise.resolve(upsertLocalOrder(nextOrder));
+    const savedOrder = await Promise.resolve(upsertLocalOrder(orderToPersist));
     await recalculateFromOrders(existingOrders.filter((x) => x.id !== savedOrder.id).concat(savedOrder));
     return { savedOrder };
   }
 
   if (isFullSaveOrderPayload(orderOrAction)) {
     const payload = orderOrAction;
-    let savedOrder = normalizeOrderPaymentAgentOwnership(payload.order);
+    let savedOrder = enforceOrderPaymentAgentReferenceIntegrity(payload.order, payload.context.paymentAgents).order;
     const {
       saveAudit,
       currentOrder,
@@ -517,13 +778,17 @@ export async function saveOrderCanonical(
       isFirebaseOrdersMode,
       selectedPaymentAgentId,
       onPersisted,
+      persistSettlementSnapshot,
     } = payload.context;
+    const validatedCurrentOrder = currentOrder ? enforceOrderPaymentAgentReferenceIntegrity(currentOrder, payload.context.paymentAgents).order : currentOrder;
+    const shouldOwnSnapshots = shouldRunOrderSettlement(validatedCurrentOrder, savedOrder);
+    const orderToPersist = shouldOwnSnapshots ? stripOrderSettlementSnapshots(savedOrder) : savedOrder;
 
     saveAudit.mark("orderWrite:start", { firebase: isFirebaseOrdersMode });
     if (isFirebaseOrdersMode) {
-      savedOrder = await upsertFirebaseOrder(savedOrder as any);
+      savedOrder = await upsertFirebaseOrder(orderToPersist as any);
     } else {
-      savedOrder = await Promise.resolve(upsertLocalOrder(savedOrder));
+      savedOrder = await Promise.resolve(upsertLocalOrder(orderToPersist));
     }
     saveAudit.mark("orderWrite:end");
     await onPersisted?.(savedOrder);
@@ -545,13 +810,13 @@ export async function saveOrderCanonical(
       warnings: [],
       errors: [],
     };
-    const orderSaveExecution = getOrderSaveExecutionPlan(currentOrder, savedOrder);
+    const orderSaveExecution = getOrderSaveExecutionPlan(validatedCurrentOrder, savedOrder);
     const sideEffectPlan = getOrderSaveSideEffectPlan({
-      currentOrder,
+      currentOrder: validatedCurrentOrder,
       nextOrder: savedOrder,
       isFirebaseOrdersMode,
-      hasSavedPaymentAgentLink: Boolean(savedOrder.paymentAgentId || savedOrder.paymentBy),
-      hadPreviousPaymentAgentLink: Boolean(currentOrder?.paymentAgentId || currentOrder?.paymentBy),
+      hasSavedPaymentAgentLink: hasOrderSettlementLink(savedOrder),
+      hadPreviousPaymentAgentLink: hasOrderSettlementLink(validatedCurrentOrder),
     });
 
     if (orderSaveExecution.shouldRunSideEffects) {
@@ -566,10 +831,11 @@ export async function saveOrderCanonical(
         result,
         editingOrderId,
         removedLineIds,
-        editingOrder: currentOrder,
+        editingOrder: validatedCurrentOrder,
         knownCustomerIdsBeforeSave,
         knownPaymentAgentIdsBeforeSave,
         isFirebaseOrdersMode,
+        persistSettlementSnapshot: payload.context.persistSettlementSnapshot,
       });
     }
 

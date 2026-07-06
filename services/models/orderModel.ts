@@ -11,20 +11,54 @@ import {
   type PaymentAgentOrderSplit,
   type PaymentAgentPaymentEvent,
 } from "@/lib/types";
-import { getOrderPaymentAgentDisplay } from "@/lib/orderDisplay";
+import { getOrderPaymentAgentDisplay, resolveOrderPaymentAgentMatch } from "@/lib/orderDisplay";
 import { joinLineDetails } from "@/lib/orderLineDetails";
 import { getPaymentAgentModelMap, type PaymentAgentModel } from "@/services/models/paymentAgentModel";
-import { normalizeOrderPaymentAgentOwnership } from "@/services/orders/saveOrderCanonical";
+import { clearOrderPaymentAgentOwnershipCluster, normalizeOrderPaymentAgentOwnership } from "@/services/orders/saveOrderCanonical";
 import { getLineCustomerDisplay } from "@/services/customers/customerResolution";
+import { getOrderSettlementTruth } from "@/services/settlement/settlementTruth";
 import {
   getOrderPaymentAgentPaymentEvents,
   getOrderPaymentAgentSplits,
-  getPaymentAgentSplitAgentId,
   groupPaymentEventsToSplits,
 } from "@/services/settlement/paymentAgentSplits";
 
-const clampMoney = (value: number | undefined | null) => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
-const normalizeValue = (value?: string | null) => (value || "").trim().toLowerCase();
+const trimValue = (value?: string | null) => (value || "").trim();
+const normalizeAmount = (value: number | undefined) => {
+  const next = Number(value);
+  return Number.isFinite(next) ? next : 0;
+};
+const normalizeEditablePaymentAgentSplit = (split: PaymentAgentOrderSplit): PaymentAgentOrderSplit => ({
+  ...split,
+  id: trimValue(split.id),
+  paymentAgentId: trimValue(split.paymentAgentId),
+  paymentBy: trimValue(split.paymentBy),
+  paymentAgentName: trimValue(split.paymentAgentName),
+  paymentAgentSnapshot: split.paymentAgentSnapshot
+    ? {
+        id: trimValue(split.paymentAgentSnapshot.id),
+        name: trimValue(split.paymentAgentSnapshot.name),
+        code: trimValue(split.paymentAgentSnapshot.code) || undefined,
+      }
+    : undefined,
+  assignedAmount: normalizeAmount(split.assignedAmount),
+  paidNow: split.paidNow === undefined ? undefined : normalizeAmount(split.paidNow),
+  note: trimValue(split.note) || undefined,
+  settlementSnapshot: split.settlementSnapshot
+    ? {
+        ...split.settlementSnapshot,
+        orderPortionTotal: normalizeAmount(split.settlementSnapshot.orderPortionTotal),
+        existingCredit: normalizeAmount(split.settlementSnapshot.existingCredit),
+        creditUsed: normalizeAmount(split.settlementSnapshot.creditUsed),
+        payableAfterCredit: normalizeAmount(split.settlementSnapshot.payableAfterCredit),
+        remainingPayable: normalizeAmount(split.settlementSnapshot.remainingPayable),
+        newCreditCreated: normalizeAmount(split.settlementSnapshot.newCreditCreated),
+        resultingCreditBalance: normalizeAmount(split.settlementSnapshot.resultingCreditBalance),
+        paidNow: normalizeAmount(split.settlementSnapshot.paidNow),
+      }
+    : undefined,
+});
+
 const meaningfulLine = (line: Order["lines"][number]) =>
   !!(joinLineDetails(line) || line.marka?.trim() || line.productPhotoUrl || line.photoUrl || line.totalCtns || line.pcsPerCtn || line.rmbPerPcs);
 const normalizeSearchText = (...parts: Array<string | number | undefined | null>) =>
@@ -111,21 +145,12 @@ type OrderModelInput = {
   paymentAgentModelsById?: Record<string, PaymentAgentModel>;
 };
 
-const resolveSplitAgentModel = (
-  split: NonNullable<Order["paymentAgentSplits"]>[number],
-  paymentAgents: PaymentAgent[],
-  paymentAgentModelsById: Record<string, PaymentAgentModel>,
-) => {
-  const agentId = getPaymentAgentSplitAgentId(split);
-  if (agentId && paymentAgentModelsById[agentId]) return paymentAgentModelsById[agentId];
-  const splitName = normalizeValue(split.paymentAgentName || split.paymentAgentSnapshot?.name || split.paymentBy);
-  if (!splitName) return null;
-  const matchedAgent = paymentAgents.find((agent) => normalizeValue(agent.name) === splitName) ?? null;
-  return matchedAgent ? paymentAgentModelsById[matchedAgent.id] ?? null : null;
-};
-
 export function getOrderModel(order: Order, input: OrderModelInput): OrderModel {
   const normalizedOrder = normalizeOrderPaymentAgentOwnership(order);
+  const paymentAgentResolution = resolveOrderPaymentAgentMatch(normalizedOrder, input.paymentAgents);
+  const renderOrder = paymentAgentResolution.matchType === "blocked"
+    ? clearOrderPaymentAgentOwnershipCluster(normalizedOrder)
+    : normalizedOrder;
   const paymentAgentModelsById = input.paymentAgentModelsById ?? getPaymentAgentModelMap(
     input.paymentAgents,
     input.orders,
@@ -134,29 +159,10 @@ export function getOrderModel(order: Order, input: OrderModelInput): OrderModel 
   );
   const customers = input.customers ?? [];
 
-  const splits = getOrderPaymentAgentSplits(normalizedOrder);
-  const paymentAgentPaymentEvents = getOrderPaymentAgentPaymentEvents(normalizedOrder);
-  const splitSummaries = splits.map((split, index) => {
-    const model = resolveSplitAgentModel(split, input.paymentAgents, paymentAgentModelsById);
-    const existingCredit = clampMoney(model?.creditLeft ?? 0);
-    const paidAmount = clampMoney(split.paidNow);
-    const creditUsed = Math.min(existingCredit, paidAmount);
-    const payable = Math.max(0, paidAmount - creditUsed);
-    return {
-      id: split.id,
-      label:
-        split.paymentAgentSnapshot?.name?.trim()
-        || split.paymentAgentName?.trim()
-        || split.paymentBy?.trim()
-        || (index === 0 ? "Primary payment agent" : `Payment agent ${index + 1}`),
-      agentId: model?.agent.id || getPaymentAgentSplitAgentId(split) || "",
-      existingCredit,
-      paidAmount,
-      creditUsed,
-      payable,
-      creditLeft: Math.max(0, existingCredit - creditUsed),
-    };
-  });
+  const splits = getOrderPaymentAgentSplits(renderOrder);
+  const settlementTruth = getOrderSettlementTruth(renderOrder, input.paymentAgents, paymentAgentModelsById);
+  const paymentAgentPaymentEvents = settlementTruth.paymentEvents;
+  const splitSummaries = settlementTruth.splitSummaries;
   const lineModels = (normalizedOrder.lines || []).map((line) => {
     const customerDisplay = getLineCustomerDisplay(line, customers);
     const productPhoto =
@@ -181,8 +187,8 @@ export function getOrderModel(order: Order, input: OrderModelInput): OrderModel 
       rate,
       amount,
       searchText: normalizeSearchText(
-        normalizedOrder.number || normalizedOrder.orderNumber || "",
-        normalizedOrder.wechatId || "",
+        renderOrder.number || renderOrder.orderNumber || "",
+        renderOrder.wechatId || "",
         line.productSnapshot?.name,
         line.marka,
         line.detail1,
@@ -200,90 +206,54 @@ export function getOrderModel(order: Order, input: OrderModelInput): OrderModel 
   const meaningfulLineModels = lineModels.filter((entry) => meaningfulLine(entry.line));
   const lineModelsById = Object.fromEntries(lineModels.map((entry) => [entry.line.id, entry])) as Record<string, OrderLineModel>;
 
-  const settlementSummary = splitSummaries.reduce(
-    (acc, split) => ({
-      agentCredit: acc.agentCredit + split.existingCredit,
-      orderTotal: acc.orderTotal,
-      creditUsed: acc.creditUsed + split.creditUsed,
-      pendingDue: acc.pendingDue + split.payable,
-      creditLeft: acc.creditLeft + split.creditLeft,
-    }),
-    { agentCredit: 0, orderTotal: orderTotal(normalizedOrder), creditUsed: 0, pendingDue: 0, creditLeft: 0 },
-  );
+  const settlementSummary = settlementTruth.settlementSummary;
 
   const paymentAgentDisplay = getOrderPaymentAgentDisplay(normalizedOrder, input.paymentAgents);
   const primarySplit = splitSummaries[0] ?? null;
-  const total = orderTotal(normalizedOrder);
-  const splitPaidAmount = splits.reduce((sum, split) => {
-    const creditUsed = Number(split.settlementSnapshot?.creditUsed);
-    if (Number.isFinite(creditUsed)) return sum + Math.max(0, creditUsed);
-    const paidNow = Number(split.paidNow);
-    return sum + (Number.isFinite(paidNow) ? Math.max(0, paidNow) : 0);
-  }, 0);
-  const hasSplitSettlementInfo = splits.some((split) =>
-    Number.isFinite(Number(split.settlementSnapshot?.creditUsed)) || Number.isFinite(Number(split.paidNow)),
-  );
-  const paidAmount = Math.max(0, hasSplitSettlementInfo ? splitPaidAmount : clampMoney(normalizedOrder.paidAmount));
-  const remainingPayable = Math.max(
-    0,
-    hasSplitSettlementInfo
-      ? Math.max(0, total - paidAmount)
-      : clampMoney(normalizedOrder.dueAmount || Math.max(0, total - paidAmount)),
-  );
+  const total = orderTotal(renderOrder);
+  const paidAmount = settlementTruth.paidAmount;
+  const remainingPayable = settlementTruth.remainingPayable;
   const paymentAgentSummary =
     splits
       .map((split) => split.paymentAgentSnapshot?.name?.trim() || split.paymentAgentName?.trim() || split.paymentBy?.trim())
       .filter(Boolean)
       .join(", ")
     || paymentAgentDisplay.value;
-  const paymentBreakdown = splits
-    .map((split) => {
-      const creditUsed = Number(split.settlementSnapshot?.creditUsed);
-      const paidNow = Number(split.paidNow);
-      const amount = Number.isFinite(creditUsed) ? Math.max(0, creditUsed) : (Number.isFinite(paidNow) ? Math.max(0, paidNow) : 0);
-      const agentName =
-        split.paymentAgentSnapshot?.name?.trim()
-        || split.paymentAgentName?.trim()
-        || split.paymentBy?.trim()
-        || split.paymentAgentId?.trim()
-        || "Payment Agent";
-      return amount > 0 ? { agentName, amount } : null;
-    })
-    .filter((entry): entry is { agentName: string; amount: number } => Boolean(entry));
-  const displayWechatId = normalizedOrder.wechatId?.trim() || "Not Set";
-  const totalCtns = (normalizedOrder.lines || []).reduce((sum, line) => sum + (Number(line.totalCtns) || 0), 0);
+  const paymentBreakdown = settlementTruth.paymentBreakdown;
+  const displayWechatId = renderOrder.wechatId?.trim() || "Not Set";
+  const totalCtns = (renderOrder.lines || []).reduce((sum, line) => sum + (Number(line.totalCtns) || 0), 0);
   const firstPhoto =
     lineModels.find((entry) => entry.productPhoto)?.productPhoto
     || "";
-  const markas = Array.from(new Set((normalizedOrder.lines || []).map((line) => (line.marka || "").trim()).filter(Boolean)));
+  const markas = Array.from(new Set((renderOrder.lines || []).map((line) => (line.marka || "").trim()).filter(Boolean)));
   const draftMarkaSummary = markas.length === 0 ? null : (markas.length === 1 ? markas[0]! : `${markas[0]} +${markas.length - 1} more`);
   const sidebarCustomerSummary = summarizeUnique(lineModels.map((entry) => entry.customerDisplay));
   const sidebarSupplierSummary = summarizeUnique(
-    (normalizedOrder.lines || []).map((line) =>
+    (renderOrder.lines || []).map((line) =>
       line.supplierSnapshot?.name?.trim() || line.supplierName?.trim() || (line.supplierId?.trim() ? "Invalid Supplier Reference" : "Not Linked"),
     ),
   );
   const searchText = normalizeSearchText(
-    normalizedOrder.number || normalizedOrder.orderNumber || "",
+    renderOrder.number || renderOrder.orderNumber || "",
     displayWechatId,
     paymentAgentDisplay.value,
-    normalizedOrder.status,
-    normalizedOrder.paymentStatus,
-    normalizedOrder.date,
-    normalizedOrder.loadingDate || "",
+    renderOrder.status,
+    renderOrder.paymentStatus,
+    renderOrder.date,
+    renderOrder.loadingDate || "",
     total,
     totalCtns,
     ...lineModels.map((entry) => entry.searchText),
   );
 
   return {
-    order: normalizedOrder,
-    subtotal: orderLinesTotal(normalizedOrder),
+    order: renderOrder,
+    subtotal: orderLinesTotal(renderOrder),
     total,
-    shippingAmount: orderShippingPrice(normalizedOrder),
+    shippingAmount: orderShippingPrice(renderOrder),
     paidAmount,
     dueAmount: remainingPayable,
-    paymentStatus: normalizedOrder.paymentStatus,
+    paymentStatus: renderOrder.paymentStatus,
     paymentAgentDisplay,
     paymentAgentModelsById,
     paymentAgentSplits: splits,
@@ -325,6 +295,11 @@ export function getOrderModelMap(orders: Order[], input: OrderModelInput): Recor
 }
 
 export function getEditableOrderPaymentAgentSplits(order: Order): PaymentAgentOrderSplit[] {
+  if (Array.isArray(order.paymentAgentSplits) && order.paymentAgentSplits.length > 0) {
+    return order.paymentAgentSplits
+      .filter((split) => split && trimValue(split.id))
+      .map(normalizeEditablePaymentAgentSplit);
+  }
   return getOrderPaymentAgentSplits(order);
 }
 

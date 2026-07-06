@@ -4,6 +4,7 @@ import { logDataFlow, logError } from "@/lib/logger";
 import { measurePerfAsync } from "@/lib/perfDebug";
 import { archiveProductsForRemovedOrderLines, syncOrderLinesToProducts } from "@/services/productCatalogSync";
 import { customerLedgerService } from "@/services/customerLedgerService";
+import { executeOrderSettlementChange } from "@/services/orders/orderSettlementExecution";
 import { orderLifecycleService } from "@/services/orderLifecycleService";
 
 type SaveAuditLike = {
@@ -85,35 +86,47 @@ export async function runOrderPaymentAgentSettlement(params: {
   editingOrder: Order | null | undefined;
   result: OrderSaveSideEffectResult;
   isFirebaseOrdersMode: boolean;
-}) {
-  const { saveAudit, paymentAgentsService, savedOrder, editingOrder, result, isFirebaseOrdersMode } = params;
-  if (isFirebaseOrdersMode && (savedOrder.paymentAgentId || savedOrder.paymentBy)) {
-    saveAudit.mark("paymentAgentLedger:start");
-    try {
-      await measurePerfAsync("sync", "orders.applyPaymentAgentSettlement", { orderId: savedOrder.id, paymentAgentId: savedOrder.paymentAgentId || savedOrder.paymentBy || "" }, () => paymentAgentsService.applyOrderSettlement?.(savedOrder) ?? Promise.resolve());
-      result.paymentSettlementApplied = true;
+  persistSettlementSnapshot: (order: Order) => Promise<Order>;
+}): Promise<Order> {
+  const { saveAudit, paymentAgentsService, savedOrder, editingOrder, result, isFirebaseOrdersMode, persistSettlementSnapshot } = params;
+  if (!isFirebaseOrdersMode) return savedOrder;
+  let nextSavedOrder = savedOrder;
+
+  saveAudit.mark("paymentAgentLedger:start");
+  try {
+    const outcome = await measurePerfAsync(
+      "sync",
+      "orders.executeOrderSettlementChange",
+      { orderId: savedOrder.id, paymentAgentId: savedOrder.paymentAgentId || savedOrder.paymentBy || editingOrder?.paymentAgentId || editingOrder?.paymentBy || "" },
+      () => executeOrderSettlementChange(editingOrder, savedOrder, {
+        isFirebaseOrdersMode,
+        paymentAgentsService,
+        persistSettlementSnapshot,
+        policy: "paymentAgentLink",
+      }),
+    );
+
+    nextSavedOrder = outcome.order;
+    result.paymentSettlementApplied = outcome.outcome === "applied";
+    result.paymentSettlementReversed = outcome.outcome === "reversed";
+
+    if (outcome.outcome === "applied") {
       logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "apply_payment_settlement", success: true }, null, 2));
-    } catch (e) {
-      result.paymentSettlementApplied = false;
-      result.warnings.push(`Payment-agent settlement failed: ${e instanceof Error ? e.message : String(e)}`);
-      logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "apply_payment_settlement", error: e instanceof Error ? e.message : String(e) });
-    } finally {
-      saveAudit.mark("paymentAgentLedger:end", { applied: result.paymentSettlementApplied });
-    }
-  } else if (isFirebaseOrdersMode && editingOrder && (editingOrder.paymentAgentId || editingOrder.paymentBy)) {
-    saveAudit.mark("paymentAgentLedger:start");
-    try {
-      await measurePerfAsync("sync", "orders.reversePaymentAgentSettlement", { orderId: editingOrder.id, paymentAgentId: editingOrder.paymentAgentId || editingOrder.paymentBy || "" }, () => paymentAgentsService.reverseOrderSettlement?.(editingOrder) ?? Promise.resolve());
-      result.paymentSettlementReversed = true;
+    } else if (outcome.outcome === "reversed") {
       logDataFlow("Orders", JSON.stringify({ event: "order_side_effect_step_completed", orderId: savedOrder.id, mode: result.mode, step: "reverse_payment_settlement", success: true }, null, 2));
-    } catch (e) {
-      result.paymentSettlementReversed = false;
-      result.warnings.push(`Payment-agent settlement reversal failed: ${e instanceof Error ? e.message : String(e)}`);
-      logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "reverse_payment_settlement", error: e instanceof Error ? e.message : String(e) });
-    } finally {
-      saveAudit.mark("paymentAgentLedger:end", { reversed: result.paymentSettlementReversed });
     }
+  } catch (e) {
+    result.paymentSettlementApplied = false;
+    result.paymentSettlementReversed = false;
+    result.warnings.push(`Payment-agent settlement failed: ${e instanceof Error ? e.message : String(e)}`);
+    logError("order_side_effect_step_failed", { orderId: savedOrder.id, mode: result.mode, step: "execute_order_settlement_change", error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    saveAudit.mark("paymentAgentLedger:end", {
+      applied: result.paymentSettlementApplied,
+      reversed: result.paymentSettlementReversed,
+    });
   }
+  return nextSavedOrder;
 }
 
 export async function runOrderCustomerLedgerSync(params: {

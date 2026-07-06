@@ -182,9 +182,11 @@ try {
               return nextOrder;
             },
             paymentAgentsService: getPaymentAgentsService(),
+            persistSettlementSnapshot: upsertRemoteOrder,
             recalculateFromOrders,
             existingOrders: orders,
             isFirebaseOrdersMode,
+            paymentAgents,
           },
         });
       } else {
@@ -199,9 +201,11 @@ try {
               return nextOrder;
             },
             paymentAgentsService: getPaymentAgentsService(),
+            persistSettlementSnapshot: upsertRemoteOrder,
             recalculateFromOrders,
             existingOrders: orders,
             isFirebaseOrdersMode,
+            paymentAgents,
           },
         });
       }
