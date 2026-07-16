@@ -144,7 +144,7 @@ export function validatePaymentAgentSplits(order: Order): PaymentAgentSplitValid
   const issues: string[] = [];
   const expectedAmount = orderTotal(order);
   const totalAssignedAmount = getPaymentAgentSplitTotal(order);
-  const seenAgents = new Set<string>();
+  const seenSplitIds = new Set<string>();
 
   splits.forEach((split, index) => {
     const agentKey = trimValue(split.paymentAgentId) || trimValue(split.paymentBy) || trimValue(split.paymentAgentName);
@@ -157,12 +157,13 @@ export function validatePaymentAgentSplits(order: Order): PaymentAgentSplitValid
     if (normalizeAmount(split.paidNow) < 0) {
       issues.push(`Split ${index + 1}: paid amount cannot be negative.`);
     }
-    if (agentKey) {
-      if (seenAgents.has(agentKey.toLowerCase())) {
-        issues.push(`Split ${index + 1}: duplicate payment agent split.`);
-      }
-      seenAgents.add(agentKey.toLowerCase());
+    const splitId = trimValue(split.id);
+    if (!splitId) {
+      issues.push(`Split ${index + 1}: split id is missing.`);
+    } else if (seenSplitIds.has(splitId.toLowerCase())) {
+      issues.push(`Split ${index + 1}: duplicate split id.`);
     }
+    seenSplitIds.add(splitId.toLowerCase());
   });
 
   return {

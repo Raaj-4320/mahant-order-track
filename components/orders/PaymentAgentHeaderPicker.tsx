@@ -267,6 +267,10 @@ export function PaymentAgentHeaderPicker({
 }: Props) {
   const [queries, setQueries] = useState<Record<string, string>>({});
   const [openRowId, setOpenRowId] = useState<string | null>(null);
+  const splitQuerySyncKey = useMemo(
+    () => splits.map((split) => `${split.id}:${getSplitLabel(split)}`).join("|"),
+    [splits],
+  );
 
   useEffect(() => {
     setQueries((current) => {
@@ -288,7 +292,7 @@ export function PaymentAgentHeaderPicker({
       });
       return changed ? next : current;
     });
-  }, [splits, openRowId]);
+  }, [splitQuerySyncKey, splits, openRowId]);
 
   const duplicateKeysBySplit = useMemo(() => {
     const next: Record<string, Set<string>> = {};

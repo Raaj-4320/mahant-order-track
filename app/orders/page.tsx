@@ -487,6 +487,55 @@ const isPaymentAgentSplitEmpty = (split: PaymentAgentOrderSplit) =>
   !(split.paymentAgentId || split.paymentBy || split.paymentAgentName || split.paymentAgentSnapshot?.name || normalizePaymentSplitAmount(split.assignedAmount) || normalizePaymentSplitAmount(split.paidNow) || (split.note || "").trim());
 const isPaymentAgentPaymentEventEmpty = (event: PaymentAgentPaymentEvent) =>
   !(event.paymentAgentId || event.paymentBy || event.paymentAgentName || event.paymentAgentSnapshot?.name || normalizePaymentEventAmount(event.amount) || (event.note || "").trim());
+const getPaymentAgentEventKey = (event: PaymentAgentPaymentEvent) =>
+  normalizePaymentAgentValue(event.paymentAgentId || event.paymentBy || event.paymentAgentName || event.paymentAgentSnapshot?.name);
+const getPaymentAgentSplitKey = (split: PaymentAgentOrderSplit) =>
+  normalizePaymentAgentValue(split.paymentAgentId || split.paymentBy || split.paymentAgentName || split.paymentAgentSnapshot?.name);
+const buildEditablePaymentAgentSplitsFromEvents = (
+  events: PaymentAgentPaymentEvent[],
+  splits: PaymentAgentOrderSplit[],
+): PaymentAgentOrderSplit[] => {
+  const grouped = new Map<string, { split: PaymentAgentOrderSplit; totalAmount: number }>();
+
+  events.forEach((event) => {
+    const key = getPaymentAgentEventKey(event);
+    if (!key) return;
+    const current = grouped.get(key);
+    if (current) {
+      current.totalAmount += normalizePaymentEventAmount(event.amount);
+      return;
+    }
+    const sourceSplit = splits.find((split) => getPaymentAgentSplitKey(split) === key) ?? null;
+    grouped.set(key, {
+      split: normalizeDraftPaymentSplit({
+        id: sourceSplit?.id || `editable-${event.id}`,
+        paymentAgentId: event.paymentAgentId,
+        paymentBy: event.paymentBy,
+        paymentAgentName: event.paymentAgentName,
+        paymentAgentSnapshot: event.paymentAgentSnapshot,
+        assignedAmount: normalizePaymentEventAmount(event.amount),
+        paidNow: normalizePaymentEventAmount(event.amount),
+        note: event.note,
+      }),
+      totalAmount: normalizePaymentEventAmount(event.amount),
+    });
+  });
+
+  const groupedSplits = Array.from(grouped.values()).map(({ split, totalAmount }) => ({
+    ...split,
+    assignedAmount: totalAmount,
+    paidNow: totalAmount,
+  }));
+  const groupedKeys = new Set(grouped.keys());
+  const passthroughSplits = splits
+    .map(normalizeDraftPaymentSplit)
+    .filter((split) => {
+      const splitKey = getPaymentAgentSplitKey(split);
+      if (!splitKey) return true;
+      return !groupedKeys.has(splitKey);
+    });
+  return [...groupedSplits, ...passthroughSplits];
+};
 const buildOrderLineSearchText = (
   line: Order["lines"][number],
   order: Order,
@@ -541,6 +590,14 @@ const buildOrderSearchText = (
   );
 const getEditablePaymentAgentSplits = (order: Order): PaymentAgentOrderSplit[] => {
   const existing = getOrderPaymentAgentSplits(order).map(normalizeDraftPaymentSplit);
+  const savedEvents = (order.paymentAgentPaymentEvents ?? [])
+    .map(normalizeDraftPaymentEvent)
+    .filter((event) => !isPaymentAgentPaymentEventEmpty(event))
+    .filter((event) => normalizePaymentEventAmount(event.amount) > 0);
+  if (savedEvents.length > 0) {
+    const derived = buildEditablePaymentAgentSplitsFromEvents(savedEvents, existing);
+    if (derived.length > 0) return derived;
+  }
   return existing.length > 0 ? existing : [createEmptyPaymentAgentSplit()];
 };
 const getEditablePaymentAgentEvents = (order: Order): PaymentAgentPaymentEvent[] => {
@@ -675,6 +732,11 @@ const preserveOrderPaymentAgentState = (sourceOrder: Order, targetOrder: Order):
   dueAmount: sourceOrder.dueAmount,
   paymentStatus: sourceOrder.paymentStatus,
 });
+const shouldApplyInitialLoadingDateSettlement = (beforeOrder: Order, afterOrder: Order) =>
+  !beforeOrder.loadingDate
+  && Boolean(afterOrder.loadingDate)
+  && !isOrderEligibleForCreditSettlement(beforeOrder)
+  && isOrderEligibleForCreditSettlement(afterOrder);
 const rebuildOrderPaymentAgentStateForSave = async (
   order: Order,
   resolvePaymentAgentEventsForSave: (
@@ -1342,12 +1404,16 @@ export default function OrdersPage() {
       const updatedOrder = shouldRebuildPaymentAgentState
         ? await rebuildOrderPaymentAgentStateForSave(loadingDateUpdatedOrder, resolvePaymentAgentEventsForSave)
         : preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
-      const afterEligible = isOrderEligibleForCreditSettlement(updatedOrder);
       if (isFirebaseOrdersMode) {
         await upsertFirebaseOrder(updatedOrder);
-        if (shouldRebuildPaymentAgentState || beforeEligible !== afterEligible) {
-          if (afterEligible) await applyOrderSettlement(updatedOrder);
-          else await reverseOrderSettlement(updatedOrder);
+        if (shouldRebuildPaymentAgentState) {
+          const afterEligible = isOrderEligibleForCreditSettlement(updatedOrder);
+          if (beforeEligible !== afterEligible) {
+            if (afterEligible) await applyOrderSettlement(updatedOrder);
+            else await reverseOrderSettlement(updatedOrder);
+          }
+        } else if (shouldApplyInitialLoadingDateSettlement(order, updatedOrder)) {
+          await applyOrderSettlement(updatedOrder);
         }
       } else {
         upsertOrder(updatedOrder);
@@ -1794,86 +1860,56 @@ export default function OrdersPage() {
       });
     }
 
-    const groupedByAgent = new Map<string, { agent: PaymentAgent; totalCreditUsedNow: number; events: PaymentAgentPaymentEvent[] }>();
-    resolvedEvents.forEach((event) => {
-      const agent = localAgents.find((candidate) => candidate.id === event.paymentAgentId) ?? null;
-      if (!agent) return;
-      const current = groupedByAgent.get(agent.id) || { agent, totalCreditUsedNow: 0, events: [] };
-      current.totalCreditUsedNow += normalizePaymentEventAmount(event.amount);
-      current.events.push(event);
-      groupedByAgent.set(agent.id, current);
-    });
-
     const normalizedSourceSplits = rawSplits
       .map(normalizeDraftPaymentSplit)
       .filter((split) => !isPaymentAgentSplitEmpty(split));
 
-    const resolvedAgentGroups = Array.from(groupedByAgent.values());
-    const hasSingleResolvedAgent = resolvedAgentGroups.length === 1;
-
-    const resolvedSplits: PaymentAgentOrderSplit[] = resolvedAgentGroups.map(({ agent, totalCreditUsedNow, events }) => {
-      const sourceSplit = normalizedSourceSplits.find((split) =>
-        normalizePaymentAgentValue(split.paymentAgentId || split.paymentBy || split.paymentAgentName || split.paymentAgentSnapshot?.name) ===
-        normalizePaymentAgentValue(agent.id || agent.name),
-      ) ?? null;
-      const existingCredit = composerPaymentAgentLiveFinanceById.get(agent.id)?.available ?? 0;
-      const explicitAssignedAmount = normalizePaymentSplitAmount(sourceSplit?.assignedAmount);
-      const assignedAmount = hasSingleResolvedAgent
-        ? expectedTotal
-        : Math.max(explicitAssignedAmount, totalCreditUsedNow);
-      if (!hasSingleResolvedAgent && assignedAmount <= 0) {
-        throw new Error(`Payment split for ${agent.name} is missing an assigned order amount.`);
+    const resolvedSplits: PaymentAgentOrderSplit[] = resolvedEvents.map((event) => {
+      const agent = localAgents.find((candidate) => candidate.id === event.paymentAgentId) ?? null;
+      if (!agent) {
+        throw new Error(`Payment event ${event.id}: payment agent could not be resolved.`);
       }
-      const creditUsed = Math.min(totalCreditUsedNow, existingCredit, assignedAmount);
-      const remainingPayable = Math.max(0, assignedAmount - creditUsed);
-      const splitStatus: "paid" | "partial" | "unpaid" = assignedAmount <= 0 ? "unpaid" : remainingPayable > 0 ? "partial" : "paid";
-      const firstEvent = events[0];
+      const sourceSplit = normalizedSourceSplits.find((split) =>
+        getPaymentAgentSplitKey(split) === getPaymentAgentEventKey(event),
+      ) ?? null;
+      const eventAmount = normalizePaymentEventAmount(event.amount);
       return {
-        id: sourceSplit?.id || firstEvent?.id || createPaymentAgentSplitId(),
+        id: event.id,
         paymentAgentId: agent.id,
         paymentBy: agent.id,
         paymentAgentName: agent.name,
         paymentAgentSnapshot: { id: agent.id, name: agent.name, code: agent.agentCode },
-        assignedAmount,
-        paidNow: creditUsed,
-        note: events.map((entry) => entry.note?.trim()).filter(Boolean).join(" | ") || undefined,
+        assignedAmount: eventAmount,
+        paidNow: eventAmount,
+        note: event.note?.trim() || sourceSplit?.note,
         settlementSnapshot: {
-          orderPortionTotal: assignedAmount,
-          existingCredit,
-          creditUsed,
-          payableAfterCredit: remainingPayable,
-          remainingPayable,
+          orderPortionTotal: eventAmount,
+          existingCredit: normalizePaymentSplitAmount(sourceSplit?.settlementSnapshot?.existingCredit),
+          creditUsed: eventAmount,
+          payableAfterCredit: 0,
+          remainingPayable: 0,
           newCreditCreated: 0,
-          resultingCreditBalance: Math.max(0, existingCredit - creditUsed),
-          paidNow: 0,
-          status: splitStatus,
-          createdAt: sourceSplit?.settlementSnapshot?.createdAt || firstEvent?.createdAt || new Date().toISOString(),
+          resultingCreditBalance: Math.max(0, normalizePaymentSplitAmount(sourceSplit?.settlementSnapshot?.existingCredit) - eventAmount),
+          paidNow: eventAmount,
+          status: eventAmount > 0 ? "paid" : "unpaid",
+          createdAt: sourceSplit?.settlementSnapshot?.createdAt || event.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         },
+        createdAt: event.createdAt,
+        updatedAt: event.updatedAt,
       };
     });
 
-    const assignedTotal = resolvedSplits.reduce((sum, split) => sum + normalizePaymentSplitAmount(split.assignedAmount), 0);
     const usedTotal = calculateOrderAgentPaidTotal(resolvedSplits);
-    if (assignedTotal > expectedTotal) {
-      throw new Error(`Total assigned amount cannot exceed order total ${expectedTotal}.`);
-    }
     if (usedTotal > expectedTotal) {
       throw new Error(`Total paid amount cannot exceed order total ${expectedTotal}.`);
     }
-    resolvedSplits.forEach((split, index) => {
-      const assignedAmount = normalizePaymentSplitAmount(split.assignedAmount);
-      const creditUsed = normalizePaymentSplitAmount(split.settlementSnapshot?.creditUsed ?? split.paidNow);
-      if (creditUsed > assignedAmount) {
-        throw new Error(`Payment split ${index + 1}: credit used cannot exceed assigned amount.`);
-      }
-    });
 
     return {
       events: resolvedEvents,
       splits: resolvedSplits,
-      primaryAgent: resolvedSplits[0]
-        ? localAgents.find((agent) => agent.id === resolvedSplits[0]!.paymentAgentId) ?? null
+      primaryAgent: resolvedEvents[0]
+        ? localAgents.find((agent) => agent.id === resolvedEvents[0]!.paymentAgentId) ?? null
         : null,
     };
   };
@@ -2328,12 +2364,16 @@ try {
       const updated = shouldRebuildPaymentAgentState
         ? await rebuildOrderPaymentAgentStateForSave(loadingDateUpdatedOrder, resolvePaymentAgentEventsForSave)
         : preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
-      const afterEligible = isOrderEligibleForCreditSettlement(updated);
       if (isFirebaseOrdersMode) {
         await upsertFirebaseOrder(updated);
-        if (shouldRebuildPaymentAgentState || beforeEligible !== afterEligible) {
-          if (afterEligible) await applyOrderSettlement(updated);
-          else await reverseOrderSettlement(updated);
+        if (shouldRebuildPaymentAgentState) {
+          const afterEligible = isOrderEligibleForCreditSettlement(updated);
+          if (beforeEligible !== afterEligible) {
+            if (afterEligible) await applyOrderSettlement(updated);
+            else await reverseOrderSettlement(updated);
+          }
+        } else if (shouldApplyInitialLoadingDateSettlement(order, updated)) {
+          await applyOrderSettlement(updated);
         }
       } else {
         upsertOrder(updated);

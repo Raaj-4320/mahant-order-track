@@ -5,9 +5,9 @@ import { isAnyFirebaseModeEnabled, isAuthRequiredModeEnabled } from "@/lib/runti
 import { getFirebaseConfigStatus } from "@/lib/firebase/client";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import {
-  ensureBusinessMemberProfile,
   getAdminRegistrationState,
-  getBusinessMember,
+  getBusinessAuthSettings,
+  resolveBusinessMemberForAuthUser,
   touchBusinessMemberLastLogin,
   type AdminRegistrationState,
   type BusinessMemberRecord,
@@ -19,6 +19,7 @@ export function useBusinessAccess() {
   const auth = useAuthUser();
   const [member, setMember] = useState<BusinessMemberRecord | null>(null);
   const [memberLoading, setMemberLoading] = useState(false);
+  const [memberError, setMemberError] = useState<string | null>(null);
   const [registrationState, setRegistrationState] = useState<AdminRegistrationState>({
     hasAdmin: false,
     businessId: firebaseStatus.businessId || "mahant",
@@ -35,10 +36,21 @@ export function useBusinessAccess() {
       setRegistrationLoading(false);
       return;
     }
+    if (!auth.user?.uid) {
+      setRegistrationLoading(false);
+      return;
+    }
     setRegistrationLoading(true);
-    getAdminRegistrationState()
+    getBusinessAuthSettings()
       .then((state) => {
-        if (!cancelled) setRegistrationState(state);
+        if (!cancelled) {
+          setRegistrationState({
+            hasAdmin: state.hasAdmin,
+            adminUid: state.adminUid,
+            adminEmail: state.adminEmail,
+            businessId: state.businessId,
+          });
+        }
       })
       .finally(() => {
         if (!cancelled) setRegistrationLoading(false);
@@ -46,37 +58,47 @@ export function useBusinessAccess() {
     return () => {
       cancelled = true;
     };
-  }, [authRequired]);
+  }, [authRequired, auth.user?.uid]);
 
   useEffect(() => {
     let cancelled = false;
     if (!authRequired || !auth.user?.uid) {
       setMember(null);
       setMemberLoading(false);
+      setMemberError(null);
       return;
     }
 
+    const authUid = auth.user.uid;
     setMemberLoading(true);
-    getBusinessMember(auth.user.uid)
+    setMemberError(null);
+    resolveBusinessMemberForAuthUser({
+      uid: authUid,
+      email: auth.user.email,
+      name: auth.user.displayName,
+    })
       .then(async (record) => {
-        const resolvedRecord =
-          record ??
-          (await ensureBusinessMemberProfile({
-            uid: auth.user!.uid,
-            email: auth.user!.email,
-            name: auth.user!.displayName,
-          }));
+        if (!record) {
+          if (!cancelled) {
+            setMember(null);
+            setMemberError("This Firebase account is not linked to the configured ERP owner/member.");
+          }
+          return;
+        }
 
         try {
-          await touchBusinessMemberLastLogin(auth.user!.uid);
+          await touchBusinessMemberLastLogin(authUid);
         } catch {
           // Non-blocking metadata update.
         }
 
-        if (!cancelled) setMember(resolvedRecord);
+        if (!cancelled) setMember(record);
       })
       .catch(() => {
-        if (!cancelled) setMember(null);
+        if (!cancelled) {
+          setMember(null);
+          setMemberError("Unable to verify ERP membership for this account.");
+        }
       })
       .finally(() => {
         if (!cancelled) setMemberLoading(false);
@@ -98,6 +120,7 @@ export function useBusinessAccess() {
       authLoading: auth.loading,
       member,
       memberLoading,
+      memberError,
       memberRole,
       hasAdmin: registrationState.hasAdmin,
       registrationLoading,
@@ -116,6 +139,7 @@ export function useBusinessAccess() {
       authRequired,
       member,
       memberLoading,
+      memberError,
       memberRole,
       registrationState,
       registrationLoading,

@@ -38,6 +38,7 @@ type DashboardPdfRow = {
 };
 
 type DashboardOrderRow = {
+  groupKey: string;
   orderId: string;
   orderNumber: string;
   imageUrl: string;
@@ -55,6 +56,7 @@ type DashboardLoadingGroup = {
   orderNumbers: string[];
   orderLinks: Array<{ orderId: string; orderNumber: string }>;
   paymentAgents: string[];
+  productsCount: number;
   ordersCount: number;
   totalCtns: number;
   totalCustomers: number;
@@ -260,6 +262,7 @@ export default function DashboardPage() {
           orderNumbers: [],
           orderLinks: [],
           paymentAgents: [],
+          productsCount: 0,
           ordersCount: 0,
           totalCtns: 0,
           totalCustomers: 0,
@@ -275,6 +278,7 @@ export default function DashboardPage() {
         const orderAmount = groupLines.reduce((sum, line) => sum + lineTotalRmb(line), 0);
 
         current.ordersCount += 1;
+        current.productsCount += groupLines.length;
         if (!current.orderNumbers.includes(orderNumber)) current.orderNumbers.push(orderNumber);
         if (!current.orderLinks.some((entry) => entry.orderId === order.id)) current.orderLinks.push({ orderId: order.id, orderNumber });
         if (paymentAgent && !current.paymentAgents.includes(paymentAgent)) current.paymentAgents.push(paymentAgent);
@@ -284,6 +288,7 @@ export default function DashboardPage() {
         current.totalCtns += orderTotalCtns;
         current.totalAmount += orderAmount;
         current.orders.push({
+          groupKey: key,
           orderId: order.id,
           orderNumber,
           imageUrl: groupLines.find((line) => (line.productPhotoUrl || line.photoUrl || "").trim())?.productPhotoUrl
@@ -467,6 +472,7 @@ export default function DashboardPage() {
       150,
       190,
       visibleOrderWidth,
+      90,
       74,
       110,
       visibleCustomerWidth,
@@ -561,6 +567,7 @@ export default function DashboardPage() {
                         <div className="px-2">Loading Date</div>
                         <div className="px-2">Notes</div>
                         <div className="min-w-0 px-2">Order Numbers</div>
+                        <div className={DASHBOARD_DIVIDER_CELL}>Products</div>
                         <div className={DASHBOARD_DIVIDER_CELL}>CTNS</div>
                         <div className={DASHBOARD_DIVIDER_CELL}>Amount</div>
                         <div className={DASHBOARD_DIVIDER_CELL}>Customers</div>
@@ -632,6 +639,9 @@ export default function DashboardPage() {
                             })}
                           </div>
                           <div className={`${DASHBOARD_DIVIDER_CELL} flex min-h-[40px] items-center`}>
+                            <div className={DASHBOARD_METRIC_VALUE}>{group.productsCount}</div>
+                          </div>
+                          <div className={`${DASHBOARD_DIVIDER_CELL} flex min-h-[40px] items-center`}>
                             <div className={DASHBOARD_METRIC_VALUE}>{group.totalCtns}</div>
                           </div>
                           <div className={`${DASHBOARD_DIVIDER_CELL} flex min-h-[40px] items-center`}>
@@ -696,15 +706,16 @@ export default function DashboardPage() {
                                   const markaItems = splitDisplayItems(orderRow.marka);
                                   const customerItems = splitDisplayItems(orderRow.customer);
                                   const paymentAgentItems = splitDisplayItems(orderRow.paymentAgent);
-                                  const markaKey = `${orderRow.orderId}:marka`;
-                                  const customerKey = `${orderRow.orderId}:customer`;
-                                  const paymentAgentKey = `${orderRow.orderId}:payment-agent`;
+                                  const rowScope = `${orderRow.groupKey}:${orderRow.orderId}`;
+                                  const markaKey = `${rowScope}:marka`;
+                                  const customerKey = `${rowScope}:customer`;
+                                  const paymentAgentKey = `${rowScope}:payment-agent`;
                                   const markaIndex = Math.min(detailIndexes[markaKey] ?? 0, Math.max(markaItems.length - 1, 0));
                                   const customerIndex = Math.min(detailIndexes[customerKey] ?? 0, Math.max(customerItems.length - 1, 0));
                                   const paymentAgentIndex = Math.min(detailIndexes[paymentAgentKey] ?? 0, Math.max(paymentAgentItems.length - 1, 0));
 
                                   return (
-                                    <tr key={orderRow.orderId} className="border-b border-border/70 transition-colors last:border-b-0 hover:bg-bg-subtle/30">
+                                    <tr key={rowScope} className="border-b border-border/70 transition-colors last:border-b-0 hover:bg-bg-subtle/30">
                                       <td className="px-3 py-2.5">
                                         <div className="text-[16px] font-semibold text-fg">{orderRow.orderNumber}</div>
                                         <div className="text-[12.5px] text-fg-subtle">{orderRow.orderId}</div>

@@ -100,6 +100,31 @@ const splitRemainingAmount = (split: PaymentAgentOrderSplit, assigned: number, c
   return Math.max(0, clamp(assigned) - clamp(creditUsed));
 };
 
+const buildAggregatedAgentOrderRow = (
+  agent: PaymentAgent,
+  order: Order,
+): PaymentAgentLiveOrderRow | null => {
+  const matchedSplits = getOrderPaymentAgentSplits(order).filter((split) => splitBelongsToAgent(agent, split));
+  if (matchedSplits.length === 0) return null;
+  const primarySplit = matchedSplits[0]!;
+  const assigned = matchedSplits.reduce((sum, split) => sum + splitAssignedAmount(order, split), 0);
+  const creditUsed = matchedSplits.reduce((sum, split) => sum + splitUsedAmount(split), 0);
+  const remaining = Math.max(0, assigned - creditUsed);
+
+  return {
+    id: `${order.id}:${agent.id}`,
+    order,
+    split: primarySplit,
+    orderId: order.id,
+    splitId: primarySplit.id,
+    orderNumber: order.number || order.orderNumber || "-",
+    orderDate: order.date || order.updatedAt || order.createdAt || "",
+    assigned,
+    creditUsed,
+    remaining,
+  };
+};
+
 export function calculatePaymentAgentLiveFinance(
   agent: PaymentAgent,
   orders: Order[],
@@ -107,27 +132,10 @@ export function calculatePaymentAgentLiveFinance(
 ): PaymentAgentLiveFinance {
   const orderRows = orders
     .filter(isLivePaymentAgentOrder)
-    .flatMap((order) =>
-      getOrderPaymentAgentSplits(order)
-        .filter((split) => splitBelongsToAgent(agent, split))
-        .map((split) => {
-          const assigned = splitAssignedAmount(order, split);
-          const creditUsed = splitUsedAmount(split);
-          const remaining = splitRemainingAmount(split, assigned, creditUsed);
-          return {
-            id: `${order.id}:${split.id}`,
-            order,
-            split,
-            orderId: order.id,
-            splitId: split.id,
-            orderNumber: order.number || order.orderNumber || "-",
-            orderDate: order.date || order.updatedAt || order.createdAt || "",
-            assigned,
-            creditUsed,
-            remaining,
-          };
-        }),
-    )
+    .flatMap((order) => {
+      const aggregated = buildAggregatedAgentOrderRow(agent, order);
+      return aggregated ? [aggregated] : [];
+    })
     .sort((left, right) =>
       right.orderDate.localeCompare(left.orderDate)
       || right.orderNumber.localeCompare(left.orderNumber, undefined, { numeric: true, sensitivity: "base" }),
@@ -140,8 +148,8 @@ export function calculatePaymentAgentLiveFinance(
   const advance = openingBalance + manualPayments;
   const assigned = orderRows.reduce((sum, row) => sum + clamp(row.assigned), 0);
   const creditUsed = orderRows.reduce((sum, row) => sum + clamp(row.creditUsed), 0);
-  const pending = Math.max(0, assigned - advance);
-  const available = Math.max(0, advance - assigned);
+  const pending = orderRows.reduce((sum, row) => sum + clamp(row.remaining), 0);
+  const available = Math.max(0, advance - creditUsed);
   const ordersCount = new Set(orderRows.map((row) => row.orderId)).size;
 
   return {
@@ -180,85 +188,16 @@ export function computePaymentAgentDirectFinance(
   orders: Order[],
   ledger: PaymentAgentLedgerEntry[],
 ): PaymentAgentDirectFinanceFields {
-  const agentOrders = getPaymentAgentDirectOrderFacts(agent, orders).map((entry) => ({
-    orderId: entry.order.id,
-    orderPortionAmount: entry.orderPortionAmount,
-    usedAmount: entry.usedAmount,
-    eventDate: entry.eventDate,
-  }));
-
-  const uniqueOrderIds = new Set(agentOrders.map((entry) => entry.orderId));
-  const totalOrderAmount = agentOrders.reduce((sum, entry) => sum + clamp(entry.orderPortionAmount), 0);
-  const totalUsedAmount = agentOrders.reduce((sum, entry) => sum + clamp(entry.usedAmount), 0);
-  const activeManualPayments = ledger
-    .filter((entry) => entry.agentId === agent.id && entry.type === "agent_payment" && entry.active !== false && entry.isReversed !== true);
-  const totalPaidAmount = activeManualPayments.reduce((sum, entry) => sum + clamp(entry.amount), 0);
-  const openingCredit = clamp(agent.openingCreditBalance);
-
-  const timeline: Array<
-    | { kind: "opening"; date: string; amount: number }
-    | { kind: "manual_payment"; date: string; amount: number; dueReduced: number }
-    | { kind: "order_assignment"; date: string; amount: number }
-  > = [];
-
-  if (openingCredit > 0) {
-    timeline.push({
-      kind: "opening",
-      date: agent.createdAt || agent.updatedAt || "",
-      amount: openingCredit,
-    });
-  }
-
-  activeManualPayments.forEach((entry) => {
-    timeline.push({
-      kind: "manual_payment",
-      date: entry.paymentDate || entry.createdAt || entry.updatedAt || "",
-      amount: clamp(entry.creditCreated ?? Math.max(clamp(entry.amount) - clamp(entry.dueReduced), 0)),
-      dueReduced: clamp(entry.dueReduced),
-    });
-  });
-
-  agentOrders.forEach((entry) => {
-    timeline.push({
-      kind: "order_assignment",
-      date: entry.eventDate,
-      amount: clamp(entry.orderPortionAmount),
-    });
-  });
-
-  timeline.sort((left, right) => {
-    const dateCompare = left.date.localeCompare(right.date);
-    if (dateCompare !== 0) return dateCompare;
-    const rank = { opening: 0, manual_payment: 1, order_assignment: 2 } as const;
-    return rank[left.kind] - rank[right.kind];
-  });
-
-  let runningCredit = 0;
-  let runningDue = 0;
-  timeline.forEach((event) => {
-    if (event.kind === "opening") {
-      runningCredit += event.amount;
-      return;
-    }
-    if (event.kind === "manual_payment") {
-      const dueReduction = Math.min(runningDue, event.dueReduced);
-      runningDue -= dueReduction;
-      runningCredit += event.amount;
-      return;
-    }
-    const coveredByCredit = Math.min(runningCredit, event.amount);
-    runningCredit -= coveredByCredit;
-    runningDue += event.amount - coveredByCredit;
-  });
+  const liveFinance = calculatePaymentAgentLiveFinance(agent, orders, ledger);
 
   return {
-    totalOrdersPaid: uniqueOrderIds.size,
-    creditBalance: clamp(runningCredit),
-    totalOrderAmount,
-    totalPaidAmount,
-    totalPayableAmount: clamp(runningDue),
-    currentDuePayable: clamp(runningDue),
-    totalUsedAmount,
-    currentPayable: clamp(runningDue),
+    totalOrdersPaid: liveFinance.ordersCount,
+    creditBalance: liveFinance.available,
+    totalOrderAmount: liveFinance.assigned,
+    totalPaidAmount: liveFinance.manualPayments,
+    totalPayableAmount: liveFinance.pending,
+    currentDuePayable: liveFinance.pending,
+    totalUsedAmount: liveFinance.creditUsed,
+    currentPayable: liveFinance.pending,
   };
 }

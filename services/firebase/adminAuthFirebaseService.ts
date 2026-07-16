@@ -21,6 +21,13 @@ export type AdminRegistrationState = {
   businessId: string;
 };
 
+export type BusinessAuthSettingsRecord = {
+  hasAdmin: boolean;
+  adminUid: string | null;
+  adminEmail: string | null;
+  businessId: string;
+};
+
 const requireDb = () => {
   const db = getFirestoreDb();
   if (!db) throw new Error("Firebase not configured.");
@@ -40,6 +47,16 @@ export async function getAdminRegistrationState(): Promise<AdminRegistrationStat
     adminUid: data.adminUid ?? null,
     adminEmail: data.adminEmail ?? null,
     businessId,
+  };
+}
+
+export async function getBusinessAuthSettings(): Promise<BusinessAuthSettingsRecord> {
+  const state = await getAdminRegistrationState();
+  return {
+    hasAdmin: state.hasAdmin,
+    adminUid: state.adminUid ?? null,
+    adminEmail: state.adminEmail?.trim().toLowerCase() ?? null,
+    businessId: state.businessId,
   };
 }
 
@@ -109,6 +126,68 @@ export async function getBusinessMember(uid: string): Promise<BusinessMemberReco
   const snap = await getDoc(doc(db, memberPath(businessId, uid)));
   if (!snap.exists()) return null;
   return snap.data() as BusinessMemberRecord;
+}
+
+export async function resolveBusinessMemberForAuthUser(input: {
+  uid: string;
+  email?: string | null;
+  name?: string | null;
+}): Promise<BusinessMemberRecord | null> {
+  const existing = await getBusinessMember(input.uid);
+  if (existing) return existing;
+
+  const normalizedEmail = input.email?.trim().toLowerCase() || null;
+  if (!normalizedEmail) return null;
+
+  const authSettings = await getBusinessAuthSettings();
+  if (!authSettings.hasAdmin || authSettings.adminEmail !== normalizedEmail) return null;
+  if (authSettings.adminUid && authSettings.adminUid !== input.uid) return null;
+
+  const db = requireDb();
+  const businessId = requireFirebaseBusinessId();
+  const now = new Date().toISOString();
+  const name =
+    input.name?.trim() ||
+    normalizedEmail.split("@")[0]?.replace(/[._-]+/g, " ") ||
+    "Owner";
+
+  const member: BusinessMemberRecord = {
+    uid: input.uid,
+    name,
+    email: normalizedEmail,
+    role: "owner",
+    active: true,
+    authProvider: "password",
+    createdAt: now,
+    updatedAt: now,
+    lastLoginAt: now,
+  };
+
+  await setDoc(doc(db, memberPath(businessId, input.uid)), member, { merge: true });
+  await setDoc(
+    doc(db, businessPath(businessId)),
+    {
+      id: businessId,
+      name: "Mahant",
+      ownerUid: input.uid,
+      updatedAt: now,
+    },
+    { merge: true },
+  );
+  await setDoc(
+    doc(db, settingsDocPath(businessId, "auth")),
+    {
+      hasAdmin: true,
+      adminUid: input.uid,
+      adminEmail: normalizedEmail,
+      adminName: name,
+      registrationClosed: true,
+      updatedAt: now,
+    },
+    { merge: true },
+  );
+
+  return member;
 }
 
 export async function ensureBusinessMemberProfile(input: {

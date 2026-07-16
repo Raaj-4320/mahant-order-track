@@ -454,7 +454,7 @@ const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "ag
         customer: getOrderCustomerSummary(order, summaryBase.customers),
         products: firstProduct ? (lines.length > 1 ? `${firstProduct} + ${lines.length - 1} more` : firstProduct) : (lines.length > 1 ? `${lines.length} products` : "-"),
         orderAmount,
-        agentPaid: settlements.reduce((sum, entry) => sum + clamp(entry.creditUsed ?? 0) + clamp(entry.paidNow ?? 0), 0),
+        agentPaid: settlements.reduce((sum, entry) => sum + Math.max(clamp(entry.creditUsed ?? 0), clamp(entry.paidNow ?? 0)), 0),
         remaining: settlements.reduce((sum, entry) => sum + clamp(entry.remainingPayable ?? 0), 0),
         productImage: firstLine?.productPhotoUrl || firstLine?.photoUrl || "",
         loadingDate: order.loadingDate || "",

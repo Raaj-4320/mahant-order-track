@@ -2,11 +2,10 @@
 import { useEffect, useState } from "react";
 import {
   EmailAuthProvider,
-  createUserWithEmailAndPassword,
   deleteUser,
   onAuthStateChanged,
   reauthenticateWithCredential,
-  signInAnonymously,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   updatePassword,
@@ -24,24 +23,13 @@ export function useAuthUser() {
   useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) { setLoading(false); return; }
-    let attemptedAnonymous = false;
-    return onAuthStateChanged(auth, async (u) => {
+    return onAuthStateChanged(auth, (u) => {
+      setError(null);
       if (u) {
         setUser(u);
         setLoading(false);
         return;
       }
-
-      if (!attemptedAnonymous) {
-        attemptedAnonymous = true;
-        try {
-          await signInAnonymously(auth);
-          return;
-        } catch {
-          // Fall back to unsigned mode without showing auth UI.
-        }
-      }
-
       setUser(null);
       setLoading(false);
     });
@@ -55,18 +43,25 @@ export function useAuthUser() {
     catch (e) { const m = mapFirebaseAuthError(e); setError(m); throw new Error(m); }
   };
 
-  const signUp = async (email: string, password: string): Promise<UserCredential> => {
-    const auth = getFirebaseAuth();
-    if (!auth) throw new Error("Firebase Auth not configured.");
-    setError(null);
-    try { return await createUserWithEmailAndPassword(auth, email, password); }
-    catch (e) { const m = mapFirebaseAuthError(e); setError(m); throw new Error(m); }
-  };
-
   const logout = async () => {
     const auth = getFirebaseAuth();
     if (!auth) return;
     await signOut(auth);
+  };
+
+  const sendResetPasswordEmail = async (email: string) => {
+    const auth = getFirebaseAuth();
+    if (!auth) throw new Error("Firebase Auth not configured.");
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) throw new Error("Enter your email address.");
+    setError(null);
+    try {
+      await sendPasswordResetEmail(auth, normalizedEmail);
+    } catch (e) {
+      const m = mapFirebaseAuthError(e);
+      setError(m);
+      throw new Error(m);
+    }
   };
 
   const changePasswordWithReauth = async (currentPassword: string, newPassword: string) => {
@@ -90,5 +85,15 @@ export function useAuthUser() {
     await deleteUser(auth.currentUser);
   };
 
-  return { user, loading, error, isSignedIn: !!user, signIn, signUp, logout, changePasswordWithReauth, deleteCurrentUser };
+  return {
+    user,
+    loading,
+    error,
+    isSignedIn: !!user,
+    signIn,
+    logout,
+    sendResetPasswordEmail,
+    changePasswordWithReauth,
+    deleteCurrentUser,
+  };
 }

@@ -1,6 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import { AppAuthShell } from "@/components/auth/AppAuthShell";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { StoreProvider } from "@/lib/store";
@@ -23,7 +23,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <StoreProvider>
             <DebugAppLoaded />
-            <AppAuthShell>{children}</AppAuthShell>
+            <Suspense fallback={null}>
+              <AppAuthShell>{children}</AppAuthShell>
+            </Suspense>
             <Toasts />
             <AppUpdateNotifier initialManifest={initialUpdateManifest} />
           </StoreProvider>
