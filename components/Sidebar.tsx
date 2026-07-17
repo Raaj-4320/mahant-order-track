@@ -27,7 +27,7 @@ const items: Item[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Order Booking", href: "/orders", icon: ClipboardList },
   { label: "Customers", href: "/customers", icon: Users },
-  { label: "Payment Agents", href: "/payment-agents", icon: Wallet },
+  { label: "Payment Agents", href: "/payment-agents-ledger", icon: Wallet },
   { label: "Products", href: "/products", icon: Package },
   { label: "Settings", href: "/settings", icon: Settings },
   { label: "Recycle Bin", href: "/recycle-bin", icon: RotateCcw },
