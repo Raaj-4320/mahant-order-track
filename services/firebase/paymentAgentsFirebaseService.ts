@@ -5,7 +5,7 @@ import { measurePerfAsync, recordPerfEvent, recordPerfNoopWrite } from "@/lib/pe
 import { orderFromFirestore, orderToFirestore, paymentAgentFromFirestore, paymentAgentLedgerEntryFromFirestore, paymentAgentLedgerEntryToFirestore, paymentAgentToFirestore } from "@/lib/firebase/mappers";
 import { ordersPath, paymentAgentLedgerPath, paymentAgentsPath, paymentAgentPath } from "@/lib/firebase/paths";
 import type { PaymentAgentsService } from "@/services/contracts";
-import type { Order, PaymentAgent, PaymentAgentLedgerEntry, PaymentAgentOrderSplit, PaymentAgentSplitSettlementSnapshot } from "@/lib/types";
+import { orderTotal, type Order, type PaymentAgent, type PaymentAgentLedgerEntry, type PaymentAgentOrderSplit, type PaymentAgentSplitSettlementSnapshot } from "@/lib/types";
 import { buildOrderSplitSettlementEntry, buildOrderSplitSettlementReversalEntry } from "@/services/settlement/paymentAgentLedger";
 import { isOrderEligibleForCreditSettlement } from "@/services/settlement/orderCreditEligibility";
 import {
@@ -150,6 +150,43 @@ const syncPaymentAgentFinanceFromDb = async (agentId: string): Promise<PaymentAg
 const isLiveRepairOrder = (order: Order) => {
   const status = (order.status || "").trim().toLowerCase();
   return status === "saved" || status === "";
+};
+
+const calculateOrderAgentPaidTotal = (splits: PaymentAgentOrderSplit[]) =>
+  splits.reduce((sum, split) => sum + clamp(split.paidNow ?? 0), 0);
+
+const calculateOrderRemainingPayable = (orderAmount: number, splits: PaymentAgentOrderSplit[]) =>
+  Math.max(0, orderAmount - calculateOrderAgentPaidTotal(splits));
+
+const getOrderPaymentStatusFromDue = (totalAmount: number, dueAmount: number): Order["paymentStatus"] => {
+  if (dueAmount <= 0) return "paid";
+  if (dueAmount >= totalAmount) return "pending";
+  return "partial";
+};
+
+const syncLegacyPaymentAgentFieldsFromSplits = (
+  order: Order,
+  splits: PaymentAgentOrderSplit[],
+  events: NonNullable<Order["paymentAgentPaymentEvents"]>,
+): Order => {
+  const firstSplit = splits[0] ?? null;
+  return {
+    ...order,
+    paymentAgentSplits: splits,
+    paymentAgentPaymentEvents: events,
+    paymentAgentId: firstSplit?.paymentAgentId || "",
+    paymentBy: firstSplit ? firstSplit.paymentAgentId || firstSplit.paymentBy || firstSplit.paymentAgentName || "" : "",
+    paymentByName: firstSplit?.paymentAgentName || "",
+    paymentAgentName: firstSplit?.paymentAgentName || "",
+    paymentAgentSnapshot: firstSplit?.paymentAgentSnapshot
+      ? {
+          id: firstSplit.paymentAgentSnapshot.id || "",
+          name: firstSplit.paymentAgentSnapshot.name || "",
+          code: firstSplit.paymentAgentSnapshot.code || undefined,
+        }
+      : undefined,
+    paidToPaymentAgentNow: 0,
+  };
 };
 
 const getSettlementRepairKey = (entry: Pick<PaymentAgentLedgerEntry, "sourceOrderId" | "sourcePaymentAgentSplitId" | "agentId">) =>
@@ -650,57 +687,109 @@ export const paymentAgentsFirebaseService: PaymentAgentsService = {
   async deletePaymentAgentLedgerEntry(entryId) {
     const db = requireDb();
     const entryRef = doc(db, paymentAgentLedgerPath(BUSINESS_ID), entryId);
-    const now = new Date().toISOString();
-    await runTransaction(db, async (tx) => {
-      const entrySnap = await tx.get(entryRef);
-      if (!entrySnap.exists()) throw new Error("Ledger entry not found.");
-      const currentEntry = paymentAgentLedgerEntryFromFirestore({ id: entrySnap.id, ...(entrySnap.data() as Record<string, unknown>) });
-      if (currentEntry.type !== "agent_payment") throw new Error("Only manual payment records can be deleted from this ledger.");
-      if (currentEntry.active === false || currentEntry.isReversed === true) throw new Error("This payment record has already been reversed.");
-      const agentRef = doc(db, paymentAgentPath(BUSINESS_ID, currentEntry.agentId));
-      const agentSnap = await tx.get(agentRef);
-      if (!agentSnap.exists()) throw new Error("Payment agent not found.");
-      const currentAgent = paymentAgentFromFirestore({ id: agentSnap.id, ...(agentSnap.data() as Record<string, unknown>) });
-      const creditCreated = clamp(currentEntry.creditCreated ?? 0);
-      if (clamp(currentAgent.creditBalance ?? 0) < creditCreated) {
-        throw new Error("This payment cannot be deleted because its credit has already been used in later transactions.");
-      }
-      const updatedAgent: PaymentAgent = {
-        ...currentAgent,
-        currentDuePayable: clamp((currentAgent.currentDuePayable ?? 0) + clamp(currentEntry.dueReduced ?? 0)),
-        currentPayable: clamp((currentAgent.currentPayable ?? currentAgent.currentDuePayable ?? 0) + clamp(currentEntry.dueReduced ?? 0)),
-        creditBalance: clamp((currentAgent.creditBalance ?? 0) - creditCreated),
-        totalPaidAmount: clamp((currentAgent.totalPaidAmount ?? 0) - clamp(currentEntry.amount)),
-        updatedAt: now,
-      };
-      const reversalRef = doc(collection(db, paymentAgentLedgerPath(BUSINESS_ID)));
-      tx.set(agentRef, paymentAgentToFirestore(updatedAgent), { merge: true });
-      tx.set(entryRef, { active: false, isReversed: true, updatedAt: now }, { merge: true });
-      tx.set(
-        reversalRef,
-        paymentAgentLedgerEntryToFirestore({
-          id: reversalRef.id,
-          agentId: currentEntry.agentId,
-          type: "agent_payment_reversal",
-          amount: clamp(currentEntry.amount),
-          dueReduced: clamp(currentEntry.dueReduced ?? 0),
-          creditCreated: creditCreated,
-          note: `Reversal of payment${currentEntry.note ? `: ${currentEntry.note}` : ""}`,
-          paymentMethod: currentEntry.paymentMethod,
-          createdAt: now,
+    const entrySnap = await getDoc(entryRef);
+    if (!entrySnap.exists()) throw new Error("Ledger entry not found.");
+    const currentEntry = paymentAgentLedgerEntryFromFirestore({ id: entrySnap.id, ...(entrySnap.data() as Record<string, unknown>) });
+
+    if (currentEntry.type === "agent_payment") {
+      const now = new Date().toISOString();
+      await runTransaction(db, async (tx) => {
+        const liveEntrySnap = await tx.get(entryRef);
+        if (!liveEntrySnap.exists()) throw new Error("Ledger entry not found.");
+        const liveEntry = paymentAgentLedgerEntryFromFirestore({ id: liveEntrySnap.id, ...(liveEntrySnap.data() as Record<string, unknown>) });
+        if (liveEntry.active === false || liveEntry.isReversed === true) throw new Error("This payment record has already been reversed.");
+        const agentRef = doc(db, paymentAgentPath(BUSINESS_ID, liveEntry.agentId));
+        const agentSnap = await tx.get(agentRef);
+        if (!agentSnap.exists()) throw new Error("Payment agent not found.");
+        const currentAgent = paymentAgentFromFirestore({ id: agentSnap.id, ...(agentSnap.data() as Record<string, unknown>) });
+        const creditCreated = clamp(liveEntry.creditCreated ?? 0);
+        if (clamp(currentAgent.creditBalance ?? 0) < creditCreated) {
+          throw new Error("This payment cannot be deleted because its credit has already been used in later transactions.");
+        }
+        const updatedAgent: PaymentAgent = {
+          ...currentAgent,
+          currentDuePayable: clamp((currentAgent.currentDuePayable ?? 0) + clamp(liveEntry.dueReduced ?? 0)),
+          currentPayable: clamp((currentAgent.currentPayable ?? currentAgent.currentDuePayable ?? 0) + clamp(liveEntry.dueReduced ?? 0)),
+          creditBalance: clamp((currentAgent.creditBalance ?? 0) - creditCreated),
+          totalPaidAmount: clamp((currentAgent.totalPaidAmount ?? 0) - clamp(liveEntry.amount)),
           updatedAt: now,
-          paymentDate: now,
-          reversalOfId: currentEntry.id,
-          active: true,
-          isReversed: false,
-        }),
-      );
-    });
-    const refreshedEntry = await getDoc(entryRef);
-    const refreshed = refreshedEntry.exists() ? paymentAgentLedgerEntryFromFirestore({ id: refreshedEntry.id, ...(refreshedEntry.data() as Record<string, unknown>) }) : null;
-    const targetAgentId = refreshed?.agentId || "";
-    if (!targetAgentId) throw new Error("Payment agent not found after deleting payment.");
-    return syncPaymentAgentFinanceFromDb(targetAgentId);
+        };
+        const reversalRef = doc(collection(db, paymentAgentLedgerPath(BUSINESS_ID)));
+        tx.set(agentRef, paymentAgentToFirestore(updatedAgent), { merge: true });
+        tx.set(entryRef, { active: false, isReversed: true, updatedAt: now }, { merge: true });
+        tx.set(
+          reversalRef,
+          paymentAgentLedgerEntryToFirestore({
+            id: reversalRef.id,
+            agentId: liveEntry.agentId,
+            type: "agent_payment_reversal",
+            amount: clamp(liveEntry.amount),
+            dueReduced: clamp(liveEntry.dueReduced ?? 0),
+            creditCreated,
+            note: `Reversal of payment${liveEntry.note ? `: ${liveEntry.note}` : ""}`,
+            paymentMethod: liveEntry.paymentMethod,
+            createdAt: now,
+            updatedAt: now,
+            paymentDate: now,
+            reversalOfId: liveEntry.id,
+            active: true,
+            isReversed: false,
+          }),
+        );
+      });
+      return syncPaymentAgentFinanceFromDb(currentEntry.agentId);
+    }
+
+    if (currentEntry.type !== "order_settlement") {
+      throw new Error("Only active manual payments or exact modern order-linked settlements can be deleted from this ledger.");
+    }
+    if (currentEntry.active === false || currentEntry.isReversed === true) {
+      throw new Error("This settlement row is already inactive.");
+    }
+    if (!currentEntry.sourceOrderId || !currentEntry.sourcePaymentAgentSplitId) {
+      throw new Error("This settlement requires legacy repair before it can be deleted.");
+    }
+
+    const { ordersFirebaseService } = await import("@/services/firebase/ordersFirebaseService");
+    const sourceOrder = await ordersFirebaseService.getOrderById(currentEntry.sourceOrderId);
+    if (!sourceOrder) {
+      throw new Error("This settlement requires legacy repair because the source order no longer exists.");
+    }
+
+    const matchingEvents = (sourceOrder.paymentAgentPaymentEvents ?? []).filter((event) => event.id === currentEntry.sourcePaymentAgentSplitId);
+    const matchingSplits = getOrderPaymentAgentSplits(sourceOrder).filter((split) => split.id === currentEntry.sourcePaymentAgentSplitId);
+    if (matchingEvents.length !== 1 || matchingSplits.length !== 1) {
+      throw new Error("This settlement requires legacy repair because it cannot be matched to one exact saved payment event.");
+    }
+
+    const linkedEvent = matchingEvents[0]!;
+    const linkedSplit = matchingSplits[0]!;
+    const linkedSplitAgentId = getPaymentAgentSplitAgentId(linkedSplit);
+    const linkedEventAgentId = (linkedEvent.paymentAgentId || linkedEvent.paymentBy || "").trim();
+    if (!linkedSplitAgentId || linkedSplitAgentId !== currentEntry.agentId || linkedEventAgentId !== currentEntry.agentId) {
+      throw new Error("This settlement requires legacy repair because the saved event linkage is not exact.");
+    }
+
+    const remainingEvents = (sourceOrder.paymentAgentPaymentEvents ?? []).filter((event) => event.id !== currentEntry.sourcePaymentAgentSplitId);
+    const remainingSplits = getOrderPaymentAgentSplits(sourceOrder).filter((split) => split.id !== currentEntry.sourcePaymentAgentSplitId);
+    const nextOrderBase = syncLegacyPaymentAgentFieldsFromSplits(sourceOrder, remainingSplits, remainingEvents);
+    const totalAmount = orderTotal(nextOrderBase);
+    const paidAmount = calculateOrderAgentPaidTotal(remainingSplits);
+    const dueAmount = calculateOrderRemainingPayable(totalAmount, remainingSplits);
+    const updatedOrder: Order = {
+      ...nextOrderBase,
+      paidAmount,
+      dueAmount,
+      paymentStatus: getOrderPaymentStatusFromDue(totalAmount, dueAmount),
+      paymentAgentSettlementSnapshot: undefined,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const savedOrder = await ordersFirebaseService.upsertOrder(updatedOrder);
+    await paymentAgentsFirebaseService.applyOrderSettlement?.(savedOrder);
+    const refreshedAgent = await paymentAgentsFirebaseService.getPaymentAgentById(currentEntry.agentId);
+    if (!refreshedAgent) throw new Error("Payment agent not found after deleting linked order payment.");
+    return refreshedAgent;
   },
   async listPaymentAgentLedger(agentId?: string) {
     const { paymentAgentLedgerFirebaseService } = await import("@/services/firebase/paymentAgentLedgerFirebaseService");

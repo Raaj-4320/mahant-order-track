@@ -19,7 +19,7 @@ type Props = {
   onClose: () => void;
   onExport?: () => void;
   onAddPayment: (input: { paymentDate: string; amount: number; paymentMethod?: string; note?: string; idempotencyKey?: string }) => Promise<void>;
-  onDeletePayment: (entryId: string) => Promise<void>;
+  onDeleteLedgerEntry: (input: { entryId: string; kind: "manual_payment" | "order_linked" }) => Promise<void>;
 };
 
 const formatDateLabel = (value?: string) => {
@@ -27,7 +27,7 @@ const formatDateLabel = (value?: string) => {
   return formatIndianDate(value);
 };
 
-export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExport, onAddPayment, onDeletePayment }: Props) {
+export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExport, onAddPayment, onDeleteLedgerEntry }: Props) {
   const PAGE_SIZE = 100;
   const [addPaymentOpen, setAddPaymentOpen] = useState(false);
   const [transactionsPage, setTransactionsPage] = useState(1);
@@ -100,9 +100,21 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
     setDeletingPaymentId(entryId);
     setActionError(null);
     try {
-      await onDeletePayment(entryId);
+      await onDeleteLedgerEntry({ entryId, kind: "manual_payment" });
     } catch (nextError) {
       setActionError(nextError instanceof Error ? nextError.message : "Could not delete payment.");
+    } finally {
+      setDeletingPaymentId((current) => (current === entryId ? null : current));
+    }
+  };
+
+  const deleteTransaction = async (entryId: string) => {
+    setDeletingPaymentId(entryId);
+    setActionError(null);
+    try {
+      await onDeleteLedgerEntry({ entryId, kind: "order_linked" });
+    } catch (nextError) {
+      setActionError(nextError instanceof Error ? nextError.message : "Could not delete linked payment transaction.");
     } finally {
       setDeletingPaymentId((current) => (current === entryId ? null : current));
     }
@@ -208,6 +220,7 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
                       <th className="px-3 py-2 text-left">Type</th>
                       <th className="px-3 py-2 text-right">Amount</th>
                       <th className="px-3 py-2 text-right">Available Credit After Entry</th>
+                      <th className="px-3 py-2 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,9 +229,36 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
                           <td className="px-3 py-2.5 leading-tight">{formatDateLabel(row.date)}</td>
                           <td className="px-3 py-2.5 font-semibold leading-tight">{row.orderNumber}</td>
                           <td className="px-3 py-2.5 leading-tight">{row.customer}</td>
-                          <td className="px-3 py-2.5 leading-tight text-fg-subtle">{row.type}</td>
+                          <td className="px-3 py-2.5 leading-tight text-fg-subtle">
+                            <div className="flex items-center gap-2">
+                              <span>{row.type}</span>
+                              {row.historyLabel ? (
+                                <span className="rounded-full border border-border bg-bg-subtle px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-fg-subtle">
+                                  {row.historyLabel}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
                           <td className="px-3 py-2.5 text-right font-semibold leading-tight tabular-nums text-fg">{formatAmount(row.amount)}</td>
                           <td className="px-3 py-2.5 text-right font-semibold leading-tight tabular-nums text-emerald-700">{formatAmount(row.runningCreditLeft)}</td>
+                          <td className="px-3 py-2.5 text-right">
+                            {row.canDelete && row.sourceLedgerEntryId ? (
+                              <button
+                                type="button"
+                                className="inline-flex items-center justify-end gap-1 whitespace-nowrap text-[12px] font-medium text-[var(--danger)] transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
+                                disabled={deletingPaymentId === row.sourceLedgerEntryId}
+                                onClick={() => {
+                                  if (!window.confirm(row.deleteConfirmMessage || "Delete this linked payment transaction?")) return;
+                                  void deleteTransaction(row.sourceLedgerEntryId!);
+                                }}
+                              >
+                                <Trash2 size={13} />
+                                {deletingPaymentId === row.sourceLedgerEntryId ? "..." : "Delete"}
+                              </button>
+                            ) : (
+                              <span className="text-[12px] font-medium text-fg-subtle">-</span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

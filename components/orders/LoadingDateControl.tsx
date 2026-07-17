@@ -14,6 +14,7 @@ type Props = {
   compact?: boolean;
   buttonClassName?: string;
   portalWidth?: number;
+  displayLabel?: string;
 };
 
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
@@ -36,8 +37,8 @@ const parseIsoDate = (iso?: string) => {
 const sameDay = (left: Date | null, right: Date | null) =>
   Boolean(left && right && left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate());
 
-export function LoadingDateControl({ value, onChange, disabled = false, debugOrderId, compact = false, buttonClassName, portalWidth = 260 }: Props) {
-  const label = useMemo(() => (value ? formatIndianDate(value) : "Set date"), [value]);
+export function LoadingDateControl({ value, onChange, disabled = false, debugOrderId, compact = false, buttonClassName, portalWidth = 260, displayLabel }: Props) {
+  const label = useMemo(() => displayLabel ?? (value ? formatIndianDate(value) : "Set date"), [displayLabel, value]);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const selectedDate = useMemo(() => parseIsoDate(value), [value]);

@@ -22,6 +22,7 @@ const warnedAccountingKeys = new Set<string>();
 export type PaymentAgentAccountingTransactionType =
   | "Advance Given"
   | "Credit Used For Order"
+  | "Order Payment"
   | "Pending Order Amount"
   | "Credit Returned"
   | "Balance Adjustment";
@@ -57,6 +58,13 @@ export type PaymentAgentAccountingTransactionRow = {
   notes: string;
   runningCreditLeft: number;
   createdSortAt?: string;
+  sourceLedgerEntryId?: string;
+  sourceLedgerEntryType?: PaymentAgentLedgerEntry["type"];
+  sourceOrderId?: string;
+  sourcePaymentAgentSplitId?: string;
+  canDelete?: boolean;
+  deleteConfirmMessage?: string;
+  historyLabel?: string;
 };
 
 export type PaymentAgentAccountingPaymentRow = {
@@ -95,7 +103,7 @@ type ReplayEvent = {
   id: string;
   date: string;
   createdSortAt?: string;
-  kind: "opening" | "payment" | "usage" | "pending" | "reversal" | "adjustment";
+  kind: "opening" | "payment" | "usage" | "order_payment" | "pending" | "reversal" | "adjustment";
   orderId?: string;
   orderNumber?: string;
   customer?: string;
@@ -106,9 +114,47 @@ type ReplayEvent = {
   paymentId?: string;
   creditDelta: number;
   usedDelta: number;
+  ledgerEntry?: PaymentAgentLedgerEntry;
 };
 
 const isEntryActive = (entry: PaymentAgentLedgerEntry) => entry.active !== false && entry.isReversed !== true;
+
+const buildOrderLinkedDeleteMetadata = (
+  entry: PaymentAgentLedgerEntry,
+  linkedOrder: Order | null,
+) => {
+  if (entry.type !== "order_settlement") {
+    return {
+      canDelete: false,
+      deleteConfirmMessage: undefined,
+      historyLabel: entry.type === "order_settlement_reversal" ? "Reversal" : undefined,
+    };
+  }
+  if (!linkedOrder || !entry.sourceOrderId || !entry.sourcePaymentAgentSplitId) {
+    return { canDelete: false, deleteConfirmMessage: undefined, historyLabel: undefined };
+  }
+  if ((entry.id || "").startsWith("snapshot-")) {
+    return { canDelete: false, deleteConfirmMessage: undefined, historyLabel: "Derived" };
+  }
+  const matchingEvents = (linkedOrder.paymentAgentPaymentEvents ?? []).filter((event) => event.id === entry.sourcePaymentAgentSplitId);
+  const matchingSplits = getOrderPaymentAgentSplits(linkedOrder).filter((split) => split.id === entry.sourcePaymentAgentSplitId);
+  const exactEvent = matchingEvents.length === 1 ? matchingEvents[0]! : null;
+  const exactSplit = matchingSplits.length === 1 ? matchingSplits[0]! : null;
+  const exactAgentMatch = Boolean(
+    exactSplit
+    && exactEvent
+    && getPaymentAgentSplitAgentId(exactSplit) === entry.agentId
+    && (exactEvent.paymentAgentId || exactEvent.paymentBy) === entry.agentId,
+  );
+  if (!exactAgentMatch) {
+    return { canDelete: false, deleteConfirmMessage: undefined, historyLabel: undefined };
+  }
+  return {
+    canDelete: true,
+    deleteConfirmMessage: `Delete this linked payment transaction? This will remove the exact Payment Agent payment from order ${linkedOrder.number || linkedOrder.orderNumber || "-"}.`,
+    historyLabel: undefined,
+  };
+};
 
 const pickLatestByKey = (entries: PaymentAgentLedgerEntry[], keyBuilder: (entry: PaymentAgentLedgerEntry) => string) => {
   const byKey = new Map<string, PaymentAgentLedgerEntry>();
@@ -253,6 +299,7 @@ const buildReplayEvents = (summaryBase: Pick<PaymentAgentAccountingSummary, "age
     const orderNumber = entry.sourceOrderNumber || linkedOrder?.number || linkedOrder?.orderNumber || "-";
     const customer = getOrderCustomerSummary(linkedOrder, summaryBase.customers);
     const usedAmount = clamp(entry.creditUsed ?? 0);
+    const paidTowardOrder = Math.max(0, clamp(entry.payableAfterCredit ?? 0) - clamp(entry.remainingPayable ?? 0));
     const pendingAmount = clamp(entry.remainingPayable ?? 0);
     const adjustmentAmount = clamp(entry.newCreditCreated ?? 0);
 
@@ -269,6 +316,24 @@ const buildReplayEvents = (summaryBase: Pick<PaymentAgentAccountingSummary, "age
         notes: `Credit used for order ${orderNumber}`,
         creditDelta: -usedAmount,
         usedDelta: usedAmount,
+        ledgerEntry: entry,
+      });
+    }
+
+    if (paidTowardOrder > 0) {
+      events.push({
+        id: `${entry.id}-order-payment`,
+        date: entryTime(entry),
+        createdSortAt: entry.createdAt || entry.updatedAt || entryTime(entry),
+        kind: "order_payment",
+        orderId: entry.sourceOrderId || linkedOrder?.id,
+        orderNumber,
+        customer,
+        amount: paidTowardOrder,
+        notes: `Payment applied to order ${orderNumber}`,
+        creditDelta: 0,
+        usedDelta: 0,
+        ledgerEntry: entry,
       });
     }
 
@@ -285,6 +350,7 @@ const buildReplayEvents = (summaryBase: Pick<PaymentAgentAccountingSummary, "age
         notes: `Pending amount after credit/payment for order ${orderNumber}`,
         creditDelta: -pendingAmount,
         usedDelta: 0,
+        ledgerEntry: entry,
       });
     }
 
@@ -301,6 +367,7 @@ const buildReplayEvents = (summaryBase: Pick<PaymentAgentAccountingSummary, "age
         notes: `Order created additional advance balance for ${orderNumber}`,
         creditDelta: adjustmentAmount,
         usedDelta: -adjustmentAmount,
+        ledgerEntry: entry,
       });
     }
   });
@@ -321,6 +388,7 @@ const buildReplayEvents = (summaryBase: Pick<PaymentAgentAccountingSummary, "age
       notes: entry.note?.trim() || "Reversal of previous settlement",
       creditDelta: restoredAmount,
       usedDelta: -restoredAmount,
+      ledgerEntry: entry,
     });
   });
 
@@ -333,6 +401,7 @@ const buildReplayEvents = (summaryBase: Pick<PaymentAgentAccountingSummary, "age
 
 const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "agent" | "matchedOrders" | "customers" | "activeSettlementEntries" | "activePaymentEntries" | "reversalEntries">) => {
   const replayEvents = buildReplayEvents(summaryBase);
+  const orderById = new Map(summaryBase.matchedOrders.map((order) => [order.id, order]));
   const transactionRows: PaymentAgentAccountingTransactionRow[] = [];
   const paymentRows: PaymentAgentAccountingPaymentRow[] = [];
   const runningBalanceByPaymentId = new Map<string, number>();
@@ -359,7 +428,7 @@ const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "ag
       runningBalanceByPaymentId.set(event.paymentId, runningCredit);
     }
 
-    if (event.kind === "usage" || event.kind === "pending" || event.kind === "adjustment" || event.kind === "reversal") {
+    if (event.kind === "usage" || event.kind === "order_payment" || event.kind === "pending" || event.kind === "adjustment" || event.kind === "reversal") {
       const displayAmount = event.kind === "pending" ? uncoveredAmount : event.amount;
       if (event.kind === "pending" && displayAmount <= 0) {
         return;
@@ -372,6 +441,8 @@ const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "ag
         type:
           event.kind === "usage"
             ? "Credit Used For Order"
+            : event.kind === "order_payment"
+              ? "Order Payment"
             : event.kind === "pending"
               ? "Pending Order Amount"
               : event.kind === "adjustment"
@@ -381,6 +452,20 @@ const buildCanonicalRows = (summaryBase: Pick<PaymentAgentAccountingSummary, "ag
         notes: event.notes,
         runningCreditLeft: runningCredit,
         createdSortAt: event.createdSortAt,
+        sourceLedgerEntryId: event.ledgerEntry?.id,
+        sourceLedgerEntryType: event.ledgerEntry?.type,
+        sourceOrderId: event.ledgerEntry?.sourceOrderId || event.orderId,
+        sourcePaymentAgentSplitId: event.ledgerEntry?.sourcePaymentAgentSplitId,
+        ...buildOrderLinkedDeleteMetadata(
+          event.ledgerEntry ?? {
+            id: "",
+            agentId: "",
+            type: "order_settlement_reversal",
+            amount: 0,
+            createdAt: "",
+          },
+          orderById.get(event.ledgerEntry?.sourceOrderId || event.orderId || "") || null,
+        ),
       });
     }
   });

@@ -512,7 +512,7 @@ export default function PaymentAgentsPage() {
   const activeLedgerError = ledgerErrors[ALL_LEDGER_ROWS_KEY] || null;
 
   const refreshPaymentAgentFinanceView = async () => {
-    await reloadPaymentAgents();
+    await Promise.all([reloadPaymentAgents(), reloadOrders()]);
     const loaded = await listPaymentAgentLedger();
     setLedgerRows((prev) => ({ ...prev, [ALL_LEDGER_ROWS_KEY]: loaded }));
   };
@@ -710,13 +710,18 @@ export default function PaymentAgentsPage() {
     }
   };
 
-  const handleLedgerPaymentDelete = async (entryId: string) => {
+  const handleLedgerEntryDelete = async (input: { entryId: string; kind: "manual_payment" | "order_linked" }) => {
     try {
-      await deletePaymentAgentLedgerEntry(entryId);
+      await deletePaymentAgentLedgerEntry(input.entryId);
       await refreshPaymentAgentFinanceView();
-      pushToast({ tone: "success", text: "Payment deleted and reversed." });
+      pushToast({
+        tone: "success",
+        text: input.kind === "order_linked"
+          ? "Linked payment transaction removed from the order and settlement was reconciled."
+          : "Payment deleted and reversed.",
+      });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not delete payment.";
+      const message = error instanceof Error ? error.message : input.kind === "order_linked" ? "Could not delete linked payment transaction." : "Could not delete payment.";
       pushToast({ tone: "danger", text: message });
       throw error;
     }
@@ -1112,7 +1117,7 @@ export default function PaymentAgentsPage() {
             onClose={() => setLedgerAgent(null)}
             onExport={exportLedgerStatement}
             onAddPayment={(input) => (activeLedgerSummary ? handleLedgerPayment(activeLedgerSummary.agent.id, input) : Promise.resolve())}
-            onDeletePayment={handleLedgerPaymentDelete}
+            onDeleteLedgerEntry={handleLedgerEntryDelete}
           />
 
           {repairReportOpen ? (
