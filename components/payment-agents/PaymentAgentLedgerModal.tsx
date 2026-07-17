@@ -48,6 +48,18 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
   const transactionRows = summary?.transactionRows ?? [];
   const paymentRows = summary?.paymentRows ?? [];
   const orderRows = summary?.orderRows ?? [];
+  const transactionTotal = useMemo(
+    () => transactionRows.reduce((sum, row) => sum + row.amount, 0),
+    [transactionRows],
+  );
+  const paymentTotal = useMemo(
+    () => paymentRows.reduce((sum, row) => sum + row.amount, 0),
+    [paymentRows],
+  );
+  const ordersTotal = useMemo(
+    () => orderRows.reduce((sum, row) => sum + (row.orderAmount ?? 0), 0),
+    [orderRows],
+  );
   const pagedTransactionRows = useMemo(
     () => transactionRows.slice((transactionsPage - 1) * PAGE_SIZE, transactionsPage * PAGE_SIZE),
     [transactionRows, transactionsPage],
@@ -202,8 +214,12 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
 
           <div className="mt-3 grid min-h-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
             <section className="min-w-0 min-h-[170px] self-start overflow-hidden rounded-2xl border border-border bg-bg-card">
-              <div className="border-b border-border px-4 py-3">
+              <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
                 <div className="text-[16px] font-semibold leading-tight text-fg">Credit Activity</div>
+                <div className="text-right">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-muted">Total</div>
+                  <div className="text-[16px] font-bold leading-tight text-fg">{formatAmount(transactionTotal)}</div>
+                </div>
               </div>
               {transactionRows.length === 0 ? (
                 <div className="px-4 py-8 text-center text-[12px] text-fg-subtle">
@@ -273,6 +289,8 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
                 <div>
                   <div className="text-[16px] font-semibold leading-tight text-fg">Advance Payments</div>
                   <div className="mt-0.5 text-[11px] leading-tight text-fg-subtle">Opening balance and manual payments added for this payment agent.</div>
+                  <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-muted">Total</div>
+                  <div className="text-[16px] font-bold leading-tight text-fg">{formatAmount(paymentTotal)}</div>
                 </div>
                 <Button size="sm" variant="secondary" onClick={() => setAddPaymentOpen(true)}>
                   <Plus size={14} />
@@ -326,8 +344,12 @@ export function PaymentAgentLedgerModal({ open, summary, error, onClose, onExpor
           </div>
 
           <section className="mt-3 min-w-0 overflow-hidden rounded-2xl border border-border bg-bg-card">
-            <div className="border-b border-border px-4 py-3">
+            <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="text-[16px] font-semibold leading-tight text-fg">Orders</div>
+              <div className="text-right">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-muted">Total</div>
+                <div className="text-[16px] font-bold leading-tight text-fg">{formatAmount(ordersTotal)}</div>
+              </div>
             </div>
             {orderRows.length === 0 ? (
               <div className="px-4 py-8 text-center text-[12px] text-fg-subtle">No linked orders found for this payment agent.</div>

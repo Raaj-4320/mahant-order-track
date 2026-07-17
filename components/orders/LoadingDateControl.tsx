@@ -38,21 +38,29 @@ const sameDay = (left: Date | null, right: Date | null) =>
   Boolean(left && right && left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate());
 
 export function LoadingDateControl({ value, onChange, disabled = false, debugOrderId, compact = false, buttonClassName, portalWidth = 260, displayLabel }: Props) {
-  const label = useMemo(() => displayLabel ?? (value ? formatIndianDate(value) : "Set date"), [displayLabel, value]);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const selectedDate = useMemo(() => parseIsoDate(value), [value]);
+  const [previewValue, setPreviewValue] = useState<string | undefined>(value);
+  const selectedDate = useMemo(() => parseIsoDate(previewValue), [previewValue]);
+  const label = useMemo(
+    () => (previewValue ? formatIndianDate(previewValue) : displayLabel ?? "Set date"),
+    [displayLabel, previewValue],
+  );
   const [viewMonth, setViewMonth] = useState(() => {
     const seed = parseIsoDate(value) ?? new Date();
     return new Date(seed.getFullYear(), seed.getMonth(), 1);
   });
 
   useEffect(() => {
+    setPreviewValue(value);
+  }, [value]);
+
+  useEffect(() => {
     if (!open) {
-      const seed = parseIsoDate(value) ?? new Date();
+      const seed = parseIsoDate(previewValue) ?? new Date();
       setViewMonth(new Date(seed.getFullYear(), seed.getMonth(), 1));
     }
-  }, [value, open]);
+  }, [previewValue, open]);
 
   const monthLabel = useMemo(
     () => viewMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
@@ -72,8 +80,9 @@ export function LoadingDateControl({ value, onChange, disabled = false, debugOrd
 
   const handleSelectDate = (day: Date) => {
     const emitted = toIsoDate(day);
-onChange(emitted);
-setOpen(false);
+    setPreviewValue(emitted);
+    onChange(emitted);
+    setOpen(false);
   };
 
   useEffect(() => {
@@ -173,7 +182,8 @@ setOpen(false);
               className="rounded-md border border-border px-2 py-1 text-[11.5px] hover:bg-bg-subtle"
               onMouseDown={(event) => {
                 event.preventDefault();
-onChange(undefined);
+                setPreviewValue(undefined);
+                onChange(undefined);
                 setOpen(false);
               }}
             >

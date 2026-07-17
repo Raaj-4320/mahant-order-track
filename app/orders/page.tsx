@@ -313,13 +313,13 @@ const createSaveTimingProfile = (label: string, meta?: Record<string, unknown>) 
   return { mark, flush };
 };
 
-const STATUS_OPTIONS_WITH_DATE: Array<{ value: Order["status"]; label: string }> = [
+const ROW_STATUS_OPTIONS: Array<{ value: Order["status"]; label: string }> = [
+  { value: "saved", label: "Saved" },
   { value: "packed", label: "Loaded" },
   { value: "received", label: "Received" },
   { value: "delayed", label: "Delayed" },
   { value: "cancelled", label: "Cancelled" },
 ];
-const STATUS_OPTIONS_NO_DATE: Array<{ value: Order["status"]; label: string }> = [{ value: "saved", label: "Saved" }];
 
 const summarizeOrderForLog = (o: Order) => ({
   id: o.id,
@@ -1255,22 +1255,11 @@ export default function OrdersPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    const shouldRebuildPaymentAgentState = financeFieldsChanged(order, loadingDateUpdatedOrder);
-    const beforeEligible = isOrderEligibleForCreditSettlement(order);
     setLineLoadingDateModal((current) => (current ? { ...current, saving: true } : current));
     try {
-      const updatedOrder = shouldRebuildPaymentAgentState
-        ? await rebuildOrderPaymentAgentStateForSave(loadingDateUpdatedOrder, resolvePaymentAgentEventsForSave)
-        : preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
+      const updatedOrder = preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
       if (isFirebaseOrdersMode) {
         await upsertFirebaseOrder(updatedOrder);
-        if (shouldRebuildPaymentAgentState) {
-          const afterEligible = isOrderEligibleForCreditSettlement(updatedOrder);
-          if (beforeEligible !== afterEligible) {
-            if (afterEligible) await applyOrderSettlement(updatedOrder);
-            else await reverseOrderSettlement(updatedOrder);
-          }
-        }
       } else {
         upsertOrder(updatedOrder);
         await recalculateFromOrders(orders.filter((entry) => entry.id !== updatedOrder.id).concat(updatedOrder));
@@ -2170,28 +2159,12 @@ export default function OrdersPage() {
     const current = normalizeComposerOrderForComparison(draft);
     return JSON.stringify(current) !== JSON.stringify(composerBaseline);
   };
-  const resolveStatusOptions = (order: Order, rowValue: RowEditState) => {
-    const options = rowValue.loadingDate ? STATUS_OPTIONS_WITH_DATE : STATUS_OPTIONS_NO_DATE;
-    return options;
-  };
+  const resolveStatusOptions = (_order: Order, _rowValue: RowEditState) => ROW_STATUS_OPTIONS;
 
   const setRowEdit = (order: Order, patch: Partial<Pick<RowEditState, "loadingDate" | "status">>, trace: "date_selected" | "status_selected") => {
     setRowEdits((prev) => {
       const current = prev[order.id] ?? { loadingDate: order.loadingDate, status: order.status, saving: false };
       const next = { ...current, ...patch } as RowEditState;
-      if (trace === "date_selected") {
-        if (next.loadingDate) {
-          next.status = "packed";
-        } else {
-          next.status = "saved";
-        }
-      }
-      if (trace === "status_selected" && !next.loadingDate && next.status !== "saved") {
-        next.status = "saved";
-      }
-      if (trace === "status_selected" && next.loadingDate && next.status === "saved") {
-        next.status = "packed";
-      }
       const dirty = next.loadingDate !== order.loadingDate || next.status !== order.status;
       if (!dirty && !current.saving) {
         const copy = { ...prev };
@@ -2217,22 +2190,11 @@ export default function OrdersPage() {
       updatedAt: new Date().toISOString(),
       lines: order.lines.map((line) => ({ ...line, loadingDate: pending.loadingDate || "" })),
     };
-    const shouldRebuildPaymentAgentState = financeFieldsChanged(order, loadingDateUpdatedOrder);
-    const beforeEligible = isOrderEligibleForCreditSettlement(order);
     setRowEdits((prev) => ({ ...prev, [order.id]: { ...pending, saving: true } }));
 try {
-      const updated = shouldRebuildPaymentAgentState
-        ? await rebuildOrderPaymentAgentStateForSave(loadingDateUpdatedOrder, resolvePaymentAgentEventsForSave)
-        : preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
+      const updated = preserveOrderPaymentAgentState(order, loadingDateUpdatedOrder);
       if (isFirebaseOrdersMode) {
         await upsertFirebaseOrder(updated);
-        if (shouldRebuildPaymentAgentState) {
-          const afterEligible = isOrderEligibleForCreditSettlement(updated);
-          if (beforeEligible !== afterEligible) {
-            if (afterEligible) await applyOrderSettlement(updated);
-            else await reverseOrderSettlement(updated);
-          }
-        }
       } else {
         upsertOrder(updated);
         await recalculateFromOrders(orders.filter((x) => x.id !== updated.id).concat(updated));
@@ -3688,16 +3650,16 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                   const customerMissing = isMissingCustomerDisplay(customerName);
                   const loadingCoverage = getOrderLoadingDateCoverage(order);
                   const loadingDateDisplayState = getOrderLoadingDateDisplayState(order, rowValue.loadingDate);
-                  const loadingDateDisplayLabel = loadingDateDisplayState.kind === "single"
-                    ? formatDate(loadingDateDisplayState.date)
+                  const loadingDateControlValue = rowValue.loadingDate;
+                  const loadingDateDisplayLabel = loadingDateControlValue
+                    ? formatDate(loadingDateControlValue)
                     : loadingDateDisplayState.kind === "multiple"
                       ? "Multiple dates"
                       : loadingDateDisplayState.kind === "partial"
                         ? "Partial"
-                        : "Set date";
-                  const loadingDateControlValue = loadingDateDisplayState.kind === "single"
-                    ? loadingDateDisplayState.date
-                    : rowValue.loadingDate;
+                        : loadingDateDisplayState.kind === "single"
+                          ? formatDate(loadingDateDisplayState.date)
+                          : "Set date";
 
                   return <div
                     key={row.key}
