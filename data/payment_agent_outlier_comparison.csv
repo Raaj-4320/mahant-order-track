@@ -1,0 +1,6071 @@
+﻿group,orderNumber,documentId,masterOrderId,status,paymentStatus,date,loadingDate,lineCount,paymentAgentId,paymentAgentName,paymentBy,paymentByName,hasPaymentAgentSnapshot,hasPaymentAgentSettlementSnapshot,splitCount,eventCount,hasSplitSettlementSnapshots,hasSplitPayments,grandTotal,dueAmount,paidAmount,paidToPaymentAgentNow,settlement_paymentAgentId,settlement_paymentAgentName,settlement_existingCredit,settlement_creditUsed,settlement_payableAfterCredit,settlement_remainingPayable,settlement_resultingCreditBalance,settlement_status,dependency_affectedPaymentAgentIds,dependency_paymentAgentLedgerEntryIds,dependency_raw,lifecycle_linkedPaymentAgentIds,lifecycle_linkedLedgerEntryIds,lifecycle_linkedReferenceIds,lifecycle_linkedProductIds,lifecycle_linkedCustomerIds,lifecycle_raw,paymentAgentSnapshot_raw,paymentAgentSettlementSnapshot_raw,paymentAgentSplits_raw,paymentAgentPaymentEvents_raw,lines_raw,rawOrderJson
+outlier,VD-12,ord-1781274070451,ord-1781274070451,saved,pending,2026-06-12,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,5040,5040,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,5040,0,0,244960,credit,1,1,"{
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781274070451-ln-k80mknf""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-wxid-bk797kimqo6c12""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-chair-leg-heavy""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781274070451""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-9-5-gram-l-size""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-uday""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-12""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781274070451-ln-k80mknf""
+  ]
+}",0,2,3,1,0,"{
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedPaymentAgentIds"": [],
+  ""linkedWechatIds"": [
+    ""wechatId-wxid-bk797kimqo6c12""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781274070451-ln-k80mknf"",
+    ""order-settlement-ord-1781274070451""
+  ],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-12"",
+    ""marka-vd-chair-leg-heavy"",
+    ""detail-9-5-gram-l-size""
+  ],
+  ""reusable"": false,
+  ""linkedProductIds"": [
+    ""order-line-ord-1781274070451-ln-k80mknf""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": []
+}","{
+  ""code"": ""AG-721"",
+  ""id"": ""pa-1781514693640"",
+  ""name"": ""KNITTING ITEM BOSS""
+}","{
+  ""status"": ""credit"",
+  ""createdAt"": ""2026-06-12T14:22:04.361Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""existingCredit"": 250000,
+  ""creditUsed"": 5040,
+  ""orderTotal"": 5040,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-17T13:13:49.729Z"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 244960
+}",[],[],"[
+  {
+    ""detail3"": """",
+    ""detail1"": ""9.5 GRAM "",
+    ""photoUrl"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781274071/tradeflow/orders/yiv8mq4v1uk6p1vjrt50.png"",
+    ""detail2"": ""L SIZE "",
+    ""pcsPerCtn"": 1000,
+    ""id"": ""ln-k80mknf"",
+    ""notes"": """",
+    ""details"": ""9.5 GRAM / L SIZE"",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 0.72,
+    ""marka"": ""VD - CHAIR LEG HEAVY "",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""UDAY"",
+    ""totalCtns"": 7,
+    ""productId"": """",
+    ""customerSnapshot"": {
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY"",
+      ""code"": ""CUS-8228""
+    },
+    ""supplierName"": """",
+    ""customerId"": ""customer-uday"",
+    ""productSnapshot"": """"
+  }
+]","{
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""wxid_bk797kimqo6c12"",
+  ""status"": ""saved"",
+  ""createdAt"": ""2026-06-12T14:21:19.046Z"",
+  ""orderPrefix"": ""VD-"",
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""code"": ""AG-721"",
+    ""id"": ""pa-1781514693640"",
+    ""name"": ""KNITTING ITEM BOSS""
+  },
+  ""lifecycle"": {
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedPaymentAgentIds"": [],
+    ""linkedWechatIds"": [
+      ""wechatId-wxid-bk797kimqo6c12""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781274070451-ln-k80mknf"",
+      ""order-settlement-ord-1781274070451""
+    ],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-12"",
+      ""marka-vd-chair-leg-heavy"",
+      ""detail-9-5-gram-l-size""
+    ],
+    ""reusable"": false,
+    ""linkedProductIds"": [
+      ""order-line-ord-1781274070451-ln-k80mknf""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": []
+  },
+  ""grandTotal"": 5040,
+  ""paidToPaymentAgentNow"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""id"": ""ord-1781274070451"",
+  ""subtotal"": 5040,
+  ""dueAmount"": 5040,
+  ""dependencyMap"": {
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781274070451-ln-k80mknf""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-wxid-bk797kimqo6c12""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-chair-leg-heavy""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781274070451""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-9-5-gram-l-size""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-uday""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-12""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781274070451-ln-k80mknf""
+    ]
+  },
+  ""savedAt"": ""2026-06-12T14:22:04.698Z"",
+  ""paymentStatus"": ""pending"",
+  ""loadingDate"": """",
+  ""number"": ""VD-12"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""orderSequenceNumber"": 12,
+  ""orderNumber"": ""VD-12"",
+  ""updatedAt"": ""2026-06-17T13:13:58.322Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""status"": ""credit"",
+    ""createdAt"": ""2026-06-12T14:22:04.361Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""existingCredit"": 250000,
+    ""creditUsed"": 5040,
+    ""orderTotal"": 5040,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0,
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-17T13:13:49.729Z"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 244960
+  },
+  ""date"": ""2026-06-12"",
+  ""lines"": [
+    {
+      ""detail3"": """",
+      ""detail1"": ""9.5 GRAM "",
+      ""photoUrl"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781274071/tradeflow/orders/yiv8mq4v1uk6p1vjrt50.png"",
+      ""detail2"": ""L SIZE "",
+      ""pcsPerCtn"": 1000,
+      ""id"": ""ln-k80mknf"",
+      ""notes"": """",
+      ""details"": ""9.5 GRAM / L SIZE"",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 0.72,
+      ""marka"": ""VD - CHAIR LEG HEAVY "",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""UDAY"",
+      ""totalCtns"": 7,
+      ""productId"": """",
+      ""customerSnapshot"": {
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY"",
+        ""code"": ""CUS-8228""
+      },
+      ""supplierName"": """",
+      ""customerId"": ""customer-uday"",
+      ""productSnapshot"": """"
+    }
+  ],
+  ""draftAutosavedAt"": ""2026-06-14T05:52:26.206Z"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": """",
+  ""__documentId"": ""ord-1781274070451"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781274070451""
+}"
+outlier,VD-18,ord-1781531731015,ord-1781531731015,saved,pending,2026-06-15,,2,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,8000,8000,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,8000,0,0,242000,credit,1,1,"{
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-paper-clip-white"",
+    ""marka-vd-paper-clip-black""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-uday""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-white-63-gram"",
+    ""detail-black-63-gram""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781531731015""
+  ],
+  ""previousStatus"": ""saved"",
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-18""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781531731015-ln-k80ts1n"",
+    ""order-line-ord-1781531731015-ln-devwtgx""
+  ],
+  ""createdCustomerIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781531731015-ln-k80ts1n"",
+    ""customer-receivable-ord-1781531731015-ln-devwtgx""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-txzml8888""
+  ]
+}",0,3,5,2,0,"{
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedWechatIds"": [
+    ""wechatId-txzml8888""
+  ],
+  ""linkedPaymentAgentIds"": [],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781531731015-ln-k80ts1n"",
+    ""customer-receivable-ord-1781531731015-ln-devwtgx"",
+    ""order-settlement-ord-1781531731015""
+  ],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-18"",
+    ""marka-vd-paper-clip-white"",
+    ""marka-vd-paper-clip-black"",
+    ""detail-white-63-gram"",
+    ""detail-black-63-gram""
+  ],
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781531731015-ln-k80ts1n"",
+    ""order-line-ord-1781531731015-ln-devwtgx""
+  ],
+  ""linkedCustomerIds"": []
+}","{
+  ""code"": ""AG-721"",
+  ""id"": ""pa-1781514693640"",
+  ""name"": ""KNITTING ITEM BOSS""
+}","{
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-17T13:17:17.809Z"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 242000,
+  ""orderTotal"": 8000,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0,
+  ""existingCredit"": 250000,
+  ""creditUsed"": 8000,
+  ""status"": ""credit"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""createdAt"": ""2026-06-17T13:17:17.809Z""
+}",[],[],"[
+  {
+    ""pcsPerCtn"": 100,
+    ""id"": ""ln-k80ts1n"",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702121/tradeflow/orders/qirlf9h5qcu0j5ufjbgx.png"",
+    ""detail2"": ""63 GRAM "",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""WHITE "",
+    ""customerSnapshot"": {
+      ""code"": ""CUS-8228"",
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY""
+    },
+    ""supplierName"": """",
+    ""customerId"": ""customer-uday"",
+    ""productSnapshot"": """",
+    ""totalCtns"": 20,
+    ""productId"": """",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""UDAY"",
+    ""details"": ""WHITE / 63 GRAM"",
+    ""notes"": """",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 2,
+    ""marka"": ""VD -  PAPER CLIP - WHITE  ""
+  },
+  {
+    ""photoUrl"": """",
+    ""detail1"": ""BLACK "",
+    ""detail3"": """",
+    ""id"": ""ln-devwtgx"",
+    ""pcsPerCtn"": 100,
+    ""detail2"": ""63 GRAM "",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702198/tradeflow/orders/rhshbw5oqxj9sowrlf98.png"",
+    ""customerName"": ""UDAY"",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""marka"": ""VD -  PAPER CLIP - BLACK "",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 2,
+    ""notes"": """",
+    ""details"": ""BLACK / 63 GRAM"",
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-uday"",
+    ""supplierName"": """",
+    ""customerSnapshot"": {
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY"",
+      ""code"": ""CUS-8228""
+    },
+    ""productId"": """",
+    ""totalCtns"": 20
+  }
+]","{
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSnapshot"": {
+    ""code"": ""AG-721"",
+    ""id"": ""pa-1781514693640"",
+    ""name"": ""KNITTING ITEM BOSS""
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""lifecycle"": {
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedWechatIds"": [
+      ""wechatId-txzml8888""
+    ],
+    ""linkedPaymentAgentIds"": [],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781531731015-ln-k80ts1n"",
+      ""customer-receivable-ord-1781531731015-ln-devwtgx"",
+      ""order-settlement-ord-1781531731015""
+    ],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-18"",
+      ""marka-vd-paper-clip-white"",
+      ""marka-vd-paper-clip-black"",
+      ""detail-white-63-gram"",
+      ""detail-black-63-gram""
+    ],
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781531731015-ln-k80ts1n"",
+      ""order-line-ord-1781531731015-ln-devwtgx""
+    ],
+    ""linkedCustomerIds"": []
+  },
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""Txzml8888"",
+  ""status"": ""saved"",
+  ""createdAt"": ""2026-06-15T13:55:34.432Z"",
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""subtotal"": 8000,
+  ""id"": ""ord-1781531731015"",
+  ""dueAmount"": 8000,
+  ""grandTotal"": 8000,
+  ""paidToPaymentAgentNow"": 0,
+  ""orderSequenceNumber"": 18,
+  ""dependencyMap"": {
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-paper-clip-white"",
+      ""marka-vd-paper-clip-black""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-uday""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-white-63-gram"",
+      ""detail-black-63-gram""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781531731015""
+    ],
+    ""previousStatus"": ""saved"",
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-18""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781531731015-ln-k80ts1n"",
+      ""order-line-ord-1781531731015-ln-devwtgx""
+    ],
+    ""createdCustomerIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781531731015-ln-k80ts1n"",
+      ""customer-receivable-ord-1781531731015-ln-devwtgx""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-txzml8888""
+    ]
+  },
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-17T13:17:27.395Z"",
+  ""loadingDate"": """",
+  ""number"": ""VD-18"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""updatedAt"": ""2026-06-17T13:17:27.395Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-17T13:17:17.809Z"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 242000,
+    ""orderTotal"": 8000,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0,
+    ""existingCredit"": 250000,
+    ""creditUsed"": 8000,
+    ""status"": ""credit"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""createdAt"": ""2026-06-17T13:17:17.809Z""
+  },
+  ""draftAutosavedAt"": ""2026-06-15T13:55:35.318Z"",
+  ""lines"": [
+    {
+      ""pcsPerCtn"": 100,
+      ""id"": ""ln-k80ts1n"",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702121/tradeflow/orders/qirlf9h5qcu0j5ufjbgx.png"",
+      ""detail2"": ""63 GRAM "",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""WHITE "",
+      ""customerSnapshot"": {
+        ""code"": ""CUS-8228"",
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY""
+      },
+      ""supplierName"": """",
+      ""customerId"": ""customer-uday"",
+      ""productSnapshot"": """",
+      ""totalCtns"": 20,
+      ""productId"": """",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""UDAY"",
+      ""details"": ""WHITE / 63 GRAM"",
+      ""notes"": """",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 2,
+      ""marka"": ""VD -  PAPER CLIP - WHITE  ""
+    },
+    {
+      ""photoUrl"": """",
+      ""detail1"": ""BLACK "",
+      ""detail3"": """",
+      ""id"": ""ln-devwtgx"",
+      ""pcsPerCtn"": 100,
+      ""detail2"": ""63 GRAM "",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702198/tradeflow/orders/rhshbw5oqxj9sowrlf98.png"",
+      ""customerName"": ""UDAY"",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""marka"": ""VD -  PAPER CLIP - BLACK "",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 2,
+      ""notes"": """",
+      ""details"": ""BLACK / 63 GRAM"",
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-uday"",
+      ""supplierName"": """",
+      ""customerSnapshot"": {
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY"",
+        ""code"": ""CUS-8228""
+      },
+      ""productId"": """",
+      ""totalCtns"": 20
+    }
+  ],
+  ""date"": ""2026-06-15"",
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""orderNumber"": ""VD-18"",
+  ""__documentId"": ""ord-1781531731015"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781531731015""
+}"
+outlier,VD-21,ord-1781702386104,ord-1781702386104,saved,pending,2026-06-17,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,12000,12000,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,12000,0,0,238000,credit,1,1,"{
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-21""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781702386104-ln-2hfotds""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-gap-brush""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-20-gram-weight-opp-packing""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781702386104""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-uday""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781702386104-ln-2hfotds""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-wxid-plubosrhulb622""
+  ]
+}",0,2,3,1,0,"{
+  ""linkedProductIds"": [
+    ""order-line-ord-1781702386104-ln-2hfotds""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-21"",
+    ""marka-vd-gap-brush"",
+    ""detail-20-gram-weight-opp-packing""
+  ],
+  ""reusable"": false,
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781702386104-ln-2hfotds"",
+    ""order-settlement-ord-1781702386104""
+  ],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedPaymentAgentIds"": [],
+  ""linkedWechatIds"": [
+    ""wechatId-wxid-plubosrhulb622""
+  ]
+}","{
+  ""id"": ""pa-1781514693640"",
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""code"": ""AG-721""
+}","{
+  ""status"": ""credit"",
+  ""createdAt"": ""2026-06-17T13:20:40.248Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""existingCredit"": 250000,
+  ""creditUsed"": 12000,
+  ""orderTotal"": 12000,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-17T13:20:40.248Z"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 238000
+}",[],[],"[
+  {
+    ""photoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702401/tradeflow/orders/rxabwsihopsa93whck3a.png"",
+    ""detail3"": """",
+    ""detail1"": ""20 GRAM WEIGHT"",
+    ""pcsPerCtn"": 1000,
+    ""id"": ""ln-2hfotds"",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702388/tradeflow/orders/iimutzmyeeggcuoi0zev.png"",
+    ""detail2"": ""OPP PACKING "",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""UDAY"",
+    ""details"": ""20 GRAM WEIGHT / OPP PACKING"",
+    ""notes"": """",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 0.24,
+    ""marka"": ""VD - GAP BRUSH"",
+    ""customerSnapshot"": {
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY"",
+      ""code"": ""CUS-8228""
+    },
+    ""supplierName"": """",
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-uday"",
+    ""totalCtns"": 50,
+    ""productId"": """"
+  }
+]","{
+  ""orderNumber"": ""VD-21"",
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""paymentAgentSettlementSnapshot"": {
+    ""status"": ""credit"",
+    ""createdAt"": ""2026-06-17T13:20:40.248Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""existingCredit"": 250000,
+    ""creditUsed"": 12000,
+    ""orderTotal"": 12000,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0,
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-17T13:20:40.248Z"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 238000
+  },
+  ""updatedAt"": ""2026-06-17T13:20:48.034Z"",
+  ""date"": ""2026-06-17"",
+  ""lines"": [
+    {
+      ""photoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702401/tradeflow/orders/rxabwsihopsa93whck3a.png"",
+      ""detail3"": """",
+      ""detail1"": ""20 GRAM WEIGHT"",
+      ""pcsPerCtn"": 1000,
+      ""id"": ""ln-2hfotds"",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702388/tradeflow/orders/iimutzmyeeggcuoi0zev.png"",
+      ""detail2"": ""OPP PACKING "",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""UDAY"",
+      ""details"": ""20 GRAM WEIGHT / OPP PACKING"",
+      ""notes"": """",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 0.24,
+      ""marka"": ""VD - GAP BRUSH"",
+      ""customerSnapshot"": {
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY"",
+        ""code"": ""CUS-8228""
+      },
+      ""supplierName"": """",
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-uday"",
+      ""totalCtns"": 50,
+      ""productId"": """"
+    }
+  ],
+  ""draftAutosavedAt"": """",
+  ""loadingDate"": """",
+  ""number"": ""VD-21"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""dependencyMap"": {
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-21""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781702386104-ln-2hfotds""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-gap-brush""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-20-gram-weight-opp-packing""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781702386104""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-uday""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781702386104-ln-2hfotds""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-wxid-plubosrhulb622""
+    ]
+  },
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-17T13:20:48.034Z"",
+  ""orderSequenceNumber"": 21,
+  ""grandTotal"": 12000,
+  ""paidToPaymentAgentNow"": 0,
+  ""dueAmount"": 12000,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""id"": ""ord-1781702386104"",
+  ""subtotal"": 12000,
+  ""createdAt"": ""2026-06-17T13:19:50.749Z"",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""wxid_plubosrhulb622"",
+  ""status"": ""saved"",
+  ""lifecycle"": {
+    ""linkedProductIds"": [
+      ""order-line-ord-1781702386104-ln-2hfotds""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-21"",
+      ""marka-vd-gap-brush"",
+      ""detail-20-gram-weight-opp-packing""
+    ],
+    ""reusable"": false,
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781702386104-ln-2hfotds"",
+      ""order-settlement-ord-1781702386104""
+    ],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedPaymentAgentIds"": [],
+    ""linkedWechatIds"": [
+      ""wechatId-wxid-plubosrhulb622""
+    ]
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514693640"",
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""code"": ""AG-721""
+  },
+  ""orderPrefix"": ""VD-"",
+  ""__documentId"": ""ord-1781702386104"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781702386104""
+}"
+outlier,VD-22,ord-1781702456256,ord-1781702456256,saved,pending,2026-06-17,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,6000,6000,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,6000,0,0,244000,credit,1,1,"{
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-knife-dg-gold""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-gold""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781702456256""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-22""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781702456256-ln-gj7bx35""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781702456256-ln-gj7bx35""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-cairns106""
+  ]
+}",0,2,3,1,0,"{
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-22"",
+    ""marka-vd-knife-dg-gold"",
+    ""detail-gold""
+  ],
+  ""reusable"": false,
+  ""linkedCustomerIds"": [],
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781702456256-ln-gj7bx35""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-cairns106""
+  ],
+  ""linkedPaymentAgentIds"": [],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781702456256-ln-gj7bx35"",
+    ""order-settlement-ord-1781702456256""
+  ],
+  ""status"": ""active""
+}","{
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""id"": ""pa-1781514693640"",
+  ""code"": ""AG-721""
+}","{
+  ""updatedAt"": ""2026-06-17T13:21:38.784Z"",
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""resultingCreditBalance"": 244000,
+  ""payableAfterCredit"": 0,
+  ""orderTotal"": 6000,
+  ""newCreditCreated"": 0,
+  ""remainingPayable"": 0,
+  ""paidNow"": 0,
+  ""creditUsed"": 6000,
+  ""existingCredit"": 250000,
+  ""status"": ""credit"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""createdAt"": ""2026-06-17T13:21:38.784Z""
+}",[],[],"[
+  {
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""SAWAN"",
+    ""rmbPerPcs"": 3,
+    ""supplierId"": """",
+    ""notes"": """",
+    ""details"": ""GOLD"",
+    ""marka"": ""VD - KNIFE DG - GOLD "",
+    ""customerSnapshot"": {
+      ""name"": ""SAWAN"",
+      ""id"": ""customer-sawan"",
+      ""code"": ""CUS-6073""
+    },
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-sawan"",
+    ""supplierName"": """",
+    ""totalCtns"": 4,
+    ""productId"": """",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""GOLD "",
+    ""pcsPerCtn"": 500,
+    ""id"": ""ln-gj7bx35"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702457/tradeflow/orders/swafcoijasg3mvt0v0yv.png""
+  }
+]","{
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""subtotal"": 6000,
+  ""id"": ""ord-1781702456256"",
+  ""dueAmount"": 6000,
+  ""grandTotal"": 6000,
+  ""paidToPaymentAgentNow"": 0,
+  ""orderPrefix"": ""VD-"",
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""id"": ""pa-1781514693640"",
+    ""code"": ""AG-721""
+  },
+  ""lifecycle"": {
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-22"",
+      ""marka-vd-knife-dg-gold"",
+      ""detail-gold""
+    ],
+    ""reusable"": false,
+    ""linkedCustomerIds"": [],
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781702456256-ln-gj7bx35""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-cairns106""
+    ],
+    ""linkedPaymentAgentIds"": [],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781702456256-ln-gj7bx35"",
+      ""order-settlement-ord-1781702456256""
+    ],
+    ""status"": ""active""
+  },
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""Cairns106"",
+  ""status"": ""saved"",
+  ""createdAt"": ""2026-06-17T13:21:02.692Z"",
+  ""updatedAt"": ""2026-06-17T13:21:46.335Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""updatedAt"": ""2026-06-17T13:21:38.784Z"",
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""resultingCreditBalance"": 244000,
+    ""payableAfterCredit"": 0,
+    ""orderTotal"": 6000,
+    ""newCreditCreated"": 0,
+    ""remainingPayable"": 0,
+    ""paidNow"": 0,
+    ""creditUsed"": 6000,
+    ""existingCredit"": 250000,
+    ""status"": ""credit"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""createdAt"": ""2026-06-17T13:21:38.784Z""
+  },
+  ""date"": ""2026-06-17"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""SAWAN"",
+      ""rmbPerPcs"": 3,
+      ""supplierId"": """",
+      ""notes"": """",
+      ""details"": ""GOLD"",
+      ""marka"": ""VD - KNIFE DG - GOLD "",
+      ""customerSnapshot"": {
+        ""name"": ""SAWAN"",
+        ""id"": ""customer-sawan"",
+        ""code"": ""CUS-6073""
+      },
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-sawan"",
+      ""supplierName"": """",
+      ""totalCtns"": 4,
+      ""productId"": """",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""GOLD "",
+      ""pcsPerCtn"": 500,
+      ""id"": ""ln-gj7bx35"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781702457/tradeflow/orders/swafcoijasg3mvt0v0yv.png""
+    }
+  ],
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""orderNumber"": ""VD-22"",
+  ""orderSequenceNumber"": 22,
+  ""dependencyMap"": {
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-knife-dg-gold""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-gold""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781702456256""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-22""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781702456256-ln-gj7bx35""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781702456256-ln-gj7bx35""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-cairns106""
+    ]
+  },
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-17T13:21:46.335Z"",
+  ""loadingDate"": """",
+  ""number"": ""VD-22"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""__documentId"": ""ord-1781702456256"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781702456256""
+}"
+outlier,VD-25,ord-1781703725546,ord-1781703725546,saved,pending,2026-06-17,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,4900,4900,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,4900,0,0,245100,credit,1,1,"{
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-nip-patch""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-1-pair-0-48-rmb""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781703725546""
+  ],
+  ""previousStatus"": ""saved"",
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-25""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781703725546-ln-tlo9wgo""
+  ],
+  ""createdCustomerIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781703725546-ln-tlo9wgo""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-a13859927625""
+  ]
+}",0,2,3,1,0,"{
+  ""linkedCustomerIds"": [],
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781703725546-ln-tlo9wgo""
+  ],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-25"",
+    ""marka-vd-nip-patch"",
+    ""detail-1-pair-0-48-rmb""
+  ],
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781703725546-ln-tlo9wgo"",
+    ""order-settlement-ord-1781703725546""
+  ],
+  ""status"": ""active"",
+  ""linkedPaymentAgentIds"": [],
+  ""linkedWechatIds"": [
+    ""wechatId-a13859927625""
+  ],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual""
+}","{
+  ""id"": ""pa-1781514693640"",
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""code"": ""AG-721""
+}","{
+  ""existingCredit"": 250000,
+  ""creditUsed"": 4900,
+  ""status"": ""credit"",
+  ""createdAt"": ""2026-06-17T13:43:12.866Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""updatedAt"": ""2026-06-17T14:08:54.307Z"",
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 245100,
+  ""orderTotal"": 4900,
+  ""remainingPayable"": 0,
+  ""paidNow"": 0,
+  ""newCreditCreated"": 0
+}",[],[],"[
+  {
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""customerName"": ""SAWAN"",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 0.48,
+    ""details"": ""1 PAIR - 0.48 RMB"",
+    ""notes"": """",
+    ""marka"": ""VD - NIP PATCH "",
+    ""customerSnapshot"": {
+      ""id"": ""customer-sawan"",
+      ""name"": ""SAWAN"",
+      ""code"": ""CUS-6073""
+    },
+    ""customerId"": ""customer-sawan"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""totalCtns"": 10,
+    ""productId"": """",
+    ""photoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781703735/tradeflow/orders/k4irtoqwfs852pndsolj.png"",
+    ""detail3"": """",
+    ""detail1"": ""1 PAIR - 0.48 RMB  "",
+    ""pcsPerCtn"": 1000,
+    ""id"": ""ln-tlo9wgo"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781703728/tradeflow/orders/gwnsmycdd551c4jnbs1a.png""
+  }
+]","{
+  ""paidToPaymentAgentNow"": 0,
+  ""grandTotal"": 4900,
+  ""id"": ""ord-1781703725546"",
+  ""subtotal"": 4800,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""dueAmount"": 4900,
+  ""status"": ""saved"",
+  ""wechatId"": ""A13859927625"",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""createdAt"": ""2026-06-17T13:42:09.797Z"",
+  ""orderPrefix"": ""VD-"",
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514693640"",
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""code"": ""AG-721""
+  },
+  ""lifecycle"": {
+    ""linkedCustomerIds"": [],
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781703725546-ln-tlo9wgo""
+    ],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-25"",
+      ""marka-vd-nip-patch"",
+      ""detail-1-pair-0-48-rmb""
+    ],
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781703725546-ln-tlo9wgo"",
+      ""order-settlement-ord-1781703725546""
+    ],
+    ""status"": ""active"",
+    ""linkedPaymentAgentIds"": [],
+    ""linkedWechatIds"": [
+      ""wechatId-a13859927625""
+    ],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual""
+  },
+  ""orderNumber"": ""VD-25"",
+  ""date"": ""2026-06-17"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""customerName"": ""SAWAN"",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 0.48,
+      ""details"": ""1 PAIR - 0.48 RMB"",
+      ""notes"": """",
+      ""marka"": ""VD - NIP PATCH "",
+      ""customerSnapshot"": {
+        ""id"": ""customer-sawan"",
+        ""name"": ""SAWAN"",
+        ""code"": ""CUS-6073""
+      },
+      ""customerId"": ""customer-sawan"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""totalCtns"": 10,
+      ""productId"": """",
+      ""photoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781703735/tradeflow/orders/k4irtoqwfs852pndsolj.png"",
+      ""detail3"": """",
+      ""detail1"": ""1 PAIR - 0.48 RMB  "",
+      ""pcsPerCtn"": 1000,
+      ""id"": ""ln-tlo9wgo"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781703728/tradeflow/orders/gwnsmycdd551c4jnbs1a.png""
+    }
+  ],
+  ""updatedAt"": ""2026-06-17T14:09:03.196Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""existingCredit"": 250000,
+    ""creditUsed"": 4900,
+    ""status"": ""credit"",
+    ""createdAt"": ""2026-06-17T13:43:12.866Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""updatedAt"": ""2026-06-17T14:08:54.307Z"",
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 245100,
+    ""orderTotal"": 4900,
+    ""remainingPayable"": 0,
+    ""paidNow"": 0,
+    ""newCreditCreated"": 0
+  },
+  ""shippingPrice"": 100,
+  ""lastEditedAt"": """",
+  ""savedAt"": ""2026-06-17T13:43:18.645Z"",
+  ""paymentStatus"": ""pending"",
+  ""dependencyMap"": {
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-nip-patch""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-1-pair-0-48-rmb""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781703725546""
+    ],
+    ""previousStatus"": ""saved"",
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-25""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781703725546-ln-tlo9wgo""
+    ],
+    ""createdCustomerIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781703725546-ln-tlo9wgo""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-a13859927625""
+    ]
+  },
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""loadingDate"": """",
+  ""number"": ""VD-25"",
+  ""orderSequenceNumber"": 25,
+  ""__documentId"": ""ord-1781703725546"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781703725546""
+}"
+outlier,VD-34,ord-1781938553704,ord-1781938553704,saved,pending,2026-06-20,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,5700,5700,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,5700,0,0,244300,credit,1,1,"{
+  ""affectedCustomerIds"": [
+    ""customer-uday""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-7-19-mm""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781938553704""
+  ],
+  ""previousStatus"": ""saved"",
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-socket-wrench""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781938553704-ln-dyolk4q""
+  ],
+  ""createdCustomerIds"": [],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-34""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-mingxhui""
+  ],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781938553704-ln-dyolk4q""
+  ],
+  ""createdPaymentAgentIds"": []
+}",0,2,3,1,0,"{
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedPaymentAgentIds"": [],
+  ""linkedWechatIds"": [
+    ""wechatId-mingxhui""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781938553704-ln-dyolk4q"",
+    ""order-settlement-ord-1781938553704""
+  ],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-34"",
+    ""marka-vd-socket-wrench"",
+    ""detail-7-19-mm""
+  ],
+  ""reusable"": false,
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781938553704-ln-dyolk4q""
+  ],
+  ""linkedCustomerIds"": []
+}","{
+  ""code"": ""AG-721"",
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""id"": ""pa-1781514693640""
+}","{
+  ""resultingCreditBalance"": 244300,
+  ""payableAfterCredit"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-20T06:57:32.885Z"",
+  ""newCreditCreated"": 0,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""orderTotal"": 5700,
+  ""creditUsed"": 5700,
+  ""existingCredit"": 250000,
+  ""createdAt"": ""2026-06-20T06:56:24.745Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""status"": ""credit""
+}",[],[],"[
+  {
+    ""pcsPerCtn"": 100,
+    ""id"": ""ln-dyolk4q"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781938557/tradeflow/orders/oeidp6lbhrfvsf4boegx.png"",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""7-19 MM"",
+    ""customerSnapshot"": {
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY"",
+      ""code"": ""CUS-8228""
+    },
+    ""customerId"": ""customer-uday"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""totalCtns"": 12,
+    ""productId"": """",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""UDAY"",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 4.75,
+    ""details"": ""7-19 MM"",
+    ""notes"": """",
+    ""marka"": ""VD - SOCKET WRENCH ""
+  }
+]","{
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""id"": ""ord-1781938553704"",
+  ""subtotal"": 5700,
+  ""dueAmount"": 5700,
+  ""grandTotal"": 5700,
+  ""paidToPaymentAgentNow"": 0,
+  ""orderPrefix"": ""VD-"",
+  ""lifecycle"": {
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedPaymentAgentIds"": [],
+    ""linkedWechatIds"": [
+      ""wechatId-mingxhui""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781938553704-ln-dyolk4q"",
+      ""order-settlement-ord-1781938553704""
+    ],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-34"",
+      ""marka-vd-socket-wrench"",
+      ""detail-7-19-mm""
+    ],
+    ""reusable"": false,
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781938553704-ln-dyolk4q""
+    ],
+    ""linkedCustomerIds"": []
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""code"": ""AG-721"",
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""id"": ""pa-1781514693640""
+  },
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""mingxhui"",
+  ""status"": ""saved"",
+  ""createdAt"": ""2026-06-20T06:55:58.666Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""resultingCreditBalance"": 244300,
+    ""payableAfterCredit"": 0,
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-20T06:57:32.885Z"",
+    ""newCreditCreated"": 0,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""orderTotal"": 5700,
+    ""creditUsed"": 5700,
+    ""existingCredit"": 250000,
+    ""createdAt"": ""2026-06-20T06:56:24.745Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""status"": ""credit""
+  },
+  ""updatedAt"": ""2026-06-20T06:57:38.991Z"",
+  ""date"": ""2026-06-20"",
+  ""lines"": [
+    {
+      ""pcsPerCtn"": 100,
+      ""id"": ""ln-dyolk4q"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781938557/tradeflow/orders/oeidp6lbhrfvsf4boegx.png"",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""7-19 MM"",
+      ""customerSnapshot"": {
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY"",
+        ""code"": ""CUS-8228""
+      },
+      ""customerId"": ""customer-uday"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""totalCtns"": 12,
+      ""productId"": """",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""UDAY"",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 4.75,
+      ""details"": ""7-19 MM"",
+      ""notes"": """",
+      ""marka"": ""VD - SOCKET WRENCH ""
+    }
+  ],
+  ""draftAutosavedAt"": """",
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""orderNumber"": ""VD-34"",
+  ""orderSequenceNumber"": 34,
+  ""dependencyMap"": {
+    ""affectedCustomerIds"": [
+      ""customer-uday""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-7-19-mm""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781938553704""
+    ],
+    ""previousStatus"": ""saved"",
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-socket-wrench""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781938553704-ln-dyolk4q""
+    ],
+    ""createdCustomerIds"": [],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-34""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-mingxhui""
+    ],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781938553704-ln-dyolk4q""
+    ],
+    ""createdPaymentAgentIds"": []
+  },
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-20T06:56:31.542Z"",
+  ""loadingDate"": """",
+  ""number"": ""VD-34"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""__documentId"": ""ord-1781938553704"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781938553704""
+}"
+outlier,VD-39,ord-1781953569911,ord-1781953569911,saved,pending,2026-06-20,,4,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,9608,9608,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,9608,0,0,240392,credit,1,1,"{
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781953569911-ln-1u1tqjw"",
+    ""customer-receivable-ord-1781953569911-ln-y01rwoi"",
+    ""customer-receivable-ord-1781953569911-ln-pn9liaf"",
+    ""customer-receivable-ord-1781953569911-ln-rcaqt8v""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-tgs513888""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-39""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781953569911-ln-1u1tqjw"",
+    ""order-line-ord-1781953569911-ln-y01rwoi"",
+    ""order-line-ord-1781953569911-ln-pn9liaf"",
+    ""order-line-ord-1781953569911-ln-rcaqt8v""
+  ],
+  ""createdCustomerIds"": [],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-hinge-silver"",
+    ""marka-vd-hinge-black"",
+    ""marka-vd-hinge-gold"",
+    ""marka-vd-door-magent-silver""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-office""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-silver"",
+    ""detail-black"",
+    ""detail-gold""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781953569911""
+  ],
+  ""previousStatus"": ""saved""
+}",1,5,8,4,0,"{
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781953569911-ln-1u1tqjw"",
+    ""customer-receivable-ord-1781953569911-ln-y01rwoi"",
+    ""customer-receivable-ord-1781953569911-ln-pn9liaf"",
+    ""customer-receivable-ord-1781953569911-ln-rcaqt8v"",
+    ""order-settlement-ord-1781953569911""
+  ],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedWechatIds"": [
+    ""wechatId-tgs513888""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedProductIds"": [
+    ""order-line-ord-1781953569911-ln-1u1tqjw"",
+    ""order-line-ord-1781953569911-ln-y01rwoi"",
+    ""order-line-ord-1781953569911-ln-pn9liaf"",
+    ""order-line-ord-1781953569911-ln-rcaqt8v""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-39"",
+    ""marka-vd-hinge-silver"",
+    ""marka-vd-hinge-black"",
+    ""marka-vd-hinge-gold"",
+    ""marka-vd-door-magent-silver"",
+    ""detail-silver"",
+    ""detail-black"",
+    ""detail-gold""
+  ],
+  ""reusable"": false
+}","{
+  ""code"": ""AG-721"",
+  ""id"": ""pa-1781514693640"",
+  ""name"": ""KNITTING ITEM BOSS""
+}","{
+  ""createdAt"": ""2026-06-21T06:32:02.167Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""status"": ""credit"",
+  ""creditUsed"": 9608,
+  ""existingCredit"": 250000,
+  ""newCreditCreated"": 0,
+  ""remainingPayable"": 0,
+  ""paidNow"": 0,
+  ""orderTotal"": 9608,
+  ""resultingCreditBalance"": 240392,
+  ""payableAfterCredit"": 0,
+  ""updatedAt"": ""2026-06-21T06:32:02.167Z"",
+  ""paymentAgentId"": ""pa-1781514693640""
+}",[],[],"[
+  {
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""customerSnapshot"": {
+      ""id"": ""customer-office"",
+      ""name"": ""OFFICE"",
+      ""code"": ""CU-OFFICE""
+    },
+    ""productId"": """",
+    ""totalCtns"": 10,
+    ""customerName"": ""OFFICE"",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""marka"": ""VD - HINGE - SILVER "",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 2.75,
+    ""notes"": """",
+    ""details"": ""SILVER"",
+    ""id"": ""ln-1u1tqjw"",
+    ""pcsPerCtn"": 120,
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953579/tradeflow/orders/ofbdlum4mxjjviey8s1e.png"",
+    ""photoUrl"": """",
+    ""detail1"": ""SILVER "",
+    ""detail3"": """"
+  },
+  {
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""BLACK "",
+    ""pcsPerCtn"": 120,
+    ""id"": ""ln-y01rwoi"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953586/tradeflow/orders/mva0occet3cd94mwmhbk.png"",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""customerName"": ""OFFICE"",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 2.75,
+    ""details"": ""BLACK"",
+    ""notes"": """",
+    ""marka"": ""VD - HINGE - BLACK "",
+    ""customerSnapshot"": {
+      ""name"": ""OFFICE"",
+      ""id"": ""customer-office"",
+      ""code"": ""CU-OFFICE""
+    },
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-office"",
+    ""supplierName"": """",
+    ""totalCtns"": 5,
+    ""productId"": """"
+  },
+  {
+    ""photoUrl"": """",
+    ""detail1"": ""GOLD "",
+    ""detail3"": """",
+    ""id"": ""ln-pn9liaf"",
+    ""pcsPerCtn"": 120,
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953592/tradeflow/orders/evyjt1vsdef5beoysknj.png"",
+    ""customerName"": ""OFFICE"",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""marka"": ""VD - HINGE - GOLD "",
+    ""rmbPerPcs"": 2.75,
+    ""supplierId"": """",
+    ""notes"": """",
+    ""details"": ""GOLD"",
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""customerSnapshot"": {
+      ""code"": ""CU-OFFICE"",
+      ""id"": ""customer-office"",
+      ""name"": ""OFFICE""
+    },
+    ""productId"": """",
+    ""totalCtns"": 5
+  },
+  {
+    ""marka"": ""VD - DOOR MAGENT - SILVER "",
+    ""notes"": """",
+    ""details"": ""SILVER"",
+    ""rmbPerPcs"": 3.9,
+    ""supplierId"": """",
+    ""customerName"": ""OFFICE"",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""productId"": """",
+    ""totalCtns"": 3,
+    ""supplierName"": """",
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-office"",
+    ""customerSnapshot"": {
+      ""id"": ""customer-office"",
+      ""name"": ""OFFICE"",
+      ""code"": ""CU-OFFICE""
+    },
+    ""detail1"": ""SILVER "",
+    ""detail3"": """",
+    ""photoUrl"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953596/tradeflow/orders/m2ay05pcvynbuhgfjiyn.png"",
+    ""detail2"": """",
+    ""id"": ""ln-rcaqt8v"",
+    ""pcsPerCtn"": 240
+  }
+]","{
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""customerSnapshot"": {
+        ""id"": ""customer-office"",
+        ""name"": ""OFFICE"",
+        ""code"": ""CU-OFFICE""
+      },
+      ""productId"": """",
+      ""totalCtns"": 10,
+      ""customerName"": ""OFFICE"",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""marka"": ""VD - HINGE - SILVER "",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 2.75,
+      ""notes"": """",
+      ""details"": ""SILVER"",
+      ""id"": ""ln-1u1tqjw"",
+      ""pcsPerCtn"": 120,
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953579/tradeflow/orders/ofbdlum4mxjjviey8s1e.png"",
+      ""photoUrl"": """",
+      ""detail1"": ""SILVER "",
+      ""detail3"": """"
+    },
+    {
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""BLACK "",
+      ""pcsPerCtn"": 120,
+      ""id"": ""ln-y01rwoi"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953586/tradeflow/orders/mva0occet3cd94mwmhbk.png"",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""customerName"": ""OFFICE"",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 2.75,
+      ""details"": ""BLACK"",
+      ""notes"": """",
+      ""marka"": ""VD - HINGE - BLACK "",
+      ""customerSnapshot"": {
+        ""name"": ""OFFICE"",
+        ""id"": ""customer-office"",
+        ""code"": ""CU-OFFICE""
+      },
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-office"",
+      ""supplierName"": """",
+      ""totalCtns"": 5,
+      ""productId"": """"
+    },
+    {
+      ""photoUrl"": """",
+      ""detail1"": ""GOLD "",
+      ""detail3"": """",
+      ""id"": ""ln-pn9liaf"",
+      ""pcsPerCtn"": 120,
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953592/tradeflow/orders/evyjt1vsdef5beoysknj.png"",
+      ""customerName"": ""OFFICE"",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""marka"": ""VD - HINGE - GOLD "",
+      ""rmbPerPcs"": 2.75,
+      ""supplierId"": """",
+      ""notes"": """",
+      ""details"": ""GOLD"",
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""customerSnapshot"": {
+        ""code"": ""CU-OFFICE"",
+        ""id"": ""customer-office"",
+        ""name"": ""OFFICE""
+      },
+      ""productId"": """",
+      ""totalCtns"": 5
+    },
+    {
+      ""marka"": ""VD - DOOR MAGENT - SILVER "",
+      ""notes"": """",
+      ""details"": ""SILVER"",
+      ""rmbPerPcs"": 3.9,
+      ""supplierId"": """",
+      ""customerName"": ""OFFICE"",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""productId"": """",
+      ""totalCtns"": 3,
+      ""supplierName"": """",
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-office"",
+      ""customerSnapshot"": {
+        ""id"": ""customer-office"",
+        ""name"": ""OFFICE"",
+        ""code"": ""CU-OFFICE""
+      },
+      ""detail1"": ""SILVER "",
+      ""detail3"": """",
+      ""photoUrl"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781953596/tradeflow/orders/m2ay05pcvynbuhgfjiyn.png"",
+      ""detail2"": """",
+      ""id"": ""ln-rcaqt8v"",
+      ""pcsPerCtn"": 240
+    }
+  ],
+  ""date"": ""2026-06-20"",
+  ""updatedAt"": ""2026-06-22T12:40:19.486Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""createdAt"": ""2026-06-21T06:32:02.167Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""status"": ""credit"",
+    ""creditUsed"": 9608,
+    ""existingCredit"": 250000,
+    ""newCreditCreated"": 0,
+    ""remainingPayable"": 0,
+    ""paidNow"": 0,
+    ""orderTotal"": 9608,
+    ""resultingCreditBalance"": 240392,
+    ""payableAfterCredit"": 0,
+    ""updatedAt"": ""2026-06-21T06:32:02.167Z"",
+    ""paymentAgentId"": ""pa-1781514693640""
+  },
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 200,
+  ""orderNumber"": ""VD-39"",
+  ""paymentAgentSplits"": [],
+  ""orderSequenceNumber"": 39,
+  ""savedAt"": ""2026-06-20T11:07:44.697Z"",
+  ""paymentStatus"": ""pending"",
+  ""dependencyMap"": {
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781953569911-ln-1u1tqjw"",
+      ""customer-receivable-ord-1781953569911-ln-y01rwoi"",
+      ""customer-receivable-ord-1781953569911-ln-pn9liaf"",
+      ""customer-receivable-ord-1781953569911-ln-rcaqt8v""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-tgs513888""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-39""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781953569911-ln-1u1tqjw"",
+      ""order-line-ord-1781953569911-ln-y01rwoi"",
+      ""order-line-ord-1781953569911-ln-pn9liaf"",
+      ""order-line-ord-1781953569911-ln-rcaqt8v""
+    ],
+    ""createdCustomerIds"": [],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-hinge-silver"",
+      ""marka-vd-hinge-black"",
+      ""marka-vd-hinge-gold"",
+      ""marka-vd-door-magent-silver""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-office""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-silver"",
+      ""detail-black"",
+      ""detail-gold""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781953569911""
+    ],
+    ""previousStatus"": ""saved""
+  },
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""loadingDate"": """",
+  ""number"": ""VD-39"",
+  ""subtotal"": 9408,
+  ""id"": ""ord-1781953569911"",
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""dueAmount"": 9608,
+  ""paidToPaymentAgentNow"": 0,
+  ""grandTotal"": 9608,
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSnapshot"": {
+    ""code"": ""AG-721"",
+    ""id"": ""pa-1781514693640"",
+    ""name"": ""KNITTING ITEM BOSS""
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""lifecycle"": {
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781953569911-ln-1u1tqjw"",
+      ""customer-receivable-ord-1781953569911-ln-y01rwoi"",
+      ""customer-receivable-ord-1781953569911-ln-pn9liaf"",
+      ""customer-receivable-ord-1781953569911-ln-rcaqt8v"",
+      ""order-settlement-ord-1781953569911""
+    ],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedWechatIds"": [
+      ""wechatId-tgs513888""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedProductIds"": [
+      ""order-line-ord-1781953569911-ln-1u1tqjw"",
+      ""order-line-ord-1781953569911-ln-y01rwoi"",
+      ""order-line-ord-1781953569911-ln-pn9liaf"",
+      ""order-line-ord-1781953569911-ln-rcaqt8v""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-39"",
+      ""marka-vd-hinge-silver"",
+      ""marka-vd-hinge-black"",
+      ""marka-vd-hinge-gold"",
+      ""marka-vd-door-magent-silver"",
+      ""detail-silver"",
+      ""detail-black"",
+      ""detail-gold""
+    ],
+    ""reusable"": false
+  },
+  ""status"": ""saved"",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""TGS513888"",
+  ""createdAt"": ""2026-06-20T11:06:21.033Z"",
+  ""__documentId"": ""ord-1781953569911"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781953569911""
+}"
+outlier,VD-42,ord-1781955617259,ord-1781955617259,saved,pending,2026-06-20,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,7680,7680,,0,pa-1781514693640,KNITTING ITEM BOSS,250000,7680,0,0,242320,credit,1,1,"{
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781955617259-ln-i3xmnlr""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-zxy85281234""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-dg-10-pcs-bag-cover""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781955617259""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-2400-pink-2400-white-10-pcs-set-52-gram""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-42""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781955617259-ln-i3xmnlr""
+  ],
+  ""createdCustomerIds"": []
+}",1,2,3,1,0,"{
+  ""linkedWechatIds"": [
+    ""wechatId-zxy85281234""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781955617259-ln-i3xmnlr"",
+    ""order-settlement-ord-1781955617259""
+  ],
+  ""status"": ""active"",
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-42"",
+    ""marka-vd-dg-10-pcs-bag-cover"",
+    ""detail-2400-pink-2400-white-10-pcs-set-52-gram""
+  ],
+  ""reusable"": false,
+  ""linkedCustomerIds"": [],
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781955617259-ln-i3xmnlr""
+  ]
+}","{
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""id"": ""pa-1781514693640"",
+  ""code"": ""AG-721""
+}","{
+  ""orderTotal"": 7680,
+  ""newCreditCreated"": 0,
+  ""remainingPayable"": 0,
+  ""paidNow"": 0,
+  ""updatedAt"": ""2026-06-21T06:32:13.476Z"",
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""resultingCreditBalance"": 242320,
+  ""payableAfterCredit"": 0,
+  ""status"": ""credit"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""createdAt"": ""2026-06-21T06:32:13.476Z"",
+  ""creditUsed"": 7680,
+  ""existingCredit"": 250000
+}",[],[],"[
+  {
+    ""totalCtns"": 8,
+    ""productId"": """",
+    ""customerSnapshot"": {
+      ""code"": ""CUS-6073"",
+      ""name"": ""SAWAN"",
+      ""id"": ""customer-sawan""
+    },
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-sawan"",
+    ""supplierName"": """",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 1.6,
+    ""notes"": """",
+    ""details"": ""2400 - PINK / 2400 - WHITE / 10 PCS SET , 52 GRAM"",
+    ""marka"": ""VD - DG - 10 PCS BAG COVER "",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""SAWAN"",
+    ""detail2"": ""2400 - WHITE "",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781955621/tradeflow/orders/p5vwnxwychisvkdh8oj6.png"",
+    ""pcsPerCtn"": 600,
+    ""id"": ""ln-i3xmnlr"",
+    ""detail3"": ""10 PCS SET , 52 GRAM "",
+    ""detail1"": ""2400 - PINK"",
+    ""photoUrl"": """"
+  }
+]","{
+  ""dependencyMap"": {
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781955617259-ln-i3xmnlr""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-zxy85281234""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-dg-10-pcs-bag-cover""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781955617259""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-2400-pink-2400-white-10-pcs-set-52-gram""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-42""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781955617259-ln-i3xmnlr""
+    ],
+    ""createdCustomerIds"": []
+  },
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-20T11:40:48.171Z"",
+  ""number"": ""VD-42"",
+  ""loadingDate"": """",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""orderSequenceNumber"": 42,
+  ""orderNumber"": ""VD-42"",
+  ""paymentAgentSplits"": [],
+  ""paymentAgentSettlementSnapshot"": {
+    ""orderTotal"": 7680,
+    ""newCreditCreated"": 0,
+    ""remainingPayable"": 0,
+    ""paidNow"": 0,
+    ""updatedAt"": ""2026-06-21T06:32:13.476Z"",
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""resultingCreditBalance"": 242320,
+    ""payableAfterCredit"": 0,
+    ""status"": ""credit"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""createdAt"": ""2026-06-21T06:32:13.476Z"",
+    ""creditUsed"": 7680,
+    ""existingCredit"": 250000
+  },
+  ""updatedAt"": ""2026-06-21T06:32:18.285Z"",
+  ""lines"": [
+    {
+      ""totalCtns"": 8,
+      ""productId"": """",
+      ""customerSnapshot"": {
+        ""code"": ""CUS-6073"",
+        ""name"": ""SAWAN"",
+        ""id"": ""customer-sawan""
+      },
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-sawan"",
+      ""supplierName"": """",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 1.6,
+      ""notes"": """",
+      ""details"": ""2400 - PINK / 2400 - WHITE / 10 PCS SET , 52 GRAM"",
+      ""marka"": ""VD - DG - 10 PCS BAG COVER "",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""SAWAN"",
+      ""detail2"": ""2400 - WHITE "",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781955621/tradeflow/orders/p5vwnxwychisvkdh8oj6.png"",
+      ""pcsPerCtn"": 600,
+      ""id"": ""ln-i3xmnlr"",
+      ""detail3"": ""10 PCS SET , 52 GRAM "",
+      ""detail1"": ""2400 - PINK"",
+      ""photoUrl"": """"
+    }
+  ],
+  ""draftAutosavedAt"": """",
+  ""date"": ""2026-06-20"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": """",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""zxy85281234"",
+  ""status"": ""saved"",
+  ""createdAt"": ""2026-06-20T11:40:42.301Z"",
+  ""orderPrefix"": ""VD-"",
+  ""lifecycle"": {
+    ""linkedWechatIds"": [
+      ""wechatId-zxy85281234""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781955617259-ln-i3xmnlr"",
+      ""order-settlement-ord-1781955617259""
+    ],
+    ""status"": ""active"",
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-42"",
+      ""marka-vd-dg-10-pcs-bag-cover"",
+      ""detail-2400-pink-2400-white-10-pcs-set-52-gram""
+    ],
+    ""reusable"": false,
+    ""linkedCustomerIds"": [],
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781955617259-ln-i3xmnlr""
+    ]
+  },
+  ""paymentAgentSnapshot"": {
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""id"": ""pa-1781514693640"",
+    ""code"": ""AG-721""
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""grandTotal"": 7680,
+  ""paidToPaymentAgentNow"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""subtotal"": 7680,
+  ""id"": ""ord-1781955617259"",
+  ""dueAmount"": 7680,
+  ""__documentId"": ""ord-1781955617259"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781955617259""
+}"
+outlier,VD-49,ord-1782025207967,ord-1782025207967,saved,pending,2026-06-21,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,1300,1300,,0,pa-1781514693640,KNITTING ITEM BOSS,18584,1300,0,0,17284,credit,1,1,"{
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1782025207967-ln-2os5rae""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-dissbb-x""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-49""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1782025207967-ln-2os5rae""
+  ],
+  ""createdCustomerIds"": [],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-curtain-magnet-button""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-office""
+  ],
+  ""previousStatus"": ""saved"",
+  ""linkedDetailReferenceIds"": [
+    ""detail-20-mm-dual-side-magnet""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1782025207967""
+  ]
+}",1,2,3,1,0,"{
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1782025207967-ln-2os5rae"",
+    ""order-settlement-ord-1782025207967""
+  ],
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-dissbb-x""
+  ],
+  ""linkedProductIds"": [
+    ""order-line-ord-1782025207967-ln-2os5rae""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-49"",
+    ""marka-vd-curtain-magnet-button"",
+    ""detail-20-mm-dual-side-magnet""
+  ],
+  ""reusable"": false
+}","{
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""id"": ""pa-1781514693640"",
+  ""code"": ""AG-721""
+}","{
+  ""status"": ""credit"",
+  ""createdAt"": ""2026-06-23T04:33:55.040Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""creditUsed"": 1300,
+  ""existingCredit"": 18584,
+  ""orderTotal"": 1300,
+  ""newCreditCreated"": 0,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-23T04:33:55.040Z"",
+  ""resultingCreditBalance"": 17284,
+  ""payableAfterCredit"": 0
+}",[],[],"[
+  {
+    ""photoUrl"": """",
+    ""detail1"": ""20 MM"",
+    ""detail3"": """",
+    ""id"": ""ln-2os5rae"",
+    ""pcsPerCtn"": 1000,
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1782025215/tradeflow/orders/qbfwndbn4lez29spbp2l.png"",
+    ""detail2"": ""DUAL SIDE MAGNET "",
+    ""customerName"": ""OFFICE"",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""marka"": ""VD - CURTAIN MAGNET BUTTON "",
+    ""details"": ""20 MM / DUAL SIDE MAGNET"",
+    ""notes"": """",
+    ""rmbPerPcs"": 0.65,
+    ""supplierId"": """",
+    ""supplierName"": """",
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""customerSnapshot"": {
+      ""code"": ""CU-OFFICE"",
+      ""name"": ""OFFICE"",
+      ""id"": ""customer-office""
+    },
+    ""productId"": """",
+    ""totalCtns"": 2
+  }
+]","{
+  ""grandTotal"": 1300,
+  ""paidToPaymentAgentNow"": 0,
+  ""dueAmount"": 1300,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""subtotal"": 1300,
+  ""id"": ""ord-1782025207967"",
+  ""createdAt"": ""2026-06-21T07:00:29.073Z"",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""Dissbb_x"",
+  ""status"": ""saved"",
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""id"": ""pa-1781514693640"",
+    ""code"": ""AG-721""
+  },
+  ""lifecycle"": {
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1782025207967-ln-2os5rae"",
+      ""order-settlement-ord-1782025207967""
+    ],
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-dissbb-x""
+    ],
+    ""linkedProductIds"": [
+      ""order-line-ord-1782025207967-ln-2os5rae""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-49"",
+      ""marka-vd-curtain-magnet-button"",
+      ""detail-20-mm-dual-side-magnet""
+    ],
+    ""reusable"": false
+  },
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSplits"": [],
+  ""orderNumber"": ""VD-49"",
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""updatedAt"": ""2026-06-23T04:34:01.187Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""status"": ""credit"",
+    ""createdAt"": ""2026-06-23T04:33:55.040Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""creditUsed"": 1300,
+    ""existingCredit"": 18584,
+    ""orderTotal"": 1300,
+    ""newCreditCreated"": 0,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-23T04:33:55.040Z"",
+    ""resultingCreditBalance"": 17284,
+    ""payableAfterCredit"": 0
+  },
+  ""date"": ""2026-06-21"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""photoUrl"": """",
+      ""detail1"": ""20 MM"",
+      ""detail3"": """",
+      ""id"": ""ln-2os5rae"",
+      ""pcsPerCtn"": 1000,
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1782025215/tradeflow/orders/qbfwndbn4lez29spbp2l.png"",
+      ""detail2"": ""DUAL SIDE MAGNET "",
+      ""customerName"": ""OFFICE"",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""marka"": ""VD - CURTAIN MAGNET BUTTON "",
+      ""details"": ""20 MM / DUAL SIDE MAGNET"",
+      ""notes"": """",
+      ""rmbPerPcs"": 0.65,
+      ""supplierId"": """",
+      ""supplierName"": """",
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""customerSnapshot"": {
+        ""code"": ""CU-OFFICE"",
+        ""name"": ""OFFICE"",
+        ""id"": ""customer-office""
+      },
+      ""productId"": """",
+      ""totalCtns"": 2
+    }
+  ],
+  ""loadingDate"": """",
+  ""number"": ""VD-49"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""dependencyMap"": {
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1782025207967-ln-2os5rae""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-dissbb-x""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-49""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1782025207967-ln-2os5rae""
+    ],
+    ""createdCustomerIds"": [],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-curtain-magnet-button""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-office""
+    ],
+    ""previousStatus"": ""saved"",
+    ""linkedDetailReferenceIds"": [
+      ""detail-20-mm-dual-side-magnet""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1782025207967""
+    ]
+  },
+  ""savedAt"": ""2026-06-21T07:00:33.520Z"",
+  ""paymentStatus"": ""pending"",
+  ""orderSequenceNumber"": 49,
+  ""__documentId"": ""ord-1782025207967"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1782025207967""
+}"
+outlier,VD-53,ord-1782129137856,ord-1782129137856,saved,pending,2026-06-22,,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,0,0,False,False,3600,3600,,0,pa-1781514693640,KNITTING ITEM BOSS,18584,3600,0,0,14984,credit,1,1,"{
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1782129137856-ln-8471ht1""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-wxid-bk797kimqo6c12""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-ut-chair-leg""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-uday""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1782129137856""
+  ],
+  ""previousStatus"": ""saved"",
+  ""linkedDetailReferenceIds"": [
+    ""detail-9-5-gram-l-size""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-53""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1782129137856-ln-8471ht1""
+  ],
+  ""createdCustomerIds"": []
+}",1,2,3,1,0,"{
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedWechatIds"": [
+    ""wechatId-wxid-bk797kimqo6c12""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1782129137856-ln-8471ht1"",
+    ""order-settlement-ord-1782129137856""
+  ],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-53"",
+    ""marka-vd-ut-chair-leg"",
+    ""detail-9-5-gram-l-size""
+  ],
+  ""linkedProductIds"": [
+    ""order-line-ord-1782129137856-ln-8471ht1""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": []
+}","{
+  ""code"": ""AG-721"",
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""id"": ""pa-1781514693640""
+}","{
+  ""existingCredit"": 18584,
+  ""creditUsed"": 3600,
+  ""createdAt"": ""2026-06-23T04:33:46.104Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""status"": ""credit"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 14984,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-23T04:33:46.104Z"",
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0,
+  ""orderTotal"": 3600
+}",[],[],"[
+  {
+    ""totalCtns"": 5,
+    ""productId"": """",
+    ""customerSnapshot"": {
+      ""code"": ""CUS-8228"",
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY""
+    },
+    ""supplierName"": """",
+    ""customerId"": ""customer-uday"",
+    ""productSnapshot"": """",
+    ""notes"": """",
+    ""details"": ""9.5 GRAM / L SIZE"",
+    ""rmbPerPcs"": 0.72,
+    ""supplierId"": """",
+    ""marka"": ""VD - UT - CHAIR LEG "",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""UDAY"",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1782129139/tradeflow/orders/tz7z4rxedgyek0rkgqad.png"",
+    ""detail2"": ""L SIZE "",
+    ""pcsPerCtn"": 1000,
+    ""id"": ""ln-8471ht1"",
+    ""detail3"": """",
+    ""detail1"": ""9.5 GRAM "",
+    ""photoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1782129191/tradeflow/orders/zyogpoaqupqzkf3ylfic.webp""
+  }
+]","{
+  ""createdAt"": ""2026-06-22T11:53:44.199Z"",
+  ""status"": ""saved"",
+  ""wechatId"": ""wxid_bk797kimqo6c12"",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""lifecycle"": {
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedWechatIds"": [
+      ""wechatId-wxid-bk797kimqo6c12""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1782129137856-ln-8471ht1"",
+      ""order-settlement-ord-1782129137856""
+    ],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-53"",
+      ""marka-vd-ut-chair-leg"",
+      ""detail-9-5-gram-l-size""
+    ],
+    ""linkedProductIds"": [
+      ""order-line-ord-1782129137856-ln-8471ht1""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": []
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""code"": ""AG-721"",
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""id"": ""pa-1781514693640""
+  },
+  ""orderPrefix"": ""VD-"",
+  ""paidToPaymentAgentNow"": 0,
+  ""grandTotal"": 3600,
+  ""dueAmount"": 3600,
+  ""subtotal"": 3600,
+  ""id"": ""ord-1782129137856"",
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""number"": ""VD-53"",
+  ""loadingDate"": """",
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-22T11:53:51.519Z"",
+  ""dependencyMap"": {
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1782129137856-ln-8471ht1""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-wxid-bk797kimqo6c12""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-ut-chair-leg""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-uday""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1782129137856""
+    ],
+    ""previousStatus"": ""saved"",
+    ""linkedDetailReferenceIds"": [
+      ""detail-9-5-gram-l-size""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-53""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1782129137856-ln-8471ht1""
+    ],
+    ""createdCustomerIds"": []
+  },
+  ""orderSequenceNumber"": 53,
+  ""paymentAgentSplits"": [],
+  ""orderNumber"": ""VD-53"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": """",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""totalCtns"": 5,
+      ""productId"": """",
+      ""customerSnapshot"": {
+        ""code"": ""CUS-8228"",
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY""
+      },
+      ""supplierName"": """",
+      ""customerId"": ""customer-uday"",
+      ""productSnapshot"": """",
+      ""notes"": """",
+      ""details"": ""9.5 GRAM / L SIZE"",
+      ""rmbPerPcs"": 0.72,
+      ""supplierId"": """",
+      ""marka"": ""VD - UT - CHAIR LEG "",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""UDAY"",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1782129139/tradeflow/orders/tz7z4rxedgyek0rkgqad.png"",
+      ""detail2"": ""L SIZE "",
+      ""pcsPerCtn"": 1000,
+      ""id"": ""ln-8471ht1"",
+      ""detail3"": """",
+      ""detail1"": ""9.5 GRAM "",
+      ""photoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1782129191/tradeflow/orders/zyogpoaqupqzkf3ylfic.webp""
+    }
+  ],
+  ""date"": ""2026-06-22"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""existingCredit"": 18584,
+    ""creditUsed"": 3600,
+    ""createdAt"": ""2026-06-23T04:33:46.104Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""status"": ""credit"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 14984,
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-23T04:33:46.104Z"",
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0,
+    ""orderTotal"": 3600
+  },
+  ""updatedAt"": ""2026-06-23T04:33:52.459Z"",
+  ""__documentId"": ""ord-1782129137856"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1782129137856""
+}"
+normal,VD-1,ord-1781184504105,ord-1781184504105,saved,pending,2026-06-11,,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,18000,18000,0.0,0,pa-1781514631905,DG BAG PINK,6804,6804,11196,11196,0,partial,1,1,"{
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-hucunyou-630255""
+  ],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781184504105-ln-8fll6eb""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""affectedCustomerIds"": [
+    ""customer-abhishek-bhai""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-pink-only-100-gram-opp-packing""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781184504105""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-bag-pink""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781184504105-ln-8fll6eb""
+  ],
+  ""createdCustomerIds"": [],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-1""
+  ]
+}",1,2,3,1,0,"{
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-hucunyou-630255""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781184504105-ln-8fll6eb"",
+    ""order-settlement-ord-1781184504105""
+  ],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-1"",
+    ""marka-vd-bag-pink"",
+    ""detail-pink-only-100-gram-opp-packing""
+  ],
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781184504105-ln-8fll6eb""
+  ],
+  ""linkedCustomerIds"": []
+}","{
+  ""id"": ""pa-1781514631905"",
+  ""name"": ""DG BAG PINK"",
+  ""code"": ""AG-835""
+}","{
+  ""createdAt"": ""2026-06-27T13:31:33.205Z"",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""status"": ""partial"",
+  ""creditUsed"": 6804,
+  ""existingCredit"": 6804,
+  ""newCreditCreated"": 0,
+  ""remainingPayable"": 11196,
+  ""paidNow"": 0,
+  ""orderTotal"": 18000,
+  ""resultingCreditBalance"": 0,
+  ""payableAfterCredit"": 11196,
+  ""updatedAt"": ""2026-06-27T13:31:33.197Z"",
+  ""paymentAgentId"": ""pa-1781514631905""
+}","[
+  {
+    ""updatedAt"": """",
+    ""settlementSnapshot"": {
+      ""orderPortionTotal"": 18000,
+      ""status"": ""partial"",
+      ""newCreditCreated"": 0,
+      ""paidNow"": 0,
+      ""createdAt"": ""2026-06-27T13:31:33.205Z"",
+      ""remainingPayable"": 18000,
+      ""updatedAt"": ""2026-06-27T13:43:15.444Z"",
+      ""resultingCreditBalance"": 0,
+      ""creditUsed"": 0,
+      ""existingCredit"": 0,
+      ""payableAfterCredit"": 18000
+    },
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary"",
+    ""note"": """",
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK"",
+      ""code"": ""AG-835""
+    },
+    ""assignedAmount"": 18000,
+    ""createdAt"": """",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""paidNow"": 0
+  }
+]","[
+  {
+    ""id"": ""legacy-primary"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:33.197Z"",
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""amount"": 18000,
+    ""note"": """",
+    ""createdAt"": ""2026-06-11T13:30:25.684Z"",
+    ""paymentAgentName"": ""DG BAG PINK""
+  }
+]","[
+  {
+    ""sortOrder"": 0,
+    ""totalCtns"": 15,
+    ""productId"": """",
+    ""customerSnapshot"": {
+      ""name"": ""ABHISHEK BHAI"",
+      ""id"": ""customer-abhishek-bhai"",
+      ""code"": ""CUS-2575""
+    },
+    ""supplierName"": """",
+    ""customerId"": ""customer-abhishek-bhai"",
+    ""productSnapshot"": """",
+    ""details"": ""PINK ONLY / 100 GRAM / OPP PACKING"",
+    ""notes"": """",
+    ""loadingDate"": """",
+    ""rmbPerPcs"": 6,
+    ""supplierId"": """",
+    ""marka"": ""VD - BAG PINK "",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""customerRate"": """",
+    ""customerName"": ""ABHISHEK BHAI"",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781184531/tradeflow/orders/gzg8mnhzccytuywcy90a.png"",
+    ""detail2"": ""100 GRAM "",
+    ""pcsPerCtn"": 200,
+    ""id"": ""ln-8fll6eb"",
+    ""detail3"": "" OPP PACKING"",
+    ""detail1"": ""PINK ONLY "",
+    ""photoUrl"": """"
+  }
+]","{
+  ""subtotal"": 18000,
+  ""id"": ""ord-1781184504105"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""dueAmount"": 18000,
+  ""paidToPaymentAgentNow"": 0,
+  ""grandTotal"": 18000,
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514631905"",
+    ""name"": ""DG BAG PINK"",
+    ""code"": ""AG-835""
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""lifecycle"": {
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-hucunyou-630255""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781184504105-ln-8fll6eb"",
+      ""order-settlement-ord-1781184504105""
+    ],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-1"",
+      ""marka-vd-bag-pink"",
+      ""detail-pink-only-100-gram-opp-packing""
+    ],
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781184504105-ln-8fll6eb""
+    ],
+    ""linkedCustomerIds"": []
+  },
+  ""status"": ""saved"",
+  ""paidAmount"": 0,
+  ""paymentByName"": ""DG BAG PINK"",
+  ""wechatId"": ""hucunyou--630255"",
+  ""createdAt"": ""2026-06-11T13:28:53.337Z"",
+  ""date"": ""2026-06-11"",
+  ""draftAutosavedAt"": ""2026-06-15T13:31:57.357Z"",
+  ""lines"": [
+    {
+      ""sortOrder"": 0,
+      ""totalCtns"": 15,
+      ""productId"": """",
+      ""customerSnapshot"": {
+        ""name"": ""ABHISHEK BHAI"",
+        ""id"": ""customer-abhishek-bhai"",
+        ""code"": ""CUS-2575""
+      },
+      ""supplierName"": """",
+      ""customerId"": ""customer-abhishek-bhai"",
+      ""productSnapshot"": """",
+      ""details"": ""PINK ONLY / 100 GRAM / OPP PACKING"",
+      ""notes"": """",
+      ""loadingDate"": """",
+      ""rmbPerPcs"": 6,
+      ""supplierId"": """",
+      ""marka"": ""VD - BAG PINK "",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""customerRate"": """",
+      ""customerName"": ""ABHISHEK BHAI"",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781184531/tradeflow/orders/gzg8mnhzccytuywcy90a.png"",
+      ""detail2"": ""100 GRAM "",
+      ""pcsPerCtn"": 200,
+      ""id"": ""ln-8fll6eb"",
+      ""detail3"": "" OPP PACKING"",
+      ""detail1"": ""PINK ONLY "",
+      ""photoUrl"": """"
+    }
+  ],
+  ""updatedAt"": ""2026-07-17T05:57:47.340Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""createdAt"": ""2026-06-27T13:31:33.205Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""status"": ""partial"",
+    ""creditUsed"": 6804,
+    ""existingCredit"": 6804,
+    ""newCreditCreated"": 0,
+    ""remainingPayable"": 11196,
+    ""paidNow"": 0,
+    ""orderTotal"": 18000,
+    ""resultingCreditBalance"": 0,
+    ""payableAfterCredit"": 11196,
+    ""updatedAt"": ""2026-06-27T13:31:33.197Z"",
+    ""paymentAgentId"": ""pa-1781514631905""
+  },
+  ""lastEditedAt"": ""2026-06-11T13:29:37.486Z"",
+  ""shippingPrice"": 0,
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""id"": ""legacy-primary"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:33.197Z"",
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""amount"": 18000,
+      ""note"": """",
+      ""createdAt"": ""2026-06-11T13:30:25.684Z"",
+      ""paymentAgentName"": ""DG BAG PINK""
+    }
+  ],
+  ""orderNumber"": ""VD-1"",
+  ""paymentAgentSplits"": [
+    {
+      ""updatedAt"": """",
+      ""settlementSnapshot"": {
+        ""orderPortionTotal"": 18000,
+        ""status"": ""partial"",
+        ""newCreditCreated"": 0,
+        ""paidNow"": 0,
+        ""createdAt"": ""2026-06-27T13:31:33.205Z"",
+        ""remainingPayable"": 18000,
+        ""updatedAt"": ""2026-06-27T13:43:15.444Z"",
+        ""resultingCreditBalance"": 0,
+        ""creditUsed"": 0,
+        ""existingCredit"": 0,
+        ""payableAfterCredit"": 18000
+      },
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary"",
+      ""note"": """",
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK"",
+        ""code"": ""AG-835""
+      },
+      ""assignedAmount"": 18000,
+      ""createdAt"": """",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""paidNow"": 0
+    }
+  ],
+  ""orderSequenceNumber"": 1,
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-11T13:30:25.684Z"",
+  ""dependencyMap"": {
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-hucunyou-630255""
+    ],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781184504105-ln-8fll6eb""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""affectedCustomerIds"": [
+      ""customer-abhishek-bhai""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-pink-only-100-gram-opp-packing""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781184504105""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-bag-pink""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781184504105-ln-8fll6eb""
+    ],
+    ""createdCustomerIds"": [],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-1""
+    ]
+  },
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""loadingDate"": """",
+  ""number"": ""VD-1"",
+  ""__documentId"": ""ord-1781184504105"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781184504105""
+}"
+normal,VD-2,ord-1781241539350,ord-1781241539350,saved,pending,2026-06-12,,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,10500,10500,0.0,0,pa-1781514631905,DG BAG PINK,6804,6804,3696,3696,0,partial,1,1,"{
+  ""linkedDetailReferenceIds"": [
+    ""detail-gold-14-3-gram-opp-packing""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781241539350-group-pa-1781514631905""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-knife-gold-small""
+  ],
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781241539350-ln-z7yyuol""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-2""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-zjhylxa""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781241539350-ln-z7yyuol""
+  ]
+}",1,2,3,1,0,"{
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-2"",
+    ""marka-vd-knife-gold-small"",
+    ""detail-gold-14-3-gram-opp-packing""
+  ],
+  ""reusable"": false,
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781241539350-ln-z7yyuol""
+  ],
+  ""linkedCustomerIds"": [],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedWechatIds"": [
+    ""wechatId-zjhylxa""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781241539350-ln-z7yyuol"",
+    ""order-settlement-ord-1781241539350-group-pa-1781514631905""
+  ]
+}","{
+  ""code"": ""AG-835"",
+  ""name"": ""DG BAG PINK"",
+  ""id"": ""pa-1781514631905""
+}","{
+  ""status"": ""partial"",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-27T13:31:30.751Z"",
+  ""existingCredit"": 6804,
+  ""creditUsed"": 6804,
+  ""orderTotal"": 10500,
+  ""remainingPayable"": 3696,
+  ""paidNow"": 0,
+  ""newCreditCreated"": 0,
+  ""updatedAt"": ""2026-06-27T13:31:30.739Z"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""payableAfterCredit"": 3696,
+  ""resultingCreditBalance"": 0
+}","[
+  {
+    ""paidNow"": 0,
+    ""createdAt"": """",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""assignedAmount"": 10500,
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""note"": """",
+    ""id"": ""group-pa-1781514631905"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""settlementSnapshot"": {
+      ""updatedAt"": ""2026-06-27T13:43:19.021Z"",
+      ""resultingCreditBalance"": 0,
+      ""creditUsed"": 0,
+      ""payableAfterCredit"": 10500,
+      ""existingCredit"": 0,
+      ""orderPortionTotal"": 10500,
+      ""status"": ""partial"",
+      ""newCreditCreated"": 0,
+      ""remainingPayable"": 10500,
+      ""createdAt"": ""2026-06-27T13:31:30.751Z"",
+      ""paidNow"": 0
+    },
+    ""updatedAt"": """"
+  }
+]","[
+  {
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK""
+    },
+    ""note"": """",
+    ""amount"": 10500,
+    ""id"": ""legacy-primary"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:30.739Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T05:21:20.191Z""
+  }
+]","[
+  {
+    ""productId"": """",
+    ""sortOrder"": 0,
+    ""totalCtns"": 7,
+    ""supplierName"": """",
+    ""customerId"": ""customer-sawan"",
+    ""productSnapshot"": """",
+    ""customerSnapshot"": {
+      ""code"": ""CUS-6073"",
+      ""id"": ""customer-sawan"",
+      ""name"": ""SAWAN""
+    },
+    ""marka"": ""VD - KNIFE GOLD - SMALL"",
+    ""loadingDate"": """",
+    ""details"": ""GOLD / 14.3 GRAM / OPP PACKING"",
+    ""notes"": """",
+    ""rmbPerPcs"": 1.5,
+    ""supplierId"": """",
+    ""customerRate"": """",
+    ""customerName"": ""SAWAN"",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781241543/tradeflow/orders/p7cppx1vq4qiypoxw9xi.png"",
+    ""detail2"": ""14.3 GRAM"",
+    ""id"": ""ln-z7yyuol"",
+    ""pcsPerCtn"": 1000,
+    ""detail1"": ""GOLD "",
+    ""detail3"": ""OPP PACKING"",
+    ""photoUrl"": """"
+  }
+]","{
+  ""lines"": [
+    {
+      ""productId"": """",
+      ""sortOrder"": 0,
+      ""totalCtns"": 7,
+      ""supplierName"": """",
+      ""customerId"": ""customer-sawan"",
+      ""productSnapshot"": """",
+      ""customerSnapshot"": {
+        ""code"": ""CUS-6073"",
+        ""id"": ""customer-sawan"",
+        ""name"": ""SAWAN""
+      },
+      ""marka"": ""VD - KNIFE GOLD - SMALL"",
+      ""loadingDate"": """",
+      ""details"": ""GOLD / 14.3 GRAM / OPP PACKING"",
+      ""notes"": """",
+      ""rmbPerPcs"": 1.5,
+      ""supplierId"": """",
+      ""customerRate"": """",
+      ""customerName"": ""SAWAN"",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781241543/tradeflow/orders/p7cppx1vq4qiypoxw9xi.png"",
+      ""detail2"": ""14.3 GRAM"",
+      ""id"": ""ln-z7yyuol"",
+      ""pcsPerCtn"": 1000,
+      ""detail1"": ""GOLD "",
+      ""detail3"": ""OPP PACKING"",
+      ""photoUrl"": """"
+    }
+  ],
+  ""draftAutosavedAt"": ""2026-06-12T05:20:20.207Z"",
+  ""date"": ""2026-06-12"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""status"": ""partial"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-27T13:31:30.751Z"",
+    ""existingCredit"": 6804,
+    ""creditUsed"": 6804,
+    ""orderTotal"": 10500,
+    ""remainingPayable"": 3696,
+    ""paidNow"": 0,
+    ""newCreditCreated"": 0,
+    ""updatedAt"": ""2026-06-27T13:31:30.739Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""payableAfterCredit"": 3696,
+    ""resultingCreditBalance"": 0
+  },
+  ""updatedAt"": ""2026-07-17T05:57:52.155Z"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": ""2026-06-12T05:20:20.207Z"",
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK""
+      },
+      ""note"": """",
+      ""amount"": 10500,
+      ""id"": ""legacy-primary"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:30.739Z"",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T05:21:20.191Z""
+    }
+  ],
+  ""orderNumber"": ""VD-2"",
+  ""paymentAgentSplits"": [
+    {
+      ""paidNow"": 0,
+      ""createdAt"": """",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""assignedAmount"": 10500,
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""note"": """",
+      ""id"": ""group-pa-1781514631905"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""settlementSnapshot"": {
+        ""updatedAt"": ""2026-06-27T13:43:19.021Z"",
+        ""resultingCreditBalance"": 0,
+        ""creditUsed"": 0,
+        ""payableAfterCredit"": 10500,
+        ""existingCredit"": 0,
+        ""orderPortionTotal"": 10500,
+        ""status"": ""partial"",
+        ""newCreditCreated"": 0,
+        ""remainingPayable"": 10500,
+        ""createdAt"": ""2026-06-27T13:31:30.751Z"",
+        ""paidNow"": 0
+      },
+      ""updatedAt"": """"
+    }
+  ],
+  ""orderSequenceNumber"": 2,
+  ""savedAt"": ""2026-06-12T05:21:20.192Z"",
+  ""paymentStatus"": ""pending"",
+  ""dependencyMap"": {
+    ""linkedDetailReferenceIds"": [
+      ""detail-gold-14-3-gram-opp-packing""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781241539350-group-pa-1781514631905""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-knife-gold-small""
+    ],
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781241539350-ln-z7yyuol""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-2""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-zjhylxa""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781241539350-ln-z7yyuol""
+    ]
+  },
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""number"": ""VD-2"",
+  ""loadingDate"": """",
+  ""subtotal"": 10500,
+  ""id"": ""ord-1781241539350"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""dueAmount"": 10500,
+  ""paidToPaymentAgentNow"": 0,
+  ""grandTotal"": 10500,
+  ""orderPrefix"": ""VD-"",
+  ""lifecycle"": {
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-2"",
+      ""marka-vd-knife-gold-small"",
+      ""detail-gold-14-3-gram-opp-packing""
+    ],
+    ""reusable"": false,
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781241539350-ln-z7yyuol""
+    ],
+    ""linkedCustomerIds"": [],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedWechatIds"": [
+      ""wechatId-zjhylxa""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781241539350-ln-z7yyuol"",
+      ""order-settlement-ord-1781241539350-group-pa-1781514631905""
+    ]
+  },
+  ""paymentAgentSnapshot"": {
+    ""code"": ""AG-835"",
+    ""name"": ""DG BAG PINK"",
+    ""id"": ""pa-1781514631905""
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""paidAmount"": 0,
+  ""status"": ""saved"",
+  ""paymentByName"": ""DG BAG PINK"",
+  ""wechatId"": ""zjhylxa"",
+  ""createdAt"": ""2026-06-12T05:19:06.004Z"",
+  ""__documentId"": ""ord-1781241539350"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781241539350""
+}"
+normal,VD-3,ord-1781241752402,ord-1781241752402,saved,pending,2026-06-12,,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,4660,4660,0.0,0,pa-1781514631905,DG BAG PINK,21804,4660,0,0,17144,paid,1,1,"{
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781241752402-ln-thw3up4""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-3""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781241752402-group-pa-1781514631905""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-38-gram""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-wood-knife-dg""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-chenlimin5932""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781241752402-ln-thw3up4""
+  ]
+}",1,2,3,1,0,"{
+  ""linkedProductIds"": [
+    ""order-line-ord-1781241752402-ln-thw3up4""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-3"",
+    ""marka-vd-wood-knife-dg"",
+    ""detail-38-gram""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781241752402-ln-thw3up4"",
+    ""order-settlement-ord-1781241752402-group-pa-1781514631905""
+  ],
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedWechatIds"": [
+    ""wechatId-chenlimin5932""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ]
+}","{
+  ""id"": ""pa-1781514631905"",
+  ""name"": ""DG BAG PINK"",
+  ""code"": ""AG-835""
+}","{
+  ""existingCredit"": 21804,
+  ""creditUsed"": 4660,
+  ""status"": ""paid"",
+  ""createdAt"": ""2026-06-27T13:31:27.817Z"",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""updatedAt"": ""2026-06-27T13:31:27.803Z"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 17144,
+  ""orderTotal"": 4660,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0
+}","[
+  {
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""settlementSnapshot"": {
+      ""orderPortionTotal"": 4660,
+      ""status"": ""partial"",
+      ""newCreditCreated"": 0,
+      ""createdAt"": ""2026-06-27T13:31:27.817Z"",
+      ""remainingPayable"": 4660,
+      ""paidNow"": 0,
+      ""updatedAt"": ""2026-06-30T04:52:50.459Z"",
+      ""creditUsed"": 0,
+      ""resultingCreditBalance"": 0,
+      ""payableAfterCredit"": 4660,
+      ""existingCredit"": 0
+    },
+    ""updatedAt"": """",
+    ""id"": ""group-pa-1781514631905"",
+    ""note"": """",
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""assignedAmount"": 4660,
+    ""paidNow"": 0,
+    ""createdAt"": """",
+    ""paymentAgentName"": ""DG BAG PINK""
+  }
+]","[
+  {
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T05:23:47.255Z"",
+    ""note"": """",
+    ""amount"": 4660,
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:27.803Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary""
+  }
+]","[
+  {
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""SAWAN"",
+    ""customerRate"": """",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 0.95,
+    ""details"": ""38 GRAM"",
+    ""notes"": """",
+    ""marka"": ""VD - WOOD KNIFE - DG "",
+    ""customerSnapshot"": {
+      ""code"": ""CUS-6073"",
+      ""name"": ""SAWAN"",
+      ""id"": ""customer-sawan""
+    },
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-sawan"",
+    ""supplierName"": """",
+    ""totalCtns"": 6,
+    ""sortOrder"": 0,
+    ""productId"": """",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""38 GRAM"",
+    ""pcsPerCtn"": 800,
+    ""id"": ""ln-thw3up4"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781241766/tradeflow/orders/kjy1sd6gyxojhuuoq7pz.png""
+  }
+]","{
+  ""status"": ""saved"",
+  ""paidAmount"": 0,
+  ""wechatId"": ""chenlimin5932"",
+  ""paymentByName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-12T05:22:48.984Z"",
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514631905"",
+    ""name"": ""DG BAG PINK"",
+    ""code"": ""AG-835""
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""lifecycle"": {
+    ""linkedProductIds"": [
+      ""order-line-ord-1781241752402-ln-thw3up4""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-3"",
+      ""marka-vd-wood-knife-dg"",
+      ""detail-38-gram""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781241752402-ln-thw3up4"",
+      ""order-settlement-ord-1781241752402-group-pa-1781514631905""
+    ],
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedWechatIds"": [
+      ""wechatId-chenlimin5932""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ]
+  },
+  ""paidToPaymentAgentNow"": 0,
+  ""grandTotal"": 4660,
+  ""subtotal"": 4560,
+  ""id"": ""ord-1781241752402"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""dueAmount"": 4660,
+  ""paymentStatus"": ""pending"",
+  ""savedAt"": ""2026-06-12T05:23:47.256Z"",
+  ""dependencyMap"": {
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781241752402-ln-thw3up4""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-3""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781241752402-group-pa-1781514631905""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-38-gram""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-wood-knife-dg""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-chenlimin5932""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781241752402-ln-thw3up4""
+    ]
+  },
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""number"": ""VD-3"",
+  ""loadingDate"": """",
+  ""orderSequenceNumber"": 3,
+  ""orderNumber"": ""VD-3"",
+  ""paymentAgentSplits"": [
+    {
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""settlementSnapshot"": {
+        ""orderPortionTotal"": 4660,
+        ""status"": ""partial"",
+        ""newCreditCreated"": 0,
+        ""createdAt"": ""2026-06-27T13:31:27.817Z"",
+        ""remainingPayable"": 4660,
+        ""paidNow"": 0,
+        ""updatedAt"": ""2026-06-30T04:52:50.459Z"",
+        ""creditUsed"": 0,
+        ""resultingCreditBalance"": 0,
+        ""payableAfterCredit"": 4660,
+        ""existingCredit"": 0
+      },
+      ""updatedAt"": """",
+      ""id"": ""group-pa-1781514631905"",
+      ""note"": """",
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""assignedAmount"": 4660,
+      ""paidNow"": 0,
+      ""createdAt"": """",
+      ""paymentAgentName"": ""DG BAG PINK""
+    }
+  ],
+  ""date"": ""2026-06-12"",
+  ""lines"": [
+    {
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""SAWAN"",
+      ""customerRate"": """",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 0.95,
+      ""details"": ""38 GRAM"",
+      ""notes"": """",
+      ""marka"": ""VD - WOOD KNIFE - DG "",
+      ""customerSnapshot"": {
+        ""code"": ""CUS-6073"",
+        ""name"": ""SAWAN"",
+        ""id"": ""customer-sawan""
+      },
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-sawan"",
+      ""supplierName"": """",
+      ""totalCtns"": 6,
+      ""sortOrder"": 0,
+      ""productId"": """",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""38 GRAM"",
+      ""pcsPerCtn"": 800,
+      ""id"": ""ln-thw3up4"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781241766/tradeflow/orders/kjy1sd6gyxojhuuoq7pz.png""
+    }
+  ],
+  ""draftAutosavedAt"": ""2026-06-15T13:31:20.677Z"",
+  ""updatedAt"": ""2026-06-30T04:52:58.420Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""existingCredit"": 21804,
+    ""creditUsed"": 4660,
+    ""status"": ""paid"",
+    ""createdAt"": ""2026-06-27T13:31:27.817Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:27.803Z"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 17144,
+    ""orderTotal"": 4660,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0
+  },
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 100,
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T05:23:47.255Z"",
+      ""note"": """",
+      ""amount"": 4660,
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:27.803Z"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary""
+    }
+  ],
+  ""__documentId"": ""ord-1781241752402"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781241752402""
+}"
+normal,VD-4,ord-1781242060326,ord-1781242060326,saved,paid,2026-06-12,,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,8470,0,8470.0,8470,pa-1781514631905,DG BAG PINK,21804,8470,0,0,13334,paid,1,1,"{
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781242060326-ln-u7wfb6b""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-4""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781242060326-group-pa-1781514631905""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-93-gram-1-8-mm-opp-packing""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-scissor-dg""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-a5376570""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781242060326-ln-u7wfb6b""
+  ]
+}",1,2,3,1,0,"{
+  ""linkedCustomerIds"": [],
+  ""linkedProductIds"": [
+    ""order-line-ord-1781242060326-ln-u7wfb6b""
+  ],
+  ""type"": ""order"",
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-4"",
+    ""marka-vd-scissor-dg"",
+    ""detail-93-gram-1-8-mm-opp-packing""
+  ],
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781242060326-ln-u7wfb6b"",
+    ""order-settlement-ord-1781242060326-group-pa-1781514631905""
+  ],
+  ""status"": ""active"",
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-a5376570""
+  ],
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false
+}","{
+  ""id"": ""pa-1781514631905"",
+  ""name"": ""DG BAG PINK"",
+  ""code"": ""AG-835""
+}","{
+  ""creditUsed"": 8470,
+  ""existingCredit"": 21804,
+  ""createdAt"": ""2026-06-27T13:31:22.373Z"",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""status"": ""paid"",
+  ""resultingCreditBalance"": 13334,
+  ""payableAfterCredit"": 0,
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""updatedAt"": ""2026-06-27T13:31:22.356Z"",
+  ""newCreditCreated"": 0,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""orderTotal"": 8470
+}","[
+  {
+    ""paymentAgentSnapshot"": {
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK"",
+      ""code"": ""AG-835""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""note"": """",
+    ""id"": ""group-pa-1781514631905"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""settlementSnapshot"": {
+      ""orderPortionTotal"": 8470,
+      ""status"": ""paid"",
+      ""newCreditCreated"": 0,
+      ""createdAt"": ""2026-06-27T13:31:22.373Z"",
+      ""remainingPayable"": 0,
+      ""paidNow"": 0,
+      ""updatedAt"": ""2026-06-27T13:31:22.373Z"",
+      ""creditUsed"": 8470,
+      ""resultingCreditBalance"": 13334,
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 21804
+    },
+    ""updatedAt"": ""2026-06-27T13:31:22.356Z"",
+    ""paidNow"": 8470,
+    ""createdAt"": ""2026-06-12T05:29:31.356Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""assignedAmount"": 8470
+  }
+]","[
+  {
+    ""createdAt"": ""2026-06-12T05:29:31.356Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""updatedAt"": ""2026-06-27T13:31:22.356Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary"",
+    ""amount"": 8470,
+    ""note"": """",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""paymentBy"": ""pa-1781514631905""
+  }
+]","[
+  {
+    ""id"": ""ln-u7wfb6b"",
+    ""pcsPerCtn"": 200,
+    ""detail2"": ""1.8 MM"",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781242061/tradeflow/orders/r1iem1sxefnhcwe3nard.png"",
+    ""photoUrl"": """",
+    ""detail1"": ""93 GRAM "",
+    ""detail3"": ""OPP PACKING"",
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-sawan"",
+    ""supplierName"": """",
+    ""customerSnapshot"": {
+      ""name"": ""SAWAN"",
+      ""id"": ""customer-sawan"",
+      ""code"": ""CUS-6073""
+    },
+    ""productId"": """",
+    ""totalCtns"": 26,
+    ""sortOrder"": 0,
+    ""customerName"": ""SAWAN"",
+    ""customerRate"": """",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""marka"": ""VD - SCISSOR - DG"",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 1.6,
+    ""notes"": """",
+    ""loadingDate"": """",
+    ""details"": ""93 GRAM / 1.8 MM / OPP PACKING""
+  }
+]","{
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""id"": ""ord-1781242060326"",
+  ""subtotal"": 8320,
+  ""dueAmount"": 0,
+  ""grandTotal"": 8470,
+  ""paidToPaymentAgentNow"": 8470,
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514631905"",
+    ""name"": ""DG BAG PINK"",
+    ""code"": ""AG-835""
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""lifecycle"": {
+    ""linkedCustomerIds"": [],
+    ""linkedProductIds"": [
+      ""order-line-ord-1781242060326-ln-u7wfb6b""
+    ],
+    ""type"": ""order"",
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-4"",
+      ""marka-vd-scissor-dg"",
+      ""detail-93-gram-1-8-mm-opp-packing""
+    ],
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781242060326-ln-u7wfb6b"",
+      ""order-settlement-ord-1781242060326-group-pa-1781514631905""
+    ],
+    ""status"": ""active"",
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-a5376570""
+    ],
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false
+  },
+  ""paymentByName"": ""DG BAG PINK"",
+  ""wechatId"": ""a5376570"",
+  ""status"": ""saved"",
+  ""paidAmount"": 8470,
+  ""createdAt"": ""2026-06-12T05:27:43.408Z"",
+  ""updatedAt"": ""2026-07-17T05:57:59.148Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""creditUsed"": 8470,
+    ""existingCredit"": 21804,
+    ""createdAt"": ""2026-06-27T13:31:22.373Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""status"": ""paid"",
+    ""resultingCreditBalance"": 13334,
+    ""payableAfterCredit"": 0,
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:22.356Z"",
+    ""newCreditCreated"": 0,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""orderTotal"": 8470
+  },
+  ""lines"": [
+    {
+      ""id"": ""ln-u7wfb6b"",
+      ""pcsPerCtn"": 200,
+      ""detail2"": ""1.8 MM"",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781242061/tradeflow/orders/r1iem1sxefnhcwe3nard.png"",
+      ""photoUrl"": """",
+      ""detail1"": ""93 GRAM "",
+      ""detail3"": ""OPP PACKING"",
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-sawan"",
+      ""supplierName"": """",
+      ""customerSnapshot"": {
+        ""name"": ""SAWAN"",
+        ""id"": ""customer-sawan"",
+        ""code"": ""CUS-6073""
+      },
+      ""productId"": """",
+      ""totalCtns"": 26,
+      ""sortOrder"": 0,
+      ""customerName"": ""SAWAN"",
+      ""customerRate"": """",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""marka"": ""VD - SCISSOR - DG"",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 1.6,
+      ""notes"": """",
+      ""loadingDate"": """",
+      ""details"": ""93 GRAM / 1.8 MM / OPP PACKING""
+    }
+  ],
+  ""draftAutosavedAt"": ""2026-06-15T13:45:41.933Z"",
+  ""date"": ""2026-06-12"",
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""createdAt"": ""2026-06-12T05:29:31.356Z"",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""updatedAt"": ""2026-06-27T13:31:22.356Z"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary"",
+      ""amount"": 8470,
+      ""note"": """",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""paymentBy"": ""pa-1781514631905""
+    }
+  ],
+  ""lastEditedAt"": ""2026-06-15T13:45:41.933Z"",
+  ""shippingPrice"": 150,
+  ""orderNumber"": ""VD-4"",
+  ""paymentAgentSplits"": [
+    {
+      ""paymentAgentSnapshot"": {
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK"",
+        ""code"": ""AG-835""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""note"": """",
+      ""id"": ""group-pa-1781514631905"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""settlementSnapshot"": {
+        ""orderPortionTotal"": 8470,
+        ""status"": ""paid"",
+        ""newCreditCreated"": 0,
+        ""createdAt"": ""2026-06-27T13:31:22.373Z"",
+        ""remainingPayable"": 0,
+        ""paidNow"": 0,
+        ""updatedAt"": ""2026-06-27T13:31:22.373Z"",
+        ""creditUsed"": 8470,
+        ""resultingCreditBalance"": 13334,
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 21804
+      },
+      ""updatedAt"": ""2026-06-27T13:31:22.356Z"",
+      ""paidNow"": 8470,
+      ""createdAt"": ""2026-06-12T05:29:31.356Z"",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""assignedAmount"": 8470
+    }
+  ],
+  ""orderSequenceNumber"": 4,
+  ""dependencyMap"": {
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781242060326-ln-u7wfb6b""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-4""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781242060326-group-pa-1781514631905""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-93-gram-1-8-mm-opp-packing""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-scissor-dg""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-a5376570""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781242060326-ln-u7wfb6b""
+    ]
+  },
+  ""savedAt"": ""2026-06-12T05:29:31.358Z"",
+  ""paymentStatus"": ""paid"",
+  ""number"": ""VD-4"",
+  ""loadingDate"": """",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""__documentId"": ""ord-1781242060326"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781242060326""
+}"
+normal,VD-6,ord-1781263307659,ord-1781263307659,packed,paid,2026-06-12,2026-06-18,1,pa-1781514693640,KNITTING ITEM BOSS,pa-1781514693640,KNITTING ITEM BOSS,True,True,1,1,True,False,22000,0,22000.0,0,pa-1781514693640,KNITTING ITEM BOSS,250000,22000,0,0,228000,credit,1,1,"{
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-52-piece-kit""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781263307659""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-opp-packing""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-sawan""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-6""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781263307659-ln-icego0t""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781263307659-ln-icego0t""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-cfwj8558""
+  ]
+}",1,2,3,1,0,"{
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-6"",
+    ""marka-vd-52-piece-kit"",
+    ""detail-opp-packing""
+  ],
+  ""reusable"": false,
+  ""linkedCustomerIds"": [],
+  ""linkedProductIds"": [
+    ""order-line-ord-1781263307659-ln-icego0t""
+  ],
+  ""type"": ""order"",
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514693640""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-cfwj8558""
+  ],
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781263307659-ln-icego0t"",
+    ""order-settlement-ord-1781263307659""
+  ],
+  ""status"": ""active""
+}","{
+  ""name"": ""KNITTING ITEM BOSS"",
+  ""id"": ""pa-1781514693640"",
+  ""code"": ""AG-721""
+}","{
+  ""existingCredit"": 250000,
+  ""creditUsed"": 22000,
+  ""createdAt"": ""2026-06-12T11:22:42.928Z"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""status"": ""credit"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 228000,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""updatedAt"": ""2026-06-16T07:00:24.146Z"",
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0,
+  ""orderTotal"": 22000
+}","[
+  {
+    ""assignedAmount"": 22000,
+    ""paidNow"": 22000,
+    ""createdAt"": """",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""note"": """",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-721"",
+      ""id"": ""pa-1781514693640"",
+      ""name"": ""KNITTING ITEM BOSS""
+    },
+    ""paymentBy"": ""pa-1781514693640"",
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""settlementSnapshot"": {
+      ""resultingCreditBalance"": 8641,
+      ""creditUsed"": 22000,
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 30641,
+      ""updatedAt"": ""2026-06-27T13:44:47.583Z"",
+      ""newCreditCreated"": 0,
+      ""createdAt"": ""2026-06-12T11:22:42.928Z"",
+      ""remainingPayable"": 0,
+      ""paidNow"": 0,
+      ""orderPortionTotal"": 22000,
+      ""status"": ""paid""
+    },
+    ""updatedAt"": """",
+    ""id"": ""legacy-primary""
+  }
+]","[
+  {
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""createdAt"": ""2026-06-12T11:22:42.928Z"",
+    ""paymentBy"": ""pa-1781514693640"",
+    ""paymentAgentSnapshot"": {
+      ""name"": ""KNITTING ITEM BOSS"",
+      ""id"": ""pa-1781514693640"",
+      ""code"": ""AG-721""
+    },
+    ""note"": """",
+    ""amount"": 22000,
+    ""id"": ""virtual-legacy-primary"",
+    ""updatedAt"": ""2026-06-16T07:00:24.146Z"",
+    ""paymentAgentId"": ""pa-1781514693640""
+  }
+]","[
+  {
+    ""rmbPerPcs"": 11,
+    ""supplierId"": """",
+    ""notes"": """",
+    ""details"": ""OPP PACKING"",
+    ""loadingDate"": ""2026-06-18"",
+    ""marka"": ""VD - 52 PIECE KIT "",
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""customerName"": ""SAWAN"",
+    ""customerRate"": """",
+    ""totalCtns"": 20,
+    ""sortOrder"": 0,
+    ""productId"": """",
+    ""customerSnapshot"": {
+      ""name"": ""SAWAN"",
+      ""id"": ""customer-sawan"",
+      ""code"": ""CUS-6073""
+    },
+    ""customerId"": ""customer-sawan"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""detail3"": """",
+    ""detail1"": ""OPP PACKING "",
+    ""photoUrl"": """",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781263311/tradeflow/orders/n5phpteqrkt91fwr5zte.png"",
+    ""pcsPerCtn"": 100,
+    ""id"": ""ln-icego0t""
+  }
+]","{
+  ""lifecycle"": {
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-6"",
+      ""marka-vd-52-piece-kit"",
+      ""detail-opp-packing""
+    ],
+    ""reusable"": false,
+    ""linkedCustomerIds"": [],
+    ""linkedProductIds"": [
+      ""order-line-ord-1781263307659-ln-icego0t""
+    ],
+    ""type"": ""order"",
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-cfwj8558""
+    ],
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781263307659-ln-icego0t"",
+      ""order-settlement-ord-1781263307659""
+    ],
+    ""status"": ""active""
+  },
+  ""paymentBy"": ""pa-1781514693640"",
+  ""paymentAgentSnapshot"": {
+    ""name"": ""KNITTING ITEM BOSS"",
+    ""id"": ""pa-1781514693640"",
+    ""code"": ""AG-721""
+  },
+  ""orderPrefix"": ""VD-"",
+  ""createdAt"": ""2026-06-12T11:21:57.230Z"",
+  ""paymentByName"": ""KNITTING ITEM BOSS"",
+  ""wechatId"": ""cfwj8558"",
+  ""paidAmount"": 22000,
+  ""status"": ""packed"",
+  ""dueAmount"": 0,
+  ""paymentAgentId"": ""pa-1781514693640"",
+  ""id"": ""ord-1781263307659"",
+  ""subtotal"": 22000,
+  ""grandTotal"": 22000,
+  ""paidToPaymentAgentNow"": 0,
+  ""orderSequenceNumber"": 6,
+  ""loadingDate"": ""2026-06-18"",
+  ""number"": ""VD-6"",
+  ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+  ""dependencyMap"": {
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-52-piece-kit""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781263307659""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-opp-packing""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-sawan""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-6""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514693640""
+    ],
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781263307659-ln-icego0t""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781263307659-ln-icego0t""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-cfwj8558""
+    ]
+  },
+  ""paymentStatus"": ""paid"",
+  ""savedAt"": ""2026-06-12T11:22:42.928Z"",
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+      ""createdAt"": ""2026-06-12T11:22:42.928Z"",
+      ""paymentBy"": ""pa-1781514693640"",
+      ""paymentAgentSnapshot"": {
+        ""name"": ""KNITTING ITEM BOSS"",
+        ""id"": ""pa-1781514693640"",
+        ""code"": ""AG-721""
+      },
+      ""note"": """",
+      ""amount"": 22000,
+      ""id"": ""virtual-legacy-primary"",
+      ""updatedAt"": ""2026-06-16T07:00:24.146Z"",
+      ""paymentAgentId"": ""pa-1781514693640""
+    }
+  ],
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": """",
+  ""paymentAgentSettlementSnapshot"": {
+    ""existingCredit"": 250000,
+    ""creditUsed"": 22000,
+    ""createdAt"": ""2026-06-12T11:22:42.928Z"",
+    ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+    ""status"": ""credit"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 228000,
+    ""paymentAgentId"": ""pa-1781514693640"",
+    ""updatedAt"": ""2026-06-16T07:00:24.146Z"",
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0,
+    ""orderTotal"": 22000
+  },
+  ""updatedAt"": ""2026-07-16T11:37:00.702Z"",
+  ""date"": ""2026-06-12"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""rmbPerPcs"": 11,
+      ""supplierId"": """",
+      ""notes"": """",
+      ""details"": ""OPP PACKING"",
+      ""loadingDate"": ""2026-06-18"",
+      ""marka"": ""VD - 52 PIECE KIT "",
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""customerName"": ""SAWAN"",
+      ""customerRate"": """",
+      ""totalCtns"": 20,
+      ""sortOrder"": 0,
+      ""productId"": """",
+      ""customerSnapshot"": {
+        ""name"": ""SAWAN"",
+        ""id"": ""customer-sawan"",
+        ""code"": ""CUS-6073""
+      },
+      ""customerId"": ""customer-sawan"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""detail3"": """",
+      ""detail1"": ""OPP PACKING "",
+      ""photoUrl"": """",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781263311/tradeflow/orders/n5phpteqrkt91fwr5zte.png"",
+      ""pcsPerCtn"": 100,
+      ""id"": ""ln-icego0t""
+    }
+  ],
+  ""paymentAgentSplits"": [
+    {
+      ""assignedAmount"": 22000,
+      ""paidNow"": 22000,
+      ""createdAt"": """",
+      ""paymentAgentName"": ""KNITTING ITEM BOSS"",
+      ""note"": """",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-721"",
+        ""id"": ""pa-1781514693640"",
+        ""name"": ""KNITTING ITEM BOSS""
+      },
+      ""paymentBy"": ""pa-1781514693640"",
+      ""paymentAgentId"": ""pa-1781514693640"",
+      ""settlementSnapshot"": {
+        ""resultingCreditBalance"": 8641,
+        ""creditUsed"": 22000,
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 30641,
+        ""updatedAt"": ""2026-06-27T13:44:47.583Z"",
+        ""newCreditCreated"": 0,
+        ""createdAt"": ""2026-06-12T11:22:42.928Z"",
+        ""remainingPayable"": 0,
+        ""paidNow"": 0,
+        ""orderPortionTotal"": 22000,
+        ""status"": ""paid""
+      },
+      ""updatedAt"": """",
+      ""id"": ""legacy-primary""
+    }
+  ],
+  ""orderNumber"": ""VD-6"",
+  ""__documentId"": ""ord-1781263307659"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781263307659""
+}"
+normal,VD-7,ord-1781273522959,ord-1781273522959,packed,paid,2026-06-12,2026-06-18,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,15000,0,15000.0,15000,pa-1781514631905,DG BAG PINK,21804,15000,0,0,6804,paid,1,1,"{
+  ""affectedCustomerIds"": [
+    ""customer-uday""
+  ],
+  ""previousStatus"": ""saved"",
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781273522959-group-pa-1781514631905""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-black-780-gram""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-ut-sealent""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781273522959-ln-h8kv4du""
+  ],
+  ""createdCustomerIds"": [],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-7""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-yy16602583005""
+  ],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273522959-ln-h8kv4du""
+  ],
+  ""createdPaymentAgentIds"": []
+}",1,2,3,1,0,"{
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedWechatIds"": [
+    ""wechatId-yy16602583005""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273522959-ln-h8kv4du"",
+    ""order-settlement-ord-1781273522959-group-pa-1781514631905""
+  ],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-7"",
+    ""marka-vd-ut-sealent"",
+    ""detail-black-780-gram""
+  ],
+  ""linkedProductIds"": [
+    ""order-line-ord-1781273522959-ln-h8kv4du""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": []
+}","{
+  ""name"": ""DG BAG PINK"",
+  ""id"": ""pa-1781514631905"",
+  ""code"": ""AG-835""
+}","{
+  ""creditUsed"": 15000,
+  ""existingCredit"": 21804,
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-27T13:31:19.424Z"",
+  ""status"": ""paid"",
+  ""resultingCreditBalance"": 6804,
+  ""payableAfterCredit"": 0,
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""updatedAt"": ""2026-06-27T13:31:19.409Z"",
+  ""newCreditCreated"": 0,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""orderTotal"": 15000
+}","[
+  {
+    ""paymentAgentSnapshot"": {
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905"",
+      ""code"": ""AG-835""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""note"": """",
+    ""id"": ""group-pa-1781514631905"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:19.409Z"",
+    ""settlementSnapshot"": {
+      ""status"": ""paid"",
+      ""orderPortionTotal"": 15000,
+      ""remainingPayable"": 0,
+      ""createdAt"": ""2026-06-27T13:31:19.424Z"",
+      ""paidNow"": 0,
+      ""newCreditCreated"": 0,
+      ""updatedAt"": ""2026-06-27T13:31:19.424Z"",
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 21804,
+      ""creditUsed"": 15000,
+      ""resultingCreditBalance"": 6804
+    },
+    ""paidNow"": 15000,
+    ""createdAt"": ""2026-06-12T14:12:54.099Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""assignedAmount"": 15000
+  }
+]","[
+  {
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T14:12:54.099Z"",
+    ""amount"": 15000,
+    ""note"": """",
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905"",
+      ""code"": ""AG-835""
+    },
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:19.409Z"",
+    ""id"": ""legacy-primary""
+  }
+]","[
+  {
+    ""detail2"": ""780 GRAM "",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781530593/tradeflow/orders/h3hqjob6qjmkpar3exwl.png"",
+    ""pcsPerCtn"": 20,
+    ""id"": ""ln-h8kv4du"",
+    ""detail3"": """",
+    ""detail1"": ""BLACK"",
+    ""photoUrl"": """",
+    ""totalCtns"": 100,
+    ""sortOrder"": 0,
+    ""productId"": """",
+    ""customerSnapshot"": {
+      ""id"": ""customer-uday"",
+      ""name"": ""UDAY"",
+      ""code"": ""CUS-8228""
+    },
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-uday"",
+    ""supplierName"": """",
+    ""rmbPerPcs"": 7.5,
+    ""supplierId"": """",
+    ""details"": ""BLACK / 780 GRAM"",
+    ""notes"": """",
+    ""loadingDate"": ""2026-06-18"",
+    ""marka"": ""VD - UT - SEALENT "",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerName"": ""UDAY"",
+    ""customerRate"": """"
+  }
+]","{
+  ""dueAmount"": 0,
+  ""subtotal"": 15000,
+  ""id"": ""ord-1781273522959"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""paidToPaymentAgentNow"": 15000,
+  ""grandTotal"": 15000,
+  ""lifecycle"": {
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedWechatIds"": [
+      ""wechatId-yy16602583005""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273522959-ln-h8kv4du"",
+      ""order-settlement-ord-1781273522959-group-pa-1781514631905""
+    ],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-7"",
+      ""marka-vd-ut-sealent"",
+      ""detail-black-780-gram""
+    ],
+    ""linkedProductIds"": [
+      ""order-line-ord-1781273522959-ln-h8kv4du""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": []
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""paymentAgentSnapshot"": {
+    ""name"": ""DG BAG PINK"",
+    ""id"": ""pa-1781514631905"",
+    ""code"": ""AG-835""
+  },
+  ""orderPrefix"": ""VD-"",
+  ""createdAt"": ""2026-06-12T14:12:12.594Z"",
+  ""paidAmount"": 15000,
+  ""status"": ""packed"",
+  ""paymentByName"": ""DG BAG PINK"",
+  ""wechatId"": ""Yy16602583005"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": ""2026-06-15T13:46:18.126Z"",
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T14:12:54.099Z"",
+      ""amount"": 15000,
+      ""note"": """",
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905"",
+        ""code"": ""AG-835""
+      },
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:19.409Z"",
+      ""id"": ""legacy-primary""
+    }
+  ],
+  ""date"": ""2026-06-12"",
+  ""draftAutosavedAt"": ""2026-06-15T13:46:18.126Z"",
+  ""lines"": [
+    {
+      ""detail2"": ""780 GRAM "",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781530593/tradeflow/orders/h3hqjob6qjmkpar3exwl.png"",
+      ""pcsPerCtn"": 20,
+      ""id"": ""ln-h8kv4du"",
+      ""detail3"": """",
+      ""detail1"": ""BLACK"",
+      ""photoUrl"": """",
+      ""totalCtns"": 100,
+      ""sortOrder"": 0,
+      ""productId"": """",
+      ""customerSnapshot"": {
+        ""id"": ""customer-uday"",
+        ""name"": ""UDAY"",
+        ""code"": ""CUS-8228""
+      },
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-uday"",
+      ""supplierName"": """",
+      ""rmbPerPcs"": 7.5,
+      ""supplierId"": """",
+      ""details"": ""BLACK / 780 GRAM"",
+      ""notes"": """",
+      ""loadingDate"": ""2026-06-18"",
+      ""marka"": ""VD - UT - SEALENT "",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerName"": ""UDAY"",
+      ""customerRate"": """"
+    }
+  ],
+  ""paymentAgentSettlementSnapshot"": {
+    ""creditUsed"": 15000,
+    ""existingCredit"": 21804,
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-27T13:31:19.424Z"",
+    ""status"": ""paid"",
+    ""resultingCreditBalance"": 6804,
+    ""payableAfterCredit"": 0,
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:19.409Z"",
+    ""newCreditCreated"": 0,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""orderTotal"": 15000
+  },
+  ""updatedAt"": ""2026-07-16T11:37:04.010Z"",
+  ""paymentAgentSplits"": [
+    {
+      ""paymentAgentSnapshot"": {
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905"",
+        ""code"": ""AG-835""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""note"": """",
+      ""id"": ""group-pa-1781514631905"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:19.409Z"",
+      ""settlementSnapshot"": {
+        ""status"": ""paid"",
+        ""orderPortionTotal"": 15000,
+        ""remainingPayable"": 0,
+        ""createdAt"": ""2026-06-27T13:31:19.424Z"",
+        ""paidNow"": 0,
+        ""newCreditCreated"": 0,
+        ""updatedAt"": ""2026-06-27T13:31:19.424Z"",
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 21804,
+        ""creditUsed"": 15000,
+        ""resultingCreditBalance"": 6804
+      },
+      ""paidNow"": 15000,
+      ""createdAt"": ""2026-06-12T14:12:54.099Z"",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""assignedAmount"": 15000
+    }
+  ],
+  ""orderNumber"": ""VD-7"",
+  ""orderSequenceNumber"": 7,
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""loadingDate"": ""2026-06-18"",
+  ""number"": ""VD-7"",
+  ""paymentStatus"": ""paid"",
+  ""savedAt"": ""2026-06-12T14:12:54.102Z"",
+  ""dependencyMap"": {
+    ""affectedCustomerIds"": [
+      ""customer-uday""
+    ],
+    ""previousStatus"": ""saved"",
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781273522959-group-pa-1781514631905""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-black-780-gram""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-ut-sealent""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781273522959-ln-h8kv4du""
+    ],
+    ""createdCustomerIds"": [],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-7""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-yy16602583005""
+    ],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273522959-ln-h8kv4du""
+    ],
+    ""createdPaymentAgentIds"": []
+  },
+  ""__documentId"": ""ord-1781273522959"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781273522959""
+}"
+normal,VD-8,ord-1781273609473,ord-1781273609473,saved,paid,2026-06-12,,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,3200,0,3200.0,3200,pa-1781514631905,DG BAG PINK,6804,3200,0,0,3604,paid,1,1,"{
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781273609473-ln-t16pe8a""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-8""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781273609473""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-9-9-mm-10-meter""
+  ],
+  ""previousStatus"": ""saved"",
+  ""affectedCustomerIds"": [
+    ""customer-office""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-yy-10-meter-tape-gray""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-q540378618""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273609473-ln-t16pe8a""
+  ]
+}",1,2,3,1,0,"{
+  ""linkedProductIds"": [
+    ""order-line-ord-1781273609473-ln-t16pe8a""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-8"",
+    ""marka-yy-10-meter-tape-gray"",
+    ""detail-9-9-mm-10-meter""
+  ],
+  ""reusable"": false,
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273609473-ln-t16pe8a"",
+    ""order-settlement-ord-1781273609473""
+  ],
+  ""sourceType"": ""manual"",
+  ""createdByOrder"": false,
+  ""linkedWechatIds"": [
+    ""wechatId-q540378618""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ]
+}","{
+  ""name"": ""DG BAG PINK"",
+  ""id"": ""pa-1781514631905"",
+  ""code"": ""AG-835""
+}","{
+  ""newCreditCreated"": 0,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""orderTotal"": 3200,
+  ""resultingCreditBalance"": 3604,
+  ""payableAfterCredit"": 0,
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""updatedAt"": ""2026-06-27T13:31:59.297Z"",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-27T13:31:59.314Z"",
+  ""status"": ""paid"",
+  ""creditUsed"": 3200,
+  ""existingCredit"": 6804
+}","[
+  {
+    ""settlementSnapshot"": {
+      ""resultingCreditBalance"": 3604,
+      ""creditUsed"": 3200,
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 6804,
+      ""updatedAt"": ""2026-06-27T13:31:59.314Z"",
+      ""newCreditCreated"": 0,
+      ""createdAt"": ""2026-06-27T13:31:59.314Z"",
+      ""remainingPayable"": 0,
+      ""paidNow"": 0,
+      ""orderPortionTotal"": 3200,
+      ""status"": ""paid""
+    },
+    ""updatedAt"": ""2026-06-27T13:31:59.297Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary"",
+    ""note"": """",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""assignedAmount"": 3200,
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T14:14:28.491Z"",
+    ""paidNow"": 3200
+  }
+]","[
+  {
+    ""paymentAgentSnapshot"": {
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK"",
+      ""code"": ""AG-835""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""amount"": 3200,
+    ""source"": ""order_edit"",
+    ""note"": """",
+    ""id"": ""legacy-primary"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:59.297Z"",
+    ""createdAt"": ""2026-06-12T14:14:28.491Z"",
+    ""paymentAgentName"": ""DG BAG PINK""
+  }
+]","[
+  {
+    ""productId"": """",
+    ""totalCtns"": 10,
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""customerSnapshot"": {
+      ""code"": ""CU-OFFICE"",
+      ""name"": ""OFFICE"",
+      ""id"": ""customer-office""
+    },
+    ""marka"": ""YY - 10 METER TAPE - GRAY "",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 4,
+    ""notes"": """",
+    ""details"": ""9*9 MM / 10 METER"",
+    ""customerName"": ""OFFICE"",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""detail2"": ""10 METER "",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273612/tradeflow/orders/khzw4ib6na9b2tadaic0.png"",
+    ""id"": ""ln-t16pe8a"",
+    ""pcsPerCtn"": 80,
+    ""detail1"": ""9*9 MM"",
+    ""detail3"": "" "",
+    ""photoUrl"": """"
+  }
+]","{
+  ""lines"": [
+    {
+      ""productId"": """",
+      ""totalCtns"": 10,
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""customerSnapshot"": {
+        ""code"": ""CU-OFFICE"",
+        ""name"": ""OFFICE"",
+        ""id"": ""customer-office""
+      },
+      ""marka"": ""YY - 10 METER TAPE - GRAY "",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 4,
+      ""notes"": """",
+      ""details"": ""9*9 MM / 10 METER"",
+      ""customerName"": ""OFFICE"",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""detail2"": ""10 METER "",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273612/tradeflow/orders/khzw4ib6na9b2tadaic0.png"",
+      ""id"": ""ln-t16pe8a"",
+      ""pcsPerCtn"": 80,
+      ""detail1"": ""9*9 MM"",
+      ""detail3"": "" "",
+      ""photoUrl"": """"
+    }
+  ],
+  ""draftAutosavedAt"": ""2026-06-14T05:58:11.357Z"",
+  ""date"": ""2026-06-12"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""newCreditCreated"": 0,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""orderTotal"": 3200,
+    ""resultingCreditBalance"": 3604,
+    ""payableAfterCredit"": 0,
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:59.297Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-27T13:31:59.314Z"",
+    ""status"": ""paid"",
+    ""creditUsed"": 3200,
+    ""existingCredit"": 6804
+  },
+  ""updatedAt"": ""2026-06-27T13:31:59.314Z"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": """",
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentAgentSnapshot"": {
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK"",
+        ""code"": ""AG-835""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""amount"": 3200,
+      ""source"": ""order_edit"",
+      ""note"": """",
+      ""id"": ""legacy-primary"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:59.297Z"",
+      ""createdAt"": ""2026-06-12T14:14:28.491Z"",
+      ""paymentAgentName"": ""DG BAG PINK""
+    }
+  ],
+  ""orderNumber"": ""VD-8"",
+  ""paymentAgentSplits"": [
+    {
+      ""settlementSnapshot"": {
+        ""resultingCreditBalance"": 3604,
+        ""creditUsed"": 3200,
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 6804,
+        ""updatedAt"": ""2026-06-27T13:31:59.314Z"",
+        ""newCreditCreated"": 0,
+        ""createdAt"": ""2026-06-27T13:31:59.314Z"",
+        ""remainingPayable"": 0,
+        ""paidNow"": 0,
+        ""orderPortionTotal"": 3200,
+        ""status"": ""paid""
+      },
+      ""updatedAt"": ""2026-06-27T13:31:59.297Z"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary"",
+      ""note"": """",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""assignedAmount"": 3200,
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T14:14:28.491Z"",
+      ""paidNow"": 3200
+    }
+  ],
+  ""orderSequenceNumber"": 8,
+  ""savedAt"": ""2026-06-12T14:14:28.492Z"",
+  ""paymentStatus"": ""paid"",
+  ""dependencyMap"": {
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781273609473-ln-t16pe8a""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-8""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781273609473""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-9-9-mm-10-meter""
+    ],
+    ""previousStatus"": ""saved"",
+    ""affectedCustomerIds"": [
+      ""customer-office""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-yy-10-meter-tape-gray""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-q540378618""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273609473-ln-t16pe8a""
+    ]
+  },
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""loadingDate"": """",
+  ""number"": ""VD-8"",
+  ""id"": ""ord-1781273609473"",
+  ""subtotal"": 3200,
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""dueAmount"": 0,
+  ""paidToPaymentAgentNow"": 3200,
+  ""grandTotal"": 3200,
+  ""orderPrefix"": ""VD-"",
+  ""lifecycle"": {
+    ""linkedProductIds"": [
+      ""order-line-ord-1781273609473-ln-t16pe8a""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-8"",
+      ""marka-yy-10-meter-tape-gray"",
+      ""detail-9-9-mm-10-meter""
+    ],
+    ""reusable"": false,
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273609473-ln-t16pe8a"",
+      ""order-settlement-ord-1781273609473""
+    ],
+    ""sourceType"": ""manual"",
+    ""createdByOrder"": false,
+    ""linkedWechatIds"": [
+      ""wechatId-q540378618""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ]
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""paymentAgentSnapshot"": {
+    ""name"": ""DG BAG PINK"",
+    ""id"": ""pa-1781514631905"",
+    ""code"": ""AG-835""
+  },
+  ""paidAmount"": 3200,
+  ""status"": ""saved"",
+  ""wechatId"": ""q540378618"",
+  ""paymentByName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-12T14:13:34.043Z"",
+  ""__documentId"": ""ord-1781273609473"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781273609473""
+}"
+normal,VD-9,ord-1781273681666,ord-1781273681666,packed,paid,2026-06-12,2026-06-18,2,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,3384,0,3384.0,3384,pa-1781514631905,DG BAG PINK,6804,3384,0,0,3420,paid,1,1,"{
+  ""createdPaymentAgentIds"": [],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273681666-ln-tq91l4f"",
+    ""customer-receivable-ord-1781273681666-ln-d24qffl""
+  ],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-z13566382833""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-pro-whistle-green"",
+    ""marka-vd-pro-whistle-black""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-green"",
+    ""detail-black""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781273681666""
+  ],
+  ""previousStatus"": ""saved"",
+  ""affectedCustomerIds"": [
+    ""customer-office""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-9""
+  ],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""createdCustomerIds"": [],
+  ""createdProductIds"": [
+    ""order-line-ord-1781273681666-ln-tq91l4f"",
+    ""order-line-ord-1781273681666-ln-d24qffl""
+  ]
+}",1,3,5,2,0,"{
+  ""linkedCustomerIds"": [],
+  ""type"": ""order"",
+  ""linkedProductIds"": [
+    ""order-line-ord-1781273681666-ln-tq91l4f"",
+    ""order-line-ord-1781273681666-ln-d24qffl""
+  ],
+  ""reusable"": false,
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-9"",
+    ""marka-vd-pro-whistle-green"",
+    ""marka-vd-pro-whistle-black"",
+    ""detail-green"",
+    ""detail-black""
+  ],
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273681666-ln-tq91l4f"",
+    ""customer-receivable-ord-1781273681666-ln-d24qffl"",
+    ""order-settlement-ord-1781273681666""
+  ],
+  ""status"": ""active"",
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-z13566382833""
+  ],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual""
+}","{
+  ""id"": ""pa-1781514631905"",
+  ""name"": ""DG BAG PINK"",
+  ""code"": ""AG-835""
+}","{
+  ""resultingCreditBalance"": 3420,
+  ""payableAfterCredit"": 0,
+  ""updatedAt"": ""2026-06-27T13:31:56.976Z"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""newCreditCreated"": 0,
+  ""remainingPayable"": 0,
+  ""paidNow"": 0,
+  ""orderTotal"": 3384,
+  ""creditUsed"": 3384,
+  ""existingCredit"": 6804,
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-27T13:31:56.987Z"",
+  ""status"": ""paid""
+}","[
+  {
+    ""assignedAmount"": 3384,
+    ""createdAt"": ""2026-06-12T14:16:37.498Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""paidNow"": 3384,
+    ""note"": """",
+    ""paymentAgentSnapshot"": {
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905"",
+      ""code"": ""AG-835""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""settlementSnapshot"": {
+      ""remainingPayable"": 0,
+      ""createdAt"": ""2026-06-27T13:31:56.987Z"",
+      ""paidNow"": 0,
+      ""newCreditCreated"": 0,
+      ""status"": ""paid"",
+      ""orderPortionTotal"": 3384,
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 6804,
+      ""creditUsed"": 3384,
+      ""resultingCreditBalance"": 3420,
+      ""updatedAt"": ""2026-06-27T13:31:56.988Z""
+    },
+    ""updatedAt"": ""2026-06-27T13:31:56.976Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary""
+  }
+]","[
+  {
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T14:16:37.498Z"",
+    ""note"": """",
+    ""amount"": 3384,
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:56.976Z"",
+    ""id"": ""legacy-primary""
+  }
+]","[
+  {
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""customerName"": ""OFFICE"",
+    ""customerRate"": """",
+    ""supplierId"": """",
+    ""rmbPerPcs"": 2.3,
+    ""notes"": """",
+    ""details"": ""GREEN"",
+    ""loadingDate"": ""2026-06-18"",
+    ""marka"": ""VD - PRO WHISTLE - GREEN"",
+    ""customerSnapshot"": {
+      ""code"": ""CU-OFFICE"",
+      ""id"": ""customer-office"",
+      ""name"": ""OFFICE""
+    },
+    ""productSnapshot"": """",
+    ""customerId"": ""customer-office"",
+    ""supplierName"": """",
+    ""totalCtns"": 3,
+    ""sortOrder"": 0,
+    ""productId"": """",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""GREEN"",
+    ""pcsPerCtn"": 240,
+    ""id"": ""ln-tq91l4f"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273692/tradeflow/orders/hplncjd5yvxghdqllmib.png""
+  },
+  {
+    ""supplierSnapshot"": """",
+    ""picDim"": """",
+    ""customerName"": ""OFFICE"",
+    ""customerRate"": """",
+    ""rmbPerPcs"": 2.4,
+    ""supplierId"": """",
+    ""details"": ""BLACK"",
+    ""notes"": """",
+    ""loadingDate"": ""2026-06-18"",
+    ""marka"": ""VD -  PRO WHISTLE - BLACK "",
+    ""customerSnapshot"": {
+      ""name"": ""OFFICE"",
+      ""id"": ""customer-office"",
+      ""code"": ""CU-OFFICE""
+    },
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""supplierName"": """",
+    ""totalCtns"": 3,
+    ""sortOrder"": 1,
+    ""productId"": """",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""BLACK "",
+    ""pcsPerCtn"": 240,
+    ""id"": ""ln-d24qffl"",
+    ""detail2"": """",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273702/tradeflow/orders/hxk6c88cmvnwqcu2qbbq.png""
+  }
+]","{
+  ""dueAmount"": 0,
+  ""id"": ""ord-1781273681666"",
+  ""subtotal"": 3384,
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""paidToPaymentAgentNow"": 3384,
+  ""grandTotal"": 3384,
+  ""paymentBy"": ""pa-1781514631905"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514631905"",
+    ""name"": ""DG BAG PINK"",
+    ""code"": ""AG-835""
+  },
+  ""lifecycle"": {
+    ""linkedCustomerIds"": [],
+    ""type"": ""order"",
+    ""linkedProductIds"": [
+      ""order-line-ord-1781273681666-ln-tq91l4f"",
+      ""order-line-ord-1781273681666-ln-d24qffl""
+    ],
+    ""reusable"": false,
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-9"",
+      ""marka-vd-pro-whistle-green"",
+      ""marka-vd-pro-whistle-black"",
+      ""detail-green"",
+      ""detail-black""
+    ],
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273681666-ln-tq91l4f"",
+      ""customer-receivable-ord-1781273681666-ln-d24qffl"",
+      ""order-settlement-ord-1781273681666""
+    ],
+    ""status"": ""active"",
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-z13566382833""
+    ],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual""
+  },
+  ""orderPrefix"": ""VD-"",
+  ""createdAt"": ""2026-06-12T14:14:54.022Z"",
+  ""status"": ""packed"",
+  ""paidAmount"": 3384,
+  ""paymentByName"": ""DG BAG PINK"",
+  ""wechatId"": ""Z13566382833"",
+  ""shippingPrice"": 0,
+  ""lastEditedAt"": """",
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T14:16:37.498Z"",
+      ""note"": """",
+      ""amount"": 3384,
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:56.976Z"",
+      ""id"": ""legacy-primary""
+    }
+  ],
+  ""date"": ""2026-06-12"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""customerName"": ""OFFICE"",
+      ""customerRate"": """",
+      ""supplierId"": """",
+      ""rmbPerPcs"": 2.3,
+      ""notes"": """",
+      ""details"": ""GREEN"",
+      ""loadingDate"": ""2026-06-18"",
+      ""marka"": ""VD - PRO WHISTLE - GREEN"",
+      ""customerSnapshot"": {
+        ""code"": ""CU-OFFICE"",
+        ""id"": ""customer-office"",
+        ""name"": ""OFFICE""
+      },
+      ""productSnapshot"": """",
+      ""customerId"": ""customer-office"",
+      ""supplierName"": """",
+      ""totalCtns"": 3,
+      ""sortOrder"": 0,
+      ""productId"": """",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""GREEN"",
+      ""pcsPerCtn"": 240,
+      ""id"": ""ln-tq91l4f"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273692/tradeflow/orders/hplncjd5yvxghdqllmib.png""
+    },
+    {
+      ""supplierSnapshot"": """",
+      ""picDim"": """",
+      ""customerName"": ""OFFICE"",
+      ""customerRate"": """",
+      ""rmbPerPcs"": 2.4,
+      ""supplierId"": """",
+      ""details"": ""BLACK"",
+      ""notes"": """",
+      ""loadingDate"": ""2026-06-18"",
+      ""marka"": ""VD -  PRO WHISTLE - BLACK "",
+      ""customerSnapshot"": {
+        ""name"": ""OFFICE"",
+        ""id"": ""customer-office"",
+        ""code"": ""CU-OFFICE""
+      },
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""supplierName"": """",
+      ""totalCtns"": 3,
+      ""sortOrder"": 1,
+      ""productId"": """",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""BLACK "",
+      ""pcsPerCtn"": 240,
+      ""id"": ""ln-d24qffl"",
+      ""detail2"": """",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273702/tradeflow/orders/hxk6c88cmvnwqcu2qbbq.png""
+    }
+  ],
+  ""updatedAt"": ""2026-07-16T11:37:08.298Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""resultingCreditBalance"": 3420,
+    ""payableAfterCredit"": 0,
+    ""updatedAt"": ""2026-06-27T13:31:56.976Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""newCreditCreated"": 0,
+    ""remainingPayable"": 0,
+    ""paidNow"": 0,
+    ""orderTotal"": 3384,
+    ""creditUsed"": 3384,
+    ""existingCredit"": 6804,
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-27T13:31:56.987Z"",
+    ""status"": ""paid""
+  },
+  ""paymentAgentSplits"": [
+    {
+      ""assignedAmount"": 3384,
+      ""createdAt"": ""2026-06-12T14:16:37.498Z"",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""paidNow"": 3384,
+      ""note"": """",
+      ""paymentAgentSnapshot"": {
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905"",
+        ""code"": ""AG-835""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""settlementSnapshot"": {
+        ""remainingPayable"": 0,
+        ""createdAt"": ""2026-06-27T13:31:56.987Z"",
+        ""paidNow"": 0,
+        ""newCreditCreated"": 0,
+        ""status"": ""paid"",
+        ""orderPortionTotal"": 3384,
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 6804,
+        ""creditUsed"": 3384,
+        ""resultingCreditBalance"": 3420,
+        ""updatedAt"": ""2026-06-27T13:31:56.988Z""
+      },
+      ""updatedAt"": ""2026-06-27T13:31:56.976Z"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary""
+    }
+  ],
+  ""orderNumber"": ""VD-9"",
+  ""orderSequenceNumber"": 9,
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""loadingDate"": ""2026-06-18"",
+  ""number"": ""VD-9"",
+  ""savedAt"": ""2026-06-12T14:16:37.500Z"",
+  ""paymentStatus"": ""paid"",
+  ""dependencyMap"": {
+    ""createdPaymentAgentIds"": [],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273681666-ln-tq91l4f"",
+      ""customer-receivable-ord-1781273681666-ln-d24qffl""
+    ],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-z13566382833""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-pro-whistle-green"",
+      ""marka-vd-pro-whistle-black""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-green"",
+      ""detail-black""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781273681666""
+    ],
+    ""previousStatus"": ""saved"",
+    ""affectedCustomerIds"": [
+      ""customer-office""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-9""
+    ],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""createdCustomerIds"": [],
+    ""createdProductIds"": [
+      ""order-line-ord-1781273681666-ln-tq91l4f"",
+      ""order-line-ord-1781273681666-ln-d24qffl""
+    ]
+  },
+  ""__documentId"": ""ord-1781273681666"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781273681666""
+}"
+normal,VD-10,ord-1781273847449,ord-1781273847449,packed,paid,2026-06-12,2026-06-18,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,3110,0,3110.0,3110,pa-1781514631905,DG BAG PINK,24914,3110,0,0,21804,paid,1,1,"{
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-lg1098228404""
+  ],
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273847449-ln-1ioq06v""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""affectedCustomerIds"": [
+    ""customer-office""
+  ],
+  ""linkedDetailReferenceIds"": [],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781273847449""
+  ],
+  ""previousStatus"": ""saved"",
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-bubbler""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781273847449-ln-1ioq06v""
+  ],
+  ""createdCustomerIds"": [],
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-10""
+  ]
+}",1,2,2,1,0,"{
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-10"",
+    ""marka-vd-bubbler""
+  ],
+  ""reusable"": false,
+  ""linkedProductIds"": [
+    ""order-line-ord-1781273847449-ln-1ioq06v""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedWechatIds"": [
+    ""wechatId-lg1098228404""
+  ],
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781273847449-ln-1ioq06v"",
+    ""order-settlement-ord-1781273847449""
+  ]
+}","{
+  ""id"": ""pa-1781514631905"",
+  ""name"": ""DG BAG PINK"",
+  ""code"": ""AG-835""
+}","{
+  ""creditUsed"": 3110,
+  ""existingCredit"": 24914,
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""createdAt"": ""2026-06-27T13:31:06.916Z"",
+  ""status"": ""paid"",
+  ""resultingCreditBalance"": 21804,
+  ""payableAfterCredit"": 0,
+  ""updatedAt"": ""2026-06-27T13:31:06.896Z"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""newCreditCreated"": 0,
+  ""remainingPayable"": 0,
+  ""paidNow"": 0,
+  ""orderTotal"": 3110
+}","[
+  {
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T14:19:32.770Z"",
+    ""paidNow"": 3110,
+    ""assignedAmount"": 3110,
+    ""paymentAgentSnapshot"": {
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905"",
+      ""code"": ""AG-835""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""note"": """",
+    ""id"": ""legacy-primary"",
+    ""updatedAt"": ""2026-06-27T13:31:06.896Z"",
+    ""settlementSnapshot"": {
+      ""resultingCreditBalance"": 21804,
+      ""creditUsed"": 3110,
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 24914,
+      ""updatedAt"": ""2026-06-27T13:31:06.916Z"",
+      ""newCreditCreated"": 0,
+      ""createdAt"": ""2026-06-27T13:31:06.916Z"",
+      ""remainingPayable"": 0,
+      ""paidNow"": 0,
+      ""orderPortionTotal"": 3110,
+      ""status"": ""paid""
+    },
+    ""paymentAgentId"": ""pa-1781514631905""
+  }
+]","[
+  {
+    ""note"": """",
+    ""amount"": 3110,
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK""
+    },
+    ""paymentBy"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:31:06.896Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary"",
+    ""createdAt"": ""2026-06-12T14:19:32.770Z"",
+    ""paymentAgentName"": ""DG BAG PINK""
+  }
+]","[
+  {
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273849/tradeflow/orders/f4rzttzrihprlikfpkae.png"",
+    ""detail2"": """",
+    ""id"": ""ln-1ioq06v"",
+    ""pcsPerCtn"": 144,
+    ""detail1"": """",
+    ""detail3"": """",
+    ""photoUrl"": """",
+    ""productId"": """",
+    ""sortOrder"": 0,
+    ""totalCtns"": 6,
+    ""supplierName"": """",
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""customerSnapshot"": {
+      ""name"": ""OFFICE"",
+      ""id"": ""customer-office"",
+      ""code"": ""CU-OFFICE""
+    },
+    ""marka"": ""VD - BUBBLER "",
+    ""loadingDate"": ""2026-06-18"",
+    ""notes"": """",
+    ""details"": """",
+    ""rmbPerPcs"": 3.6,
+    ""supplierId"": """",
+    ""customerRate"": """",
+    ""customerName"": ""OFFICE"",
+    ""picDim"": """",
+    ""supplierSnapshot"": """"
+  }
+]","{
+  ""paymentBy"": ""pa-1781514631905"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514631905"",
+    ""name"": ""DG BAG PINK"",
+    ""code"": ""AG-835""
+  },
+  ""lifecycle"": {
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-10"",
+      ""marka-vd-bubbler""
+    ],
+    ""reusable"": false,
+    ""linkedProductIds"": [
+      ""order-line-ord-1781273847449-ln-1ioq06v""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedWechatIds"": [
+      ""wechatId-lg1098228404""
+    ],
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273847449-ln-1ioq06v"",
+      ""order-settlement-ord-1781273847449""
+    ]
+  },
+  ""orderPrefix"": ""VD-"",
+  ""createdAt"": ""2026-06-12T14:17:31.159Z"",
+  ""status"": ""packed"",
+  ""paidAmount"": 3110,
+  ""wechatId"": ""lg1098228404"",
+  ""paymentByName"": ""DG BAG PINK"",
+  ""dueAmount"": 0,
+  ""subtotal"": 3110,
+  ""id"": ""ord-1781273847449"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""paidToPaymentAgentNow"": 3110,
+  ""grandTotal"": 3110,
+  ""orderSequenceNumber"": 10,
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""loadingDate"": ""2026-06-18"",
+  ""number"": ""VD-10"",
+  ""paymentStatus"": ""paid"",
+  ""savedAt"": ""2026-06-12T14:19:32.774Z"",
+  ""dependencyMap"": {
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-lg1098228404""
+    ],
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781273847449-ln-1ioq06v""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""affectedCustomerIds"": [
+      ""customer-office""
+    ],
+    ""linkedDetailReferenceIds"": [],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781273847449""
+    ],
+    ""previousStatus"": ""saved"",
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-bubbler""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781273847449-ln-1ioq06v""
+    ],
+    ""createdCustomerIds"": [],
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-10""
+    ]
+  },
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""note"": """",
+      ""amount"": 3110,
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:31:06.896Z"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary"",
+      ""createdAt"": ""2026-06-12T14:19:32.770Z"",
+      ""paymentAgentName"": ""DG BAG PINK""
+    }
+  ],
+  ""date"": ""2026-06-12"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781273849/tradeflow/orders/f4rzttzrihprlikfpkae.png"",
+      ""detail2"": """",
+      ""id"": ""ln-1ioq06v"",
+      ""pcsPerCtn"": 144,
+      ""detail1"": """",
+      ""detail3"": """",
+      ""photoUrl"": """",
+      ""productId"": """",
+      ""sortOrder"": 0,
+      ""totalCtns"": 6,
+      ""supplierName"": """",
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""customerSnapshot"": {
+        ""name"": ""OFFICE"",
+        ""id"": ""customer-office"",
+        ""code"": ""CU-OFFICE""
+      },
+      ""marka"": ""VD - BUBBLER "",
+      ""loadingDate"": ""2026-06-18"",
+      ""notes"": """",
+      ""details"": """",
+      ""rmbPerPcs"": 3.6,
+      ""supplierId"": """",
+      ""customerRate"": """",
+      ""customerName"": ""OFFICE"",
+      ""picDim"": """",
+      ""supplierSnapshot"": """"
+    }
+  ],
+  ""updatedAt"": ""2026-07-16T11:37:11.983Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""creditUsed"": 3110,
+    ""existingCredit"": 24914,
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-27T13:31:06.916Z"",
+    ""status"": ""paid"",
+    ""resultingCreditBalance"": 21804,
+    ""payableAfterCredit"": 0,
+    ""updatedAt"": ""2026-06-27T13:31:06.896Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""newCreditCreated"": 0,
+    ""remainingPayable"": 0,
+    ""paidNow"": 0,
+    ""orderTotal"": 3110
+  },
+  ""paymentAgentSplits"": [
+    {
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T14:19:32.770Z"",
+      ""paidNow"": 3110,
+      ""assignedAmount"": 3110,
+      ""paymentAgentSnapshot"": {
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905"",
+        ""code"": ""AG-835""
+      },
+      ""paymentBy"": ""pa-1781514631905"",
+      ""note"": """",
+      ""id"": ""legacy-primary"",
+      ""updatedAt"": ""2026-06-27T13:31:06.896Z"",
+      ""settlementSnapshot"": {
+        ""resultingCreditBalance"": 21804,
+        ""creditUsed"": 3110,
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 24914,
+        ""updatedAt"": ""2026-06-27T13:31:06.916Z"",
+        ""newCreditCreated"": 0,
+        ""createdAt"": ""2026-06-27T13:31:06.916Z"",
+        ""remainingPayable"": 0,
+        ""paidNow"": 0,
+        ""orderPortionTotal"": 3110,
+        ""status"": ""paid""
+      },
+      ""paymentAgentId"": ""pa-1781514631905""
+    }
+  ],
+  ""orderNumber"": ""VD-10"",
+  ""__documentId"": ""ord-1781273847449"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781273847449""
+}"
+normal,VD-11,ord-1781274001772,ord-1781274001772,packed,paid,2026-06-12,2026-06-18,1,pa-1781514631905,DG BAG PINK,pa-1781514631905,DG BAG PINK,True,True,1,1,True,False,3420,0,3420.0,3420,pa-1781514631905,DG BAG PINK,3420,3420,0,0,0,paid,1,1,"{
+  ""customerLedgerEntryIds"": [
+    ""customer-receivable-ord-1781274001772-ln-odhnlax""
+  ],
+  ""createdPaymentAgentIds"": [],
+  ""linkedWechatReferenceIds"": [
+    ""wechatId-yy16602583005""
+  ],
+  ""linkedMarkaReferenceIds"": [
+    ""marka-vd-perfume-bottle""
+  ],
+  ""affectedCustomerIds"": [
+    ""customer-office""
+  ],
+  ""paymentAgentLedgerEntryIds"": [
+    ""order-settlement-ord-1781274001772""
+  ],
+  ""linkedDetailReferenceIds"": [
+    ""detail-black-with-parts""
+  ],
+  ""previousStatus"": ""saved"",
+  ""affectedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedOrderNumberReferenceIds"": [
+    ""orderNumber-vd-11""
+  ],
+  ""createdProductIds"": [
+    ""order-line-ord-1781274001772-ln-odhnlax""
+  ],
+  ""createdCustomerIds"": []
+}",1,2,3,1,0,"{
+  ""status"": ""active"",
+  ""linkedLedgerEntryIds"": [
+    ""customer-receivable-ord-1781274001772-ln-odhnlax"",
+    ""order-settlement-ord-1781274001772""
+  ],
+  ""createdByOrder"": false,
+  ""sourceType"": ""manual"",
+  ""linkedPaymentAgentIds"": [
+    ""pa-1781514631905""
+  ],
+  ""linkedWechatIds"": [
+    ""wechatId-yy16602583005""
+  ],
+  ""linkedProductIds"": [
+    ""order-line-ord-1781274001772-ln-odhnlax""
+  ],
+  ""type"": ""order"",
+  ""linkedCustomerIds"": [],
+  ""linkedReferenceIds"": [
+    ""orderNumber-vd-11"",
+    ""marka-vd-perfume-bottle"",
+    ""detail-black-with-parts""
+  ],
+  ""reusable"": false
+}","{
+  ""id"": ""pa-1781514631905"",
+  ""name"": ""DG BAG PINK"",
+  ""code"": ""AG-835""
+}","{
+  ""existingCredit"": 3420,
+  ""creditUsed"": 3420,
+  ""status"": ""paid"",
+  ""createdAt"": ""2026-06-27T13:32:06.235Z"",
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""updatedAt"": ""2026-06-27T13:32:06.225Z"",
+  ""payableAfterCredit"": 0,
+  ""resultingCreditBalance"": 0,
+  ""orderTotal"": 3420,
+  ""paidNow"": 0,
+  ""remainingPayable"": 0,
+  ""newCreditCreated"": 0
+}","[
+  {
+    ""assignedAmount"": 3420,
+    ""paidNow"": 3420,
+    ""createdAt"": ""2026-06-12T14:20:42.617Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:32:06.225Z"",
+    ""settlementSnapshot"": {
+      ""updatedAt"": ""2026-06-27T13:32:06.235Z"",
+      ""payableAfterCredit"": 0,
+      ""existingCredit"": 3420,
+      ""resultingCreditBalance"": 0,
+      ""creditUsed"": 3420,
+      ""status"": ""paid"",
+      ""orderPortionTotal"": 3420,
+      ""createdAt"": ""2026-06-27T13:32:06.235Z"",
+      ""remainingPayable"": 0,
+      ""paidNow"": 0,
+      ""newCreditCreated"": 0
+    },
+    ""id"": ""legacy-primary"",
+    ""note"": """",
+    ""paymentAgentSnapshot"": {
+      ""id"": ""pa-1781514631905"",
+      ""name"": ""DG BAG PINK"",
+      ""code"": ""AG-835""
+    },
+    ""paymentBy"": ""pa-1781514631905""
+  }
+]","[
+  {
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""createdAt"": ""2026-06-12T14:20:42.617Z"",
+    ""amount"": 3420,
+    ""note"": """",
+    ""paymentBy"": ""pa-1781514631905"",
+    ""paymentAgentSnapshot"": {
+      ""code"": ""AG-835"",
+      ""name"": ""DG BAG PINK"",
+      ""id"": ""pa-1781514631905""
+    },
+    ""updatedAt"": ""2026-06-27T13:32:06.225Z"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""id"": ""legacy-primary""
+  }
+]","[
+  {
+    ""pcsPerCtn"": 570,
+    ""id"": ""ln-odhnlax"",
+    ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781274006/tradeflow/orders/xygn0ze1svnbkh7nv5ft.png"",
+    ""detail2"": ""WITH PARTS "",
+    ""photoUrl"": """",
+    ""detail3"": """",
+    ""detail1"": ""BLACK "",
+    ""customerSnapshot"": {
+      ""name"": ""OFFICE"",
+      ""id"": ""customer-office"",
+      ""code"": ""CU-OFFICE""
+    },
+    ""supplierName"": """",
+    ""customerId"": ""customer-office"",
+    ""productSnapshot"": """",
+    ""sortOrder"": 0,
+    ""totalCtns"": 3,
+    ""productId"": """",
+    ""picDim"": """",
+    ""supplierSnapshot"": """",
+    ""customerRate"": """",
+    ""customerName"": ""OFFICE"",
+    ""loadingDate"": ""2026-06-18"",
+    ""notes"": """",
+    ""details"": ""BLACK / WITH PARTS"",
+    ""rmbPerPcs"": 2,
+    ""supplierId"": """",
+    ""marka"": ""VD - PERFUME BOTTLE ""
+  }
+]","{
+  ""subtotal"": 3420,
+  ""id"": ""ord-1781274001772"",
+  ""paymentAgentId"": ""pa-1781514631905"",
+  ""dueAmount"": 0,
+  ""paidToPaymentAgentNow"": 3420,
+  ""grandTotal"": 3420,
+  ""orderPrefix"": ""VD-"",
+  ""paymentAgentSnapshot"": {
+    ""id"": ""pa-1781514631905"",
+    ""name"": ""DG BAG PINK"",
+    ""code"": ""AG-835""
+  },
+  ""paymentBy"": ""pa-1781514631905"",
+  ""lifecycle"": {
+    ""status"": ""active"",
+    ""linkedLedgerEntryIds"": [
+      ""customer-receivable-ord-1781274001772-ln-odhnlax"",
+      ""order-settlement-ord-1781274001772""
+    ],
+    ""createdByOrder"": false,
+    ""sourceType"": ""manual"",
+    ""linkedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedWechatIds"": [
+      ""wechatId-yy16602583005""
+    ],
+    ""linkedProductIds"": [
+      ""order-line-ord-1781274001772-ln-odhnlax""
+    ],
+    ""type"": ""order"",
+    ""linkedCustomerIds"": [],
+    ""linkedReferenceIds"": [
+      ""orderNumber-vd-11"",
+      ""marka-vd-perfume-bottle"",
+      ""detail-black-with-parts""
+    ],
+    ""reusable"": false
+  },
+  ""status"": ""packed"",
+  ""paidAmount"": 3420,
+  ""paymentByName"": ""DG BAG PINK"",
+  ""wechatId"": ""Yy16602583005"",
+  ""createdAt"": ""2026-06-12T14:20:15.127Z"",
+  ""date"": ""2026-06-12"",
+  ""draftAutosavedAt"": """",
+  ""lines"": [
+    {
+      ""pcsPerCtn"": 570,
+      ""id"": ""ln-odhnlax"",
+      ""productPhotoUrl"": ""https://res.cloudinary.com/dmrxsviys/image/upload/v1781274006/tradeflow/orders/xygn0ze1svnbkh7nv5ft.png"",
+      ""detail2"": ""WITH PARTS "",
+      ""photoUrl"": """",
+      ""detail3"": """",
+      ""detail1"": ""BLACK "",
+      ""customerSnapshot"": {
+        ""name"": ""OFFICE"",
+        ""id"": ""customer-office"",
+        ""code"": ""CU-OFFICE""
+      },
+      ""supplierName"": """",
+      ""customerId"": ""customer-office"",
+      ""productSnapshot"": """",
+      ""sortOrder"": 0,
+      ""totalCtns"": 3,
+      ""productId"": """",
+      ""picDim"": """",
+      ""supplierSnapshot"": """",
+      ""customerRate"": """",
+      ""customerName"": ""OFFICE"",
+      ""loadingDate"": ""2026-06-18"",
+      ""notes"": """",
+      ""details"": ""BLACK / WITH PARTS"",
+      ""rmbPerPcs"": 2,
+      ""supplierId"": """",
+      ""marka"": ""VD - PERFUME BOTTLE ""
+    }
+  ],
+  ""updatedAt"": ""2026-07-16T11:37:15.676Z"",
+  ""paymentAgentSettlementSnapshot"": {
+    ""existingCredit"": 3420,
+    ""creditUsed"": 3420,
+    ""status"": ""paid"",
+    ""createdAt"": ""2026-06-27T13:32:06.235Z"",
+    ""paymentAgentName"": ""DG BAG PINK"",
+    ""paymentAgentId"": ""pa-1781514631905"",
+    ""updatedAt"": ""2026-06-27T13:32:06.225Z"",
+    ""payableAfterCredit"": 0,
+    ""resultingCreditBalance"": 0,
+    ""orderTotal"": 3420,
+    ""paidNow"": 0,
+    ""remainingPayable"": 0,
+    ""newCreditCreated"": 0
+  },
+  ""lastEditedAt"": """",
+  ""shippingPrice"": 0,
+  ""paymentAgentPaymentEvents"": [
+    {
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""createdAt"": ""2026-06-12T14:20:42.617Z"",
+      ""amount"": 3420,
+      ""note"": """",
+      ""paymentBy"": ""pa-1781514631905"",
+      ""paymentAgentSnapshot"": {
+        ""code"": ""AG-835"",
+        ""name"": ""DG BAG PINK"",
+        ""id"": ""pa-1781514631905""
+      },
+      ""updatedAt"": ""2026-06-27T13:32:06.225Z"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""id"": ""legacy-primary""
+    }
+  ],
+  ""orderNumber"": ""VD-11"",
+  ""paymentAgentSplits"": [
+    {
+      ""assignedAmount"": 3420,
+      ""paidNow"": 3420,
+      ""createdAt"": ""2026-06-12T14:20:42.617Z"",
+      ""paymentAgentName"": ""DG BAG PINK"",
+      ""paymentAgentId"": ""pa-1781514631905"",
+      ""updatedAt"": ""2026-06-27T13:32:06.225Z"",
+      ""settlementSnapshot"": {
+        ""updatedAt"": ""2026-06-27T13:32:06.235Z"",
+        ""payableAfterCredit"": 0,
+        ""existingCredit"": 3420,
+        ""resultingCreditBalance"": 0,
+        ""creditUsed"": 3420,
+        ""status"": ""paid"",
+        ""orderPortionTotal"": 3420,
+        ""createdAt"": ""2026-06-27T13:32:06.235Z"",
+        ""remainingPayable"": 0,
+        ""paidNow"": 0,
+        ""newCreditCreated"": 0
+      },
+      ""id"": ""legacy-primary"",
+      ""note"": """",
+      ""paymentAgentSnapshot"": {
+        ""id"": ""pa-1781514631905"",
+        ""name"": ""DG BAG PINK"",
+        ""code"": ""AG-835""
+      },
+      ""paymentBy"": ""pa-1781514631905""
+    }
+  ],
+  ""orderSequenceNumber"": 11,
+  ""paymentStatus"": ""paid"",
+  ""savedAt"": ""2026-06-12T14:20:42.617Z"",
+  ""dependencyMap"": {
+    ""customerLedgerEntryIds"": [
+      ""customer-receivable-ord-1781274001772-ln-odhnlax""
+    ],
+    ""createdPaymentAgentIds"": [],
+    ""linkedWechatReferenceIds"": [
+      ""wechatId-yy16602583005""
+    ],
+    ""linkedMarkaReferenceIds"": [
+      ""marka-vd-perfume-bottle""
+    ],
+    ""affectedCustomerIds"": [
+      ""customer-office""
+    ],
+    ""paymentAgentLedgerEntryIds"": [
+      ""order-settlement-ord-1781274001772""
+    ],
+    ""linkedDetailReferenceIds"": [
+      ""detail-black-with-parts""
+    ],
+    ""previousStatus"": ""saved"",
+    ""affectedPaymentAgentIds"": [
+      ""pa-1781514631905""
+    ],
+    ""linkedOrderNumberReferenceIds"": [
+      ""orderNumber-vd-11""
+    ],
+    ""createdProductIds"": [
+      ""order-line-ord-1781274001772-ln-odhnlax""
+    ],
+    ""createdCustomerIds"": []
+  },
+  ""paymentAgentName"": ""DG BAG PINK"",
+  ""loadingDate"": ""2026-06-18"",
+  ""number"": ""VD-11"",
+  ""__documentId"": ""ord-1781274001772"",
+  ""__fullPath"": ""businesses/mahant/orders/ord-1781274001772""
+}"

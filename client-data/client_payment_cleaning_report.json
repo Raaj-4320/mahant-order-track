@@ -1,0 +1,57 @@
+{
+  "generatedAt": "2026-07-24T05:48:16.266Z",
+  "sourceFiles": {
+    "orders": "client-data\\orders_raw_export.json",
+    "paymentAgents": "client-data\\payment_agents_raw_export.json"
+  },
+  "counts": {
+    "rawOrders": 171,
+    "rawPaymentAgents": 8
+  },
+  "retainedFields": {
+    "orderTopLevel": [
+      "id",
+      "date",
+      "createdAt",
+      "updatedAt",
+      "orderNumber",
+      "number",
+      "status",
+      "paymentStatus",
+      "grandTotal",
+      "dueAmount",
+      "paidAmount",
+      "wechatId",
+      "loadingDate",
+      "paymentAgentId",
+      "paymentAgentName",
+      "paymentBy",
+      "paymentByName",
+      "paymentAgentSnapshot",
+      "paymentAgentSettlementSnapshot",
+      "paymentAgentSplits",
+      "paymentAgentPaymentEvents",
+      "lines"
+    ],
+    "paymentAgentTopLevel": [
+      "id",
+      "name",
+      "agentCode",
+      "status",
+      "wechatId",
+      "phone",
+      "notes",
+      "createdAt",
+      "updatedAt",
+      "openingCreditBalance",
+      "totalPaidAmount",
+      "totalUsedAmount",
+      "creditBalance",
+      "currentDuePayable",
+      "currentPayable",
+      "totalOrdersPaid",
+      "totalOrderAmount"
+    ]
+  },
+  "outputRows": 1107
+}

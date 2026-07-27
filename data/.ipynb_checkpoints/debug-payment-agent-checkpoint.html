@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Agent Debugger</title>
+  <style>
+    :root {
+      --bg: #eff4fb;
+      --panel: rgba(255, 255, 255, 0.92);
+      --panel-strong: #ffffff;
+      --border: #d6dfec;
+      --text: #14233a;
+      --muted: #66758a;
+      --brand: #1f5eff;
+      --brand-soft: #e9f0ff;
+      --green: #0f8a43;
+      --green-soft: #e9f8ef;
+      --gray-soft: #f4f6fa;
+      --red: #c43434;
+      --red-soft: #fff0f0;
+      --yellow: #b8860b;
+      --yellow-soft: #fff8df;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background:
+        radial-gradient(circle at top, #f9fbff 0%, #eef4fb 35%, #e6edf7 100%);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      transition: grid-template-columns 0.22s ease;
+    }
+
+    .app-shell.sidebar-collapsed {
+      grid-template-columns: 0 minmax(0, 1fr);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      padding: 18px;
+      overflow: hidden;
+      transition: opacity 0.22s ease, transform 0.22s ease, padding 0.22s ease;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-18px);
+      padding-left: 0;
+      padding-right: 0;
+      border-right: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: #0f172a;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .sidebar-tools,
+    .sidebar-list,
+    .card,
+    .pill,
+    .status-card,
+    .event-row,
+    .formula-card,
+    .compare-column,
+    .group-card,
+    .mismatch-card {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .sidebar-tools {
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .search,
+    .select {
+      width: 100%;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-strong);
+      color: var(--text);
+      padding: 0 13px;
+      outline: none;
+    }
+
+    .select {
+      margin-top: 10px;
+    }
+
+    .sidebar-list {
+      border-radius: 20px;
+      padding: 10px;
+      max-height: calc(100vh - 240px);
+      overflow: auto;
+    }
+
+    .agent-button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      border-radius: 16px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: background 0.18s ease, transform 0.18s ease;
+      margin-bottom: 8px;
+    }
+
+    .agent-button:hover {
+      background: var(--brand-soft);
+      transform: translateY(-1px);
+    }
+
+    .agent-button.active {
+      background: linear-gradient(135deg, #edf3ff 0%, #dfe9ff 100%);
+      outline: 1px solid #bdd0ff;
+    }
+
+    .agent-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .agent-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .main {
+      min-width: 0;
+      padding: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.05;
+    }
+
+    .title-wrap p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .button {
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-strong);
+      color: var(--text);
+      padding: 0 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .button.primary {
+      background: var(--brand-soft);
+      border-color: #bfd0ff;
+      color: var(--brand);
+    }
+
+    .toolbar-card {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 22px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(180px, 0.5fr));
+      gap: 12px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .status-card {
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .status-card.success {
+      background: var(--green-soft);
+      border-color: #b4dfc5;
+      color: #12633a;
+    }
+
+    .status-card.warning {
+      background: var(--yellow-soft);
+      border-color: #edd28d;
+      color: #7d5a03;
+    }
+
+    .status-card.danger {
+      background: var(--red-soft);
+      border-color: #efc0c0;
+      color: #a52828;
+    }
+
+    .section {
+      margin-bottom: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .card {
+      border-radius: 24px;
+      padding: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .summary-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .summary-formula {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .formula-card {
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .formula-card h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .formula-card pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .filter-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--panel-strong);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 10px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--brand-soft);
+      border-color: #bfd0ff;
+      color: var(--brand);
+    }
+
+    .group-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .group-card {
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .group-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .group-value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .group-subtext {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .event-row {
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .event-row.effect-current {
+      background: var(--green-soft);
+      border-color: #b6dfc6;
+    }
+
+    .event-row.effect-history {
+      background: var(--gray-soft);
+    }
+
+    .event-row.effect-suspicious {
+      background: var(--yellow-soft);
+      border-color: #efd48d;
+    }
+
+    .event-row.effect-incorrect {
+      background: var(--red-soft);
+      border-color: #efbcbc;
+    }
+
+    .event-top {
+      display: grid;
+      grid-template-columns: 130px 150px 160px minmax(120px, 0.8fr) 110px 140px 150px;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .event-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .event-value {
+      font-size: 14px;
+      line-height: 1.4;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .event-value.money {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .event-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 8px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+    }
+
+    .badge.green {
+      background: #eefbf3;
+      border-color: #b5dfc4;
+      color: #0f8a43;
+    }
+
+    .badge.gray {
+      background: #f5f7fb;
+      border-color: #d9e1ee;
+      color: #68798f;
+    }
+
+    .badge.red {
+      background: #fff1f1;
+      border-color: #efc0c0;
+      color: #c43434;
+    }
+
+    .badge.yellow {
+      background: #fff9e5;
+      border-color: #efd692;
+      color: #a17602;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .compare-column {
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .compare-column h3 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .compare-list {
+      display: grid;
+      gap: 10px;
+      max-height: 540px;
+      overflow: auto;
+    }
+
+    .compare-row {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .compare-row.dimmed {
+      opacity: 0.58;
+      filter: grayscale(0.25);
+      background: #f7f9fc;
+    }
+
+    .compare-row.highlight {
+      border-color: #b7dec5;
+      background: #eefbf3;
+    }
+
+    .compare-row.problem {
+      border-color: #efc0c0;
+      background: #fff2f2;
+    }
+
+    .compare-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .compare-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .mismatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mismatch-card {
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .mismatch-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .mismatch-card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .empty {
+      padding: 24px;
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    @media (max-width: 1500px) {
+      .summary-grid,
+      .group-grid,
+      .formula-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .toolbar-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 1180px) {
+      .app-shell {
+        grid-template-columns: 0 minmax(0, 1fr);
+      }
+
+      .sidebar {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-18px);
+        padding-left: 0;
+        padding-right: 0;
+        border-right: 0;
+      }
+
+      .app-shell.sidebar-open-mobile {
+        grid-template-columns: 320px minmax(0, 1fr);
+      }
+
+      .app-shell.sidebar-open-mobile .sidebar {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(0);
+        padding-left: 18px;
+        padding-right: 18px;
+        border-right: 1px solid var(--border);
+      }
+
+      .compare-grid,
+      .mismatch-grid,
+      .summary-grid,
+      .group-grid,
+      .formula-grid,
+      .toolbar-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .event-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .main {
+        padding: 14px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .title-wrap h1 {
+        font-size: 28px;
+      }
+
+      .toolbar-actions {
+        justify-content: stretch;
+      }
+
+      .toolbar-actions .button {
+        width: 100%;
+      }
+
+      .event-top {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-value {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand-badge">T</div>
+        <div>
+          <div class="brand-title">TradeFlow</div>
+          <div class="brand-subtitle">Standalone Payment Agent debugger</div>
+        </div>
+      </div>
+      <div class="sidebar-tools">
+        <input class="search" id="agentSearch" type="search" placeholder="Search payment agent..." />
+        <select class="select" id="agentSort">
+          <option value="name">Sort: Name</option>
+          <option value="credit-desc">Sort: Available Credit</option>
+          <option value="used-desc">Sort: Credit Used</option>
+          <option value="orders-desc">Sort: Orders Paid</option>
+        </select>
+      </div>
+      <div class="sidebar-list" id="agentList"></div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="title-wrap">
+          <h1>Payment Agent Debugger</h1>
+          <p>Read-only forensic view built from the embedded orders, customers, and paymentAgents CSV export bundle.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="button" id="sidebarToggle">Hide Agents</button>
+          <button class="button primary" id="mobileSidebarToggle">Show Agents</button>
+        </div>
+      </div>
+
+      <section class="card toolbar-card">
+        <div class="toolbar-grid">
+          <input class="search" id="globalSearch" type="search" placeholder="Search order, agent, note, event type, field, or mismatch..." />
+          <select class="select" id="statusFilter">
+            <option value="all">Show All Statuses</option>
+            <option value="active">Active Only</option>
+            <option value="archived">Archived Only</option>
+            <option value="reversed">Reversed Only</option>
+            <option value="balance">Affect Current Balance Only</option>
+          </select>
+          <select class="select" id="sourceFilter">
+            <option value="all">All Sources</option>
+            <option value="order">Order-derived only</option>
+            <option value="state">Current state only</option>
+            <option value="legacy">Legacy only</option>
+          </select>
+          <select class="select" id="mismatchFilter">
+            <option value="all">All Mismatch Types</option>
+            <option value="double_count">Double Counting</option>
+            <option value="archived_included">Archived Included</option>
+            <option value="missing_reversal">Missing Reversal</option>
+            <option value="duplicate_allocation">Duplicate Allocation</option>
+            <option value="orphan">Orphan Entry</option>
+            <option value="inconsistent_total">Inconsistent Total</option>
+          </select>
+        </div>
+        <div class="chip-row" id="statsRow"></div>
+      </section>
+
+      <div class="status-card" id="statusCard">Loading embedded export bundle...</div>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2>Payment Agent Summary</h2>
+            <p>Persisted top-level state compared against order-derived evidence.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="summary-grid" id="summaryGrid"></div>
+          <div class="formula-grid" id="formulaGrid"></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2>Event Groups</h2>
+            <p>Every derived event bucketed into active, archived, reversed, and legacy-imported groups.</p>
+          </div>
+        </div>
+        <div class="group-grid" id="groupGrid"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2>Mismatch Detector</h2>
+            <p>Automatic heuristics for the rows most likely causing balance differences.</p>
+          </div>
+        </div>
+        <div class="mismatch-grid" id="mismatchGrid"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2>Timeline</h2>
+            <p>Chronological forensic timeline with running balance, raw evidence, and effect badges.</p>
+          </div>
+        </div>
+        <div class="filter-strip" id="filterStrip"></div>
+        <div class="timeline" id="timeline"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2>Raw Ledger vs Current State</h2>
+            <p>Left side shows raw order-linked evidence. Right side shows the rows currently driving persisted totals.</p>
+          </div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-column">
+            <h3>Raw Ledger Events</h3>
+            <div class="compare-list" id="rawLedgerList"></div>
+          </div>
+          <div class="compare-column">
+            <h3>Current Payment Agent State</h3>
+            <div class="compare-list" id="currentStateList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./orders-csv-viewer-data.js"></script>
+  <script>
+    const state = {
+      orders: [],
+      customers: [],
+      paymentAgents: [],
+      selectedAgentId: "",
+      globalSearch: "",
+      agentSearch: "",
+      statusFilter: "all",
+      sourceFilter: "all",
+      mismatchFilter: "all",
+      inlineFilter: "all",
+      sidebarHidden: false,
+      mobileSidebarOpen: false,
+    };
+
+    const inlineFilters = [
+      { id: "all", label: "Show All" },
+      { id: "active", label: "Active Only" },
+      { id: "archived", label: "Archived Only" },
+      { id: "reversed", label: "Reversed Only" },
+      { id: "balance", label: "Affect Current Balance Only" },
+    ];
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let insideQuotes = false;
+
+      for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        const next = text[index + 1];
+
+        if (char === "\"") {
+          if (insideQuotes && next === "\"") {
+            cell += "\"";
+            index += 1;
+          } else {
+            insideQuotes = !insideQuotes;
+          }
+          continue;
+        }
+
+        if (char === "," && !insideQuotes) {
+          row.push(cell);
+          cell = "";
+          continue;
+        }
+
+        if ((char === "\n" || char === "\r") && !insideQuotes) {
+          if (char === "\r" && next === "\n") {
+            index += 1;
+          }
+          row.push(cell);
+          cell = "";
+          if (row.some((value) => value !== "")) {
+            rows.push(row);
+          }
+          row = [];
+          continue;
+        }
+
+        cell += char;
+      }
+
+      if (cell.length || row.length) {
+        row.push(cell);
+        rows.push(row);
+      }
+
+      if (!rows.length) return [];
+      const headers = rows[0];
+      return rows.slice(1).map((values) => {
+        const record = {};
+        headers.forEach((header, headerIndex) => {
+          record[header] = values[headerIndex] ?? "";
+        });
+        return record;
+      });
+    }
+
+    function safeJsonParse(value) {
+      if (!value) return null;
+      try {
+        return JSON.parse(value);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function decodeBase64Text(value) {
+      const binary = atob(value);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    function loadDatasetRows(rows) {
+      return rows.map((row) => ({
+        csv: row,
+        raw: safeJsonParse(row.__rawJson) || {},
+      }));
+    }
+
+    function normalizeArray(value) {
+      return Array.isArray(value) ? value : [];
+    }
+
+    function toNumber(value) {
+      const next = Number(value);
+      return Number.isFinite(next) ? next : 0;
+    }
+
+    function formatMoney(value) {
+      return new Intl.NumberFormat("en-IN", {
+        maximumFractionDigits: 2,
+      }).format(toNumber(value));
+    }
+
+    function formatSignedMoney(value) {
+      const amount = toNumber(value);
+      const sign = amount > 0 ? "+" : amount < 0 ? "-" : "";
+      return sign + formatMoney(Math.abs(amount));
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(date);
+    }
+
+    function formatDateTime(value) {
+      if (!value) return "-";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function normalizeMatchValue(value) {
+      return String(value || "").trim().toLowerCase();
+    }
+
+    function matchesAgent(agent, candidate) {
+      const agentId = normalizeMatchValue(agent.id || agent.csv?.__documentId);
+      const agentCode = normalizeMatchValue(agent.agentCode);
+      const agentName = normalizeMatchValue(agent.name);
+      const candidateValues = [
+        candidate?.paymentAgentId,
+        candidate?.paymentBy,
+        candidate?.paymentAgentName,
+        candidate?.paymentAgentSnapshot?.id,
+        candidate?.paymentAgentSnapshot?.code,
+        candidate?.paymentAgentSnapshot?.name,
+      ].map(normalizeMatchValue).filter(Boolean);
+
+      return candidateValues.some((value) =>
+        value === agentId || value === agentCode || value === agentName
+      );
+    }
+
+    function getOrderPaymentEvents(order) {
+      return normalizeArray(order.paymentAgentPaymentEvents);
+    }
+
+    function getOrderPaymentSplits(order) {
+      return normalizeArray(order.paymentAgentSplits);
+    }
+
+    function getOrderNumber(entry) {
+      const order = entry.raw;
+      return order.number || order.orderNumber || entry.csv.__documentId || "-";
+    }
+
+    function getOrderTimestamp(order) {
+      return order.updatedAt || order.date || order.createdAt || "";
+    }
+
+    function getEventStatus(order, meta) {
+      const orderStatus = String(order.status || "").toLowerCase();
+      const lifecycleStatus = String(order.lifecycle?.status || "").toLowerCase();
+      const metaStatus = String(meta?.status || "").toLowerCase();
+
+      if (metaStatus.includes("reversed")) return "reversed";
+      if (meta?.isReversed === true) return "reversed";
+      if (orderStatus === "archived" || lifecycleStatus === "deleted" || metaStatus === "deleted") return "archived";
+      if (toNumber(meta?.amount) < 0) return "reversed";
+      return "active";
+    }
+
+    function getLegacyFlag(agent, event) {
+      return event.kind === "opening_balance" || event.kind === "manual_payment_state";
+    }
+
+    function deriveRawEventsForAgent(agent) {
+      const rawEvents = [];
+
+      if (toNumber(agent.openingCreditBalance) !== 0) {
+        rawEvents.push({
+          id: "opening-" + (agent.id || agent.csv?.__documentId || agent.name),
+          ts: agent.createdAt || agent.updatedAt || "",
+          dateLabel: formatDateTime(agent.createdAt || agent.updatedAt || ""),
+          source: "Payment Agent",
+          eventType: "Opening Balance",
+          orderNumber: "-",
+          amount: toNumber(agent.openingCreditBalance),
+          runningMode: "credit",
+          note: "Opening imported credit balance from payment-agent record.",
+          status: "legacy",
+          orderStatus: "-",
+          paymentStatus: "-",
+          affects: ["Current Balance", "Legacy Imported"],
+          currentBalanceEffect: true,
+          historyOnly: false,
+          kpiOnly: false,
+          orderAllocation: false,
+          noEffect: false,
+          suspicious: false,
+          incorrect: false,
+          group: "legacy",
+          sourceKind: "state",
+        });
+      }
+
+      if (toNumber(agent.totalPaidAmount) !== 0) {
+        rawEvents.push({
+          id: "manual-" + (agent.id || agent.csv?.__documentId || agent.name),
+          ts: agent.updatedAt || agent.createdAt || "",
+          dateLabel: formatDateTime(agent.updatedAt || agent.createdAt || ""),
+          source: "Payment Agent",
+          eventType: "Manual Payments Snapshot",
+          orderNumber: "-",
+          amount: toNumber(agent.totalPaidAmount),
+          runningMode: "credit",
+          note: "Persisted top-level totalPaidAmount on payment-agent document.",
+          status: "legacy",
+          orderStatus: "-",
+          paymentStatus: "-",
+          affects: ["Current Balance", "Legacy Imported"],
+          currentBalanceEffect: true,
+          historyOnly: false,
+          kpiOnly: false,
+          orderAllocation: false,
+          noEffect: false,
+          suspicious: false,
+          incorrect: false,
+          group: "legacy",
+          sourceKind: "state",
+        });
+      }
+
+      state.orders.forEach((entry) => {
+        const order = entry.raw;
+        const orderNumber = getOrderNumber(entry);
+        const orderTs = getOrderTimestamp(order);
+        const orderEvents = getOrderPaymentEvents(order).filter((paymentEvent) => matchesAgent(agent, paymentEvent));
+        const orderSplits = getOrderPaymentSplits(order).filter((paymentSplit) => matchesAgent(agent, paymentSplit));
+        const orderArchived = String(order.status || "").toLowerCase() === "archived";
+
+        orderEvents.forEach((paymentEvent, paymentEventIndex) => {
+          const status = getEventStatus(order, paymentEvent);
+          const amount = toNumber(paymentEvent.amount);
+          rawEvents.push({
+            id: "event-" + orderNumber + "-" + paymentEventIndex + "-" + (paymentEvent.id || paymentEvent.createdAt || "x"),
+            ts: paymentEvent.createdAt || paymentEvent.updatedAt || orderTs,
+            dateLabel: formatDateTime(paymentEvent.createdAt || paymentEvent.updatedAt || orderTs),
+            source: "Order",
+            eventType: "Payment Event",
+            orderNumber,
+            amount,
+            runningMode: "credit",
+            note: paymentEvent.note || "",
+            status,
+            orderStatus: order.status || "-",
+            paymentStatus: order.paymentStatus || "-",
+            affects: [
+              amount < 0 ? "Credit Returned" : "Historical Audit Only",
+              "Order Allocation",
+            ],
+            currentBalanceEffect: false,
+            historyOnly: true,
+            kpiOnly: false,
+            orderAllocation: true,
+            noEffect: false,
+            suspicious: orderArchived,
+            incorrect: false,
+            group: status === "reversed" ? "reversed" : orderArchived ? "archived" : "active",
+            sourceKind: "order",
+            rawRecordType: "payment_event",
+            paymentEvent,
+          });
+        });
+
+        orderSplits.forEach((paymentSplit, paymentSplitIndex) => {
+          const snapshot = paymentSplit.settlementSnapshot || {};
+          const creditUsed = toNumber(snapshot.creditUsed);
+          const assignedAmount = toNumber(paymentSplit.assignedAmount);
+          const remainingPayable = toNumber(snapshot.remainingPayable);
+          const paidNow = toNumber(snapshot.paidNow || paymentSplit.paidNow);
+          const status = getEventStatus(order, snapshot);
+          const group = status === "reversed" ? "reversed" : orderArchived ? "archived" : "active";
+
+          rawEvents.push({
+            id: "split-used-" + orderNumber + "-" + paymentSplitIndex + "-" + (paymentSplit.id || "x"),
+            ts: paymentSplit.updatedAt || snapshot.updatedAt || paymentSplit.createdAt || snapshot.createdAt || orderTs,
+            dateLabel: formatDateTime(paymentSplit.updatedAt || snapshot.updatedAt || paymentSplit.createdAt || snapshot.createdAt || orderTs),
+            source: "Order",
+            eventType: "Split Credit Used",
+            orderNumber,
+            amount: -Math.abs(creditUsed),
+            runningMode: "debit",
+            note: paymentSplit.note || snapshot.status || "",
+            status,
+            orderStatus: order.status || "-",
+            paymentStatus: order.paymentStatus || "-",
+            affects: [
+              orderArchived ? "Historical Audit Only" : "Current Balance",
+              "KPI Only",
+              "Order Allocation",
+            ],
+            currentBalanceEffect: !orderArchived && creditUsed > 0,
+            historyOnly: orderArchived || creditUsed <= 0,
+            kpiOnly: true,
+            orderAllocation: true,
+            noEffect: creditUsed <= 0,
+            suspicious: orderArchived && creditUsed > 0,
+            incorrect: false,
+            group,
+            sourceKind: "order",
+            rawRecordType: "split_credit_used",
+            creditUsed,
+            assignedAmount,
+            remainingPayable,
+            paidNow,
+            paymentSplit,
+          });
+
+          if (remainingPayable > 0 || assignedAmount > creditUsed) {
+            rawEvents.push({
+              id: "split-remaining-" + orderNumber + "-" + paymentSplitIndex + "-" + (paymentSplit.id || "x"),
+              ts: paymentSplit.updatedAt || snapshot.updatedAt || paymentSplit.createdAt || snapshot.createdAt || orderTs,
+              dateLabel: formatDateTime(paymentSplit.updatedAt || snapshot.updatedAt || paymentSplit.createdAt || snapshot.createdAt || orderTs),
+              source: "Order",
+              eventType: "Split Remaining / Pending",
+              orderNumber,
+              amount: Math.max(remainingPayable, assignedAmount - creditUsed),
+              runningMode: "memo",
+              note: "Assigned " + formatMoney(assignedAmount) + ", used " + formatMoney(creditUsed) + ", remaining " + formatMoney(Math.max(remainingPayable, assignedAmount - creditUsed)),
+              status: group === "archived" ? "archived" : "active",
+              orderStatus: order.status || "-",
+              paymentStatus: order.paymentStatus || "-",
+              affects: ["KPI Only", "Order Allocation"],
+              currentBalanceEffect: false,
+              historyOnly: true,
+              kpiOnly: true,
+              orderAllocation: true,
+              noEffect: false,
+              suspicious: remainingPayable > 0,
+              incorrect: false,
+              group: group === "archived" ? "archived" : "active",
+              sourceKind: "order",
+              rawRecordType: "split_remaining",
+              creditUsed,
+              assignedAmount,
+              remainingPayable,
+              paymentSplit,
+            });
+          }
+        });
+
+        const linkedLedgerIds = normalizeArray(order.dependencyMap?.paymentAgentLedgerEntryIds)
+          .concat(normalizeArray(order.lifecycle?.linkedLedgerEntryIds))
+          .filter(Boolean);
+        if (linkedLedgerIds.length > 0 && !orderEvents.length && !orderSplits.length) {
+          rawEvents.push({
+            id: "orphan-" + orderNumber,
+            ts: order.updatedAt || order.createdAt || order.date || "",
+            dateLabel: formatDateTime(order.updatedAt || order.createdAt || order.date || ""),
+            source: "Order",
+            eventType: "Orphan Linked Ledger Reference",
+            orderNumber,
+            amount: 0,
+            runningMode: "memo",
+            note: linkedLedgerIds.join(", "),
+            status: orderArchived ? "archived" : "active",
+            orderStatus: order.status || "-",
+            paymentStatus: order.paymentStatus || "-",
+            affects: ["No Effect"],
+            currentBalanceEffect: false,
+            historyOnly: true,
+            kpiOnly: false,
+            orderAllocation: false,
+            noEffect: true,
+            suspicious: true,
+            incorrect: true,
+            group: orderArchived ? "archived" : "active",
+            sourceKind: "order",
+            rawRecordType: "orphan_reference",
+          });
+        }
+      });
+
+      return rawEvents.sort((left, right) => String(left.ts || "").localeCompare(String(right.ts || "")));
+    }
+
+    function deriveCurrentStateRows(agent, rawEvents) {
+      const rows = [];
+      const opening = toNumber(agent.openingCreditBalance);
+      const manualPayments = toNumber(agent.totalPaidAmount);
+      const creditReturned = rawEvents
+        .filter((event) => event.eventType === "Payment Event" && toNumber(event.amount) < 0)
+        .reduce((sum, event) => sum + Math.abs(toNumber(event.amount)), 0);
+      const activeCreditUsed = rawEvents
+        .filter((event) => event.rawRecordType === "split_credit_used" && event.currentBalanceEffect)
+        .reduce((sum, event) => sum + Math.abs(toNumber(event.amount)), 0);
+      const availablePersisted = toNumber(agent.creditBalance);
+      const availableDerived = opening + manualPayments - activeCreditUsed + creditReturned;
+
+      rows.push({
+        label: "Opening Balance",
+        amount: opening,
+        formula: "paymentAgent.openingCreditBalance",
+        highlight: true,
+      });
+      rows.push({
+        label: "Manual Payments",
+        amount: manualPayments,
+        formula: "paymentAgent.totalPaidAmount",
+        highlight: true,
+      });
+      rows.push({
+        label: "Credit Used",
+        amount: -activeCreditUsed,
+        formula: "sum(active split settlementSnapshot.creditUsed)",
+        highlight: true,
+      });
+      rows.push({
+        label: "Credit Returned",
+        amount: creditReturned,
+        formula: "sum(negative order payment events as returns)",
+        highlight: creditReturned !== 0,
+      });
+      rows.push({
+        label: "Derived Available Credit",
+        amount: availableDerived,
+        formula: "opening + manualPayments - creditUsed + creditReturned",
+        highlight: true,
+      });
+      rows.push({
+        label: "Persisted Available Credit",
+        amount: availablePersisted,
+        formula: "paymentAgent.creditBalance",
+        highlight: true,
+        problem: Math.abs(availableDerived - availablePersisted) > 0.5,
+      });
+      rows.push({
+        label: "Persisted Due / Pending",
+        amount: toNumber(agent.currentDuePayable || agent.currentPayable),
+        formula: "paymentAgent.currentDuePayable || paymentAgent.currentPayable",
+        highlight: true,
+      });
+      rows.push({
+        label: "Persisted Credit Used",
+        amount: -toNumber(agent.totalUsedAmount),
+        formula: "paymentAgent.totalUsedAmount",
+        highlight: true,
+        problem: Math.abs(activeCreditUsed - toNumber(agent.totalUsedAmount)) > 0.5,
+      });
+
+      return {
+        rows,
+        opening,
+        manualPayments,
+        activeCreditUsed,
+        creditReturned,
+        availablePersisted,
+        availableDerived,
+      };
+    }
+
+    function detectMismatches(agent, rawEvents, currentState) {
+      const mismatches = [];
+      const orderBuckets = new Map();
+
+      rawEvents.forEach((event) => {
+        const key = event.orderNumber;
+        if (!orderBuckets.has(key)) {
+          orderBuckets.set(key, []);
+        }
+        orderBuckets.get(key).push(event);
+      });
+
+      orderBuckets.forEach((events, orderNumber) => {
+        const paymentEvents = events.filter((event) => event.rawRecordType === "payment_event" && toNumber(event.amount) > 0);
+        const splitUsed = events.filter((event) => event.rawRecordType === "split_credit_used" && Math.abs(toNumber(event.amount)) > 0);
+        const archivedUsed = splitUsed.filter((event) => event.group === "archived");
+        const orphan = events.filter((event) => event.rawRecordType === "orphan_reference");
+
+        if (paymentEvents.length > 0 && splitUsed.length > 0) {
+          mismatches.push({
+            type: "double_count",
+            severity: "yellow",
+            title: "Possible double counting",
+            lines: [
+              orderNumber + " has both payment events and split credit-used rows.",
+              "Payment Events: " + paymentEvents.length,
+              "Split Used Rows: " + splitUsed.length,
+            ],
+          });
+        }
+
+        if (archivedUsed.length > 0) {
+          mismatches.push({
+            type: "archived_included",
+            severity: "red",
+            title: "Archived rows still affect used credit",
+            lines: archivedUsed.map((event) => orderNumber + " contributes archived used credit of " + formatMoney(Math.abs(event.amount))),
+          });
+        }
+
+        if (orphan.length > 0) {
+          mismatches.push({
+            type: "orphan",
+            severity: "red",
+            title: "Orphan ledger references",
+            lines: orphan.map((event) => orderNumber + " references ledger ids without matching payment rows: " + event.note),
+          });
+        }
+
+        const duplicateKeys = new Map();
+        splitUsed.forEach((event) => {
+          const key = [orderNumber, formatMoney(Math.abs(event.amount)), event.note].join("|");
+          duplicateKeys.set(key, (duplicateKeys.get(key) || 0) + 1);
+        });
+        duplicateKeys.forEach((count, key) => {
+          if (count > 1) {
+            mismatches.push({
+              type: "duplicate_allocation",
+              severity: "yellow",
+              title: "Duplicate split allocations",
+              lines: [orderNumber + " repeats the same split-like contribution " + count + " times.", key],
+            });
+          }
+        });
+
+        const missingReversalCandidate = paymentEvents.length > 0
+          && splitUsed.length === 0
+          && events.some((event) => event.group === "archived");
+        if (missingReversalCandidate) {
+          mismatches.push({
+            type: "missing_reversal",
+            severity: "yellow",
+            title: "Archived payment evidence without visible reversal",
+            lines: [orderNumber + " has payment history but no matching active/reversal split usage."],
+          });
+        }
+      });
+
+      const persistedUsed = toNumber(agent.totalUsedAmount);
+      if (Math.abs(persistedUsed - currentState.activeCreditUsed) > 0.5) {
+        mismatches.push({
+          type: "inconsistent_total",
+          severity: "red",
+          title: "Credit used total mismatch",
+          lines: [
+            "Persisted totalUsedAmount = " + formatMoney(persistedUsed),
+            "Derived active split usage = " + formatMoney(currentState.activeCreditUsed),
+            "Difference = " + formatMoney(persistedUsed - currentState.activeCreditUsed),
+          ],
+        });
+      }
+
+      if (Math.abs(toNumber(agent.creditBalance) - currentState.availableDerived) > 0.5) {
+        mismatches.push({
+          type: "inconsistent_total",
+          severity: "red",
+          title: "Available credit mismatch",
+          lines: [
+            "Persisted creditBalance = " + formatMoney(agent.creditBalance),
+            "Derived available credit = " + formatMoney(currentState.availableDerived),
+            "Difference = " + formatMoney(toNumber(agent.creditBalance) - currentState.availableDerived),
+          ],
+        });
+      }
+
+      return mismatches;
+    }
+
+    function getAgentDebug(agentEntry) {
+      const agent = agentEntry.raw;
+      const rawEvents = deriveRawEventsForAgent(agent);
+      const currentState = deriveCurrentStateRows(agent, rawEvents);
+      const mismatches = detectMismatches(agent, rawEvents, currentState);
+      const timeline = buildTimeline(rawEvents, currentState);
+      return {
+        agent,
+        rawEvents,
+        currentState,
+        mismatches,
+        timeline,
+      };
+    }
+
+    function buildTimeline(rawEvents, currentState) {
+      let runningBalance = 0;
+      return rawEvents.map((event) => {
+        if (event.runningMode === "credit") runningBalance += toNumber(event.amount);
+        if (event.runningMode === "debit") runningBalance += toNumber(event.amount);
+
+        const effectClass = event.incorrect
+          ? "effect-incorrect"
+          : event.suspicious
+            ? "effect-suspicious"
+            : event.currentBalanceEffect
+              ? "effect-current"
+              : "effect-history";
+
+        return {
+          ...event,
+          runningBalance,
+          effectClass,
+        };
+      });
+    }
+
+    function getSelectedAgentEntry() {
+      return state.paymentAgents.find((entry) => (entry.raw.id || entry.csv.__documentId) === state.selectedAgentId) || null;
+    }
+
+    function getFilteredAgents() {
+      const query = normalizeMatchValue(state.agentSearch);
+      const rows = [...state.paymentAgents];
+
+      rows.sort((left, right) => {
+        const leftAgent = left.raw;
+        const rightAgent = right.raw;
+        const sort = document.getElementById("agentSort")?.value || "name";
+        if (sort === "credit-desc") return toNumber(rightAgent.creditBalance) - toNumber(leftAgent.creditBalance);
+        if (sort === "used-desc") return toNumber(rightAgent.totalUsedAmount) - toNumber(leftAgent.totalUsedAmount);
+        if (sort === "orders-desc") return toNumber(rightAgent.totalOrdersPaid) - toNumber(leftAgent.totalOrdersPaid);
+        return String(leftAgent.name || "").localeCompare(String(rightAgent.name || ""));
+      });
+
+      if (!query) return rows;
+      return rows.filter((entry) => {
+        const agent = entry.raw;
+        const searchable = [
+          agent.name,
+          agent.agentCode,
+          agent.wechatId,
+          agent.phone,
+          agent.notes,
+          agent.creditBalance,
+          agent.totalUsedAmount,
+          agent.totalPaidAmount,
+          agent.currentDuePayable,
+        ].join(" ").toLowerCase();
+        return searchable.includes(query);
+      });
+    }
+
+    function passesInlineFilter(item) {
+      const filter = state.inlineFilter;
+      if (filter === "all") return true;
+      if (filter === "active") return item.group === "active" || item.status === "active";
+      if (filter === "archived") return item.group === "archived" || item.status === "archived";
+      if (filter === "reversed") return item.group === "reversed" || item.status === "reversed";
+      if (filter === "balance") return item.currentBalanceEffect === true;
+      return true;
+    }
+
+    function passesGlobalFilters(item, mismatches) {
+      const search = normalizeMatchValue(state.globalSearch);
+      const sourceFilter = state.sourceFilter;
+      const statusFilter = state.statusFilter;
+
+      if (statusFilter !== "all") {
+        if (statusFilter === "balance" && !item.currentBalanceEffect) return false;
+        if (statusFilter !== "balance" && item.status !== statusFilter && item.group !== statusFilter) return false;
+      }
+
+      if (sourceFilter !== "all") {
+        if (sourceFilter === "order" && item.sourceKind !== "order") return false;
+        if (sourceFilter === "state" && item.sourceKind !== "state") return false;
+        if (sourceFilter === "legacy" && item.group !== "legacy") return false;
+      }
+
+      if (!passesInlineFilter(item)) return false;
+
+      if (search) {
+        const searchText = [
+          item.source,
+          item.eventType,
+          item.orderNumber,
+          item.note,
+          item.status,
+          item.orderStatus,
+          item.paymentStatus,
+          (item.affects || []).join(" "),
+          mismatches.map((mismatch) => mismatch.title).join(" "),
+        ].join(" ").toLowerCase();
+        if (!searchText.includes(search)) return false;
+      }
+
+      return true;
+    }
+
+    function renderAgentList() {
+      const list = document.getElementById("agentList");
+      const agents = getFilteredAgents();
+      if (!agents.length) {
+        list.innerHTML = '<div class="empty">No payment agents match the current sidebar search.</div>';
+        return;
+      }
+
+      list.innerHTML = agents.map((entry) => {
+        const agent = entry.raw;
+        const id = agent.id || entry.csv.__documentId;
+        const active = id === state.selectedAgentId;
+        return `
+          <button class="agent-button${active ? " active" : ""}" data-agent-id="${escapeHtml(id)}">
+            <div class="agent-name">${escapeHtml(agent.name || "Unnamed Agent")}</div>
+            <div class="agent-meta">
+              <span>${escapeHtml(agent.agentCode || "No Code")}</span>
+              <span>Avail ${escapeHtml(formatMoney(agent.creditBalance || 0))}</span>
+              <span>Used ${escapeHtml(formatMoney(agent.totalUsedAmount || 0))}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-agent-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedAgentId = button.getAttribute("data-agent-id") || "";
+          if (window.innerWidth <= 1180) {
+            state.mobileSidebarOpen = false;
+            syncSidebarState();
+          }
+          render();
+        });
+      });
+    }
+
+    function renderStatsRow(debugData) {
+      const stats = document.getElementById("statsRow");
+      const agent = debugData.agent;
+      const mismatches = debugData.mismatches;
+      stats.innerHTML = [
+        ["Agents", state.paymentAgents.length],
+        ["Orders", state.orders.length],
+        ["Customers", state.customers.length],
+        ["Raw Events", debugData.rawEvents.length],
+        ["Mismatches", mismatches.length],
+        ["Persisted Avail", formatMoney(agent.creditBalance || 0)],
+        ["Derived Avail", formatMoney(debugData.currentState.availableDerived)],
+      ].map(([label, value]) => `<div class="pill"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(String(value))}</div>`).join("");
+    }
+
+    function renderSummary(debugData) {
+      const agent = debugData.agent;
+      const currentState = debugData.currentState;
+      const summaryGrid = document.getElementById("summaryGrid");
+      const formulaGrid = document.getElementById("formulaGrid");
+      const returned = currentState.creditReturned;
+      const due = toNumber(agent.currentDuePayable || agent.currentPayable);
+      const mismatch = currentState.availableDerived - currentState.availablePersisted;
+
+      const cards = [
+        {
+          label: "Opening Balance",
+          value: formatMoney(agent.openingCreditBalance || 0),
+          formula: "paymentAgent.openingCreditBalance",
+        },
+        {
+          label: "Manual Payments",
+          value: formatMoney(agent.totalPaidAmount || 0),
+          formula: "paymentAgent.totalPaidAmount",
+        },
+        {
+          label: "Total Credit Used",
+          value: formatMoney(agent.totalUsedAmount || 0),
+          formula: "paymentAgent.totalUsedAmount vs derived active split creditUsed = " + formatMoney(currentState.activeCreditUsed),
+        },
+        {
+          label: "Credit Returned",
+          value: formatMoney(returned),
+          formula: "sum(negative order payment events matched to this agent)",
+        },
+        {
+          label: "Available Credit",
+          value: formatMoney(agent.creditBalance || 0),
+          formula: "persisted = paymentAgent.creditBalance | derived = opening + manual - used + returned = " + formatMoney(currentState.availableDerived),
+        },
+      ];
+
+      summaryGrid.innerHTML = cards.map((card) => `
+        <div class="summary-card">
+          <div class="summary-label">${escapeHtml(card.label)}</div>
+          <div class="summary-value">${escapeHtml(card.value)}</div>
+          <div class="summary-formula">${escapeHtml(card.formula)}</div>
+        </div>
+      `).join("");
+
+      formulaGrid.innerHTML = [
+        {
+          title: "Advance Payments Tree",
+          text: [
+            "Opening Balance: " + formatMoney(currentState.opening),
+            "+ Manual Payments: " + formatMoney(currentState.manualPayments),
+            "= Advance Payments: " + formatMoney(currentState.opening + currentState.manualPayments),
+          ].join("\n"),
+        },
+        {
+          title: "Credit Used Tree",
+          text: [
+            "Persisted totalUsedAmount: " + formatMoney(agent.totalUsedAmount || 0),
+            "Derived active split usage: " + formatMoney(currentState.activeCreditUsed),
+            "Current Due / Pending: " + formatMoney(due),
+          ].join("\n"),
+        },
+        {
+          title: "Available Credit Tree",
+          text: [
+            "Advance Payments: " + formatMoney(currentState.opening + currentState.manualPayments),
+            "- Active Credit Used: " + formatMoney(currentState.activeCreditUsed),
+            "+ Credit Returned: " + formatMoney(returned),
+            "= Derived Available: " + formatMoney(currentState.availableDerived),
+            "Persisted Available: " + formatMoney(currentState.availablePersisted),
+            "Difference: " + formatSignedMoney(mismatch),
+          ].join("\n"),
+        },
+      ].map((card) => `
+        <div class="formula-card">
+          <h3>${escapeHtml(card.title)}</h3>
+          <pre>${escapeHtml(card.text)}</pre>
+        </div>
+      `).join("");
+    }
+
+    function renderGroups(debugData) {
+      const container = document.getElementById("groupGrid");
+      const groups = {
+        active: debugData.rawEvents.filter((event) => event.group === "active"),
+        archived: debugData.rawEvents.filter((event) => event.group === "archived"),
+        reversed: debugData.rawEvents.filter((event) => event.group === "reversed"),
+        legacy: debugData.rawEvents.filter((event) => event.group === "legacy"),
+      };
+
+      container.innerHTML = [
+        ["Active Events", groups.active],
+        ["Archived Events", groups.archived],
+        ["Reversed Events", groups.reversed],
+        ["Legacy Imported Events", groups.legacy],
+      ].map(([label, items]) => `
+        <div class="group-card">
+          <div class="group-title">${escapeHtml(label)}</div>
+          <div class="group-value">${escapeHtml(String(items.length))}</div>
+          <div class="group-subtext">${escapeHtml(formatMoney(items.reduce((sum, item) => sum + toNumber(item.amount), 0)))} net amount</div>
+        </div>
+      `).join("");
+    }
+
+    function renderMismatches(debugData) {
+      const container = document.getElementById("mismatchGrid");
+      const mismatchFilter = state.mismatchFilter;
+      const mismatches = mismatchFilter === "all"
+        ? debugData.mismatches
+        : debugData.mismatches.filter((mismatch) => mismatch.type === mismatchFilter);
+
+      if (!mismatches.length) {
+        container.innerHTML = '<div class="empty" style="grid-column:1 / -1;">No mismatches were detected for the active filter on this payment agent.</div>';
+        return;
+      }
+
+      container.innerHTML = mismatches.map((mismatch) => `
+        <div class="mismatch-card">
+          <div class="event-bottom" style="margin-top:0;margin-bottom:10px;">
+            <span class="badge ${escapeHtml(mismatch.severity)}">${escapeHtml(mismatch.type.replace(/_/g, " "))}</span>
+          </div>
+          <h3>${escapeHtml(mismatch.title)}</h3>
+          <ul>${mismatch.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+        </div>
+      `).join("");
+    }
+
+    function getBadgeMarkup(event) {
+      const badges = [];
+      if (event.currentBalanceEffect) badges.push(['Current Balance', 'green']);
+      if (event.historyOnly) badges.push(['Historical Audit Only', 'gray']);
+      if (event.kpiOnly) badges.push(['KPI Only', 'yellow']);
+      if (event.orderAllocation) badges.push(['Order Allocation', 'green']);
+      if (event.noEffect) badges.push(['No Effect', 'gray']);
+      if (event.group === "legacy") badges.push(['Legacy Imported', 'yellow']);
+      if (event.status === "reversed") badges.push(['Reversed', 'red']);
+      if (event.group === "archived") badges.push(['Archived', 'gray']);
+      if (event.suspicious) badges.push(['Suspicious', 'yellow']);
+      if (event.incorrect) badges.push(['Incorrect Inclusion', 'red']);
+      return badges.map(([label, tone]) => `<span class="badge ${tone}">${escapeHtml(label)}</span>`).join("");
+    }
+
+    function renderFilterStrip() {
+      const strip = document.getElementById("filterStrip");
+      strip.innerHTML = inlineFilters.map((filter) => `
+        <button class="filter-pill${state.inlineFilter === filter.id ? " active" : ""}" data-inline-filter="${escapeHtml(filter.id)}">${escapeHtml(filter.label)}</button>
+      `).join("");
+      strip.querySelectorAll("[data-inline-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.inlineFilter = button.getAttribute("data-inline-filter") || "all";
+          render();
+        });
+      });
+    }
+
+    function renderTimeline(debugData) {
+      const timeline = document.getElementById("timeline");
+      const filtered = debugData.timeline.filter((event) => passesGlobalFilters(event, debugData.mismatches));
+
+      if (!filtered.length) {
+        timeline.innerHTML = '<div class="empty">No timeline rows match the current filters for this payment agent.</div>';
+        return;
+      }
+
+      timeline.innerHTML = filtered.map((event) => `
+        <div class="event-row ${escapeHtml(event.effectClass)}">
+          <div class="event-top">
+            <div>
+              <div class="event-label">Date</div>
+              <div class="event-value">${escapeHtml(event.dateLabel)}</div>
+            </div>
+            <div>
+              <div class="event-label">Source</div>
+              <div class="event-value">${escapeHtml(event.source)}</div>
+            </div>
+            <div>
+              <div class="event-label">Event Type</div>
+              <div class="event-value">${escapeHtml(event.eventType)}</div>
+            </div>
+            <div>
+              <div class="event-label">Order</div>
+              <div class="event-value">${escapeHtml(event.orderNumber)}</div>
+            </div>
+            <div>
+              <div class="event-label">Amount</div>
+              <div class="event-value money">${escapeHtml(formatSignedMoney(event.amount))}</div>
+            </div>
+            <div>
+              <div class="event-label">Running Balance</div>
+              <div class="event-value">${escapeHtml(formatMoney(event.runningBalance))}</div>
+            </div>
+            <div>
+              <div class="event-label">Status</div>
+              <div class="event-value">${escapeHtml(event.status)}</div>
+            </div>
+          </div>
+          <div class="event-bottom">
+            ${getBadgeMarkup(event)}
+            <span class="badge gray">Order Status: ${escapeHtml(event.orderStatus || "-")}</span>
+            <span class="badge gray">Payment Status: ${escapeHtml(event.paymentStatus || "-")}</span>
+            ${event.note ? `<span class="badge gray">${escapeHtml(event.note)}</span>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderComparison(debugData) {
+      const rawList = document.getElementById("rawLedgerList");
+      const currentList = document.getElementById("currentStateList");
+      const filteredRaw = debugData.rawEvents.filter((event) => passesGlobalFilters(event, debugData.mismatches));
+      const currentRows = debugData.currentState.rows;
+
+      rawList.innerHTML = filteredRaw.length
+        ? filteredRaw.map((event) => {
+          const classNames = [
+            "compare-row",
+            event.incorrect ? "problem" : "",
+            event.currentBalanceEffect ? "highlight" : "",
+            !event.currentBalanceEffect ? "dimmed" : "",
+          ].filter(Boolean).join(" ");
+          return `
+            <div class="${classNames}">
+              <div class="compare-title">
+                <span>${escapeHtml(event.eventType)}</span>
+                <span>${escapeHtml(formatSignedMoney(event.amount))}</span>
+              </div>
+              <div class="compare-meta">
+                Date: ${escapeHtml(event.dateLabel)}<br />
+                Source: ${escapeHtml(event.source)}<br />
+                Order: ${escapeHtml(event.orderNumber)}<br />
+                Status: ${escapeHtml(event.status)}<br />
+                Note: ${escapeHtml(event.note || "-")}
+              </div>
+              <div class="event-bottom">
+                ${getBadgeMarkup(event)}
+              </div>
+            </div>
+          `;
+        }).join("")
+        : '<div class="empty">No raw ledger rows match the current filter.</div>';
+
+      currentList.innerHTML = currentRows.map((row) => {
+        const classNames = [
+          "compare-row",
+          row.problem ? "problem" : "",
+          row.highlight ? "highlight" : "dimmed",
+        ].join(" ");
+        return `
+          <div class="${classNames}">
+            <div class="compare-title">
+              <span>${escapeHtml(row.label)}</span>
+              <span>${escapeHtml(formatSignedMoney(row.amount))}</span>
+            </div>
+            <div class="compare-meta">${escapeHtml(row.formula)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setStatus(message, tone) {
+      const card = document.getElementById("statusCard");
+      card.className = "status-card" + (tone ? " " + tone : "");
+      card.textContent = message;
+    }
+
+    function syncSidebarState() {
+      const shell = document.getElementById("appShell");
+      shell.classList.toggle("sidebar-collapsed", state.sidebarHidden && window.innerWidth > 1180);
+      shell.classList.toggle("sidebar-open-mobile", state.mobileSidebarOpen && window.innerWidth <= 1180);
+      document.getElementById("sidebarToggle").textContent = state.sidebarHidden ? "Show Agents" : "Hide Agents";
+      document.getElementById("mobileSidebarToggle").textContent = state.mobileSidebarOpen ? "Close Agents" : "Show Agents";
+    }
+
+    function render() {
+      renderAgentList();
+      renderFilterStrip();
+
+      const selected = getSelectedAgentEntry();
+      if (!selected) {
+        document.getElementById("summaryGrid").innerHTML = "";
+        document.getElementById("formulaGrid").innerHTML = "";
+        document.getElementById("groupGrid").innerHTML = "";
+        document.getElementById("mismatchGrid").innerHTML = '<div class="empty" style="grid-column:1 / -1;">Select a payment agent to inspect its derived events and current state.</div>';
+        document.getElementById("timeline").innerHTML = '<div class="empty">Select a payment agent to populate the timeline.</div>';
+        document.getElementById("rawLedgerList").innerHTML = '<div class="empty">No agent selected.</div>';
+        document.getElementById("currentStateList").innerHTML = '<div class="empty">No agent selected.</div>';
+        document.getElementById("statsRow").innerHTML = "";
+        return;
+      }
+
+      const debugData = getAgentDebug(selected);
+      renderStatsRow(debugData);
+      renderSummary(debugData);
+      renderGroups(debugData);
+      renderMismatches(debugData);
+      renderTimeline(debugData);
+      renderComparison(debugData);
+
+      const mismatchCount = debugData.mismatches.length;
+      setStatus(
+        "Loaded forensic view for " + (debugData.agent.name || "payment agent")
+          + ". Raw events: " + debugData.rawEvents.length
+          + ", mismatches: " + mismatchCount
+          + ", persisted vs derived available credit gap: "
+          + formatSignedMoney(debugData.currentState.availablePersisted - debugData.currentState.availableDerived)
+          + ".",
+        mismatchCount ? "warning" : "success"
+      );
+    }
+
+    function boot() {
+      const bundle = window.__CSV_VIEWER_DATA__;
+      if (!bundle || !bundle.ordersBase64 || !bundle.customersBase64 || !bundle.paymentAgentsBase64) {
+        setStatus("Embedded CSV bundle is missing. Keep orders-csv-viewer-data.js in the same folder as this debugger page.", "danger");
+        return;
+      }
+
+      const ordersRows = parseCsv(decodeBase64Text(bundle.ordersBase64));
+      const customersRows = parseCsv(decodeBase64Text(bundle.customersBase64));
+      const paymentAgentRows = parseCsv(decodeBase64Text(bundle.paymentAgentsBase64));
+
+      state.orders = loadDatasetRows(ordersRows).sort((left, right) =>
+        String(right.raw.updatedAt || right.raw.date || right.raw.createdAt || "").localeCompare(String(left.raw.updatedAt || left.raw.date || left.raw.createdAt || ""))
+      );
+      state.customers = loadDatasetRows(customersRows);
+      state.paymentAgents = loadDatasetRows(paymentAgentRows).filter((entry) => {
+        const agent = entry.raw;
+        return agent && (agent.id || entry.csv.__documentId);
+      });
+
+      state.selectedAgentId = state.paymentAgents[0]?.raw.id || state.paymentAgents[0]?.csv.__documentId || "";
+
+      document.getElementById("agentSearch").addEventListener("input", (event) => {
+        state.agentSearch = event.target.value || "";
+        renderAgentList();
+      });
+      document.getElementById("agentSort").addEventListener("change", renderAgentList);
+      document.getElementById("globalSearch").addEventListener("input", (event) => {
+        state.globalSearch = event.target.value || "";
+        render();
+      });
+      document.getElementById("statusFilter").addEventListener("change", (event) => {
+        state.statusFilter = event.target.value || "all";
+        state.inlineFilter = state.statusFilter === "balance" ? "balance" : state.inlineFilter;
+        render();
+      });
+      document.getElementById("sourceFilter").addEventListener("change", (event) => {
+        state.sourceFilter = event.target.value || "all";
+        render();
+      });
+      document.getElementById("mismatchFilter").addEventListener("change", (event) => {
+        state.mismatchFilter = event.target.value || "all";
+        render();
+      });
+      document.getElementById("sidebarToggle").addEventListener("click", () => {
+        state.sidebarHidden = !state.sidebarHidden;
+        syncSidebarState();
+      });
+      document.getElementById("mobileSidebarToggle").addEventListener("click", () => {
+        state.mobileSidebarOpen = !state.mobileSidebarOpen;
+        syncSidebarState();
+      });
+      window.addEventListener("resize", syncSidebarState);
+
+      syncSidebarState();
+      render();
+    }
+
+    boot();
+  </script>
+</body>
+</html>

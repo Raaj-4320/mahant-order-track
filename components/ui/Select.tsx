@@ -1,7 +1,6 @@
 "use client";
 
 import { SelectHTMLAttributes, forwardRef } from "react";
-import { cn } from "@/lib/cn";
 import { ChevronDown } from "lucide-react";
 
 type Props = SelectHTMLAttributes<HTMLSelectElement> & {
@@ -22,7 +21,7 @@ export const Select = forwardRef<HTMLSelectElement, Props>(function Select(
     <div className="relative w-full min-w-0">
       <select
         ref={ref}
-        className={cn(base, "appearance-none cursor-pointer truncate", padR, className)}
+        className={`${base} appearance-none cursor-pointer truncate ${padR} ${className || ""}`}
         {...rest}
       >
         {placeholder && (
@@ -38,10 +37,7 @@ export const Select = forwardRef<HTMLSelectElement, Props>(function Select(
       </select>
       <ChevronDown
         size={iconSize}
-        className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-fg-subtle",
-          offsetR
-        )}
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-fg-subtle ${offsetR}`}
       />
     </div>
   );

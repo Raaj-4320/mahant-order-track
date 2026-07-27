@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-07-24T17:49:50.659Z",
+  "sources": {
+    "orders": "client-data\\orders_raw_export.csv",
+    "paymentAgents": "client-data\\payment_agents_raw_export.csv",
+    "ledger": "client-data\\all_agents_ledger_final_file.csv"
+  },
+  "outputs": {
+    "orders": "client-data\\transformed_orders.csv",
+    "products": "client-data\\transformed_products.csv",
+    "paymentAgents": "client-data\\transformed_payment_agents.csv",
+    "customers": "client-data\\transformed_customers.csv"
+  },
+  "counts": {
+    "orders": 171,
+    "products": 258,
+    "paymentAgents": 8,
+    "customers": 18,
+    "ledgerRows": 136
+  }
+}

@@ -1,10 +1,11 @@
-import { PageShell } from "@/components/PageShell";
-import { ApiDataMapClient } from "@/components/dev/ApiDataMapClient";
+import { PrototypeSimplePage } from "@/components/prototype/PrototypeSimplePage";
 
 export default function ApiDataMapPage() {
   return (
-    <PageShell title="API Data Map">
-      <ApiDataMapClient />
-    </PageShell>
+    <PrototypeSimplePage
+      title="API Data Map"
+      description="API Data Map is preserved only as a static prototype screen. All live export and inspection logic have been removed from the active route."
+      actions={[{ label: "Refresh Map" }, { label: "Export CSV" }]}
+    />
   );
 }
