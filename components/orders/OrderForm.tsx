@@ -3,6 +3,7 @@
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Field, Input } from "@/components/ui/Input";
+import { LoadingDateControl } from "@/components/orders/LoadingDateControl";
 import { OrderLineRow, LINE_GRID, LINE_GRID_TEMPLATE, LINE_TABLE_MIN_WIDTH } from "./OrderLineRow";
 import { Customer, Order, OrderLine, PaymentAgent } from "@/lib/types";
 import { resolveOrderPaymentAgent } from "@/lib/orderDisplay";
@@ -175,11 +176,23 @@ export function OrderForm({ draft, setDraft, onUploadingChange, onRemoveLine, we
             </Field>
 
             <Field label="Date">
-              <Input type="date" value={draft.date} onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))} />
+              <LoadingDateControl
+                value={draft.date}
+                onChange={(next) => setDraft((d) => ({ ...d, date: next || d.date }))}
+                placeholder="Set order date"
+                buttonClassName="h-11 w-full justify-between rounded-xl px-3 text-[14px]"
+                portalWidth={300}
+              />
             </Field>
 
             <Field label="Loading Date">
-              <Input type="date" value={draft.loadingDate || ""} onChange={(e) => setDraft((d) => ({ ...d, loadingDate: e.target.value || undefined }))} />
+              <LoadingDateControl
+                value={draft.loadingDate || ""}
+                onChange={(next) => setDraft((d) => ({ ...d, loadingDate: next || undefined }))}
+                placeholder="Set loading date"
+                buttonClassName="h-11 w-full justify-between rounded-xl px-3 text-[14px]"
+                portalWidth={300}
+              />
             </Field>
 
             <Field label="Order Number">

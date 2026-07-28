@@ -15,9 +15,28 @@ type Props = {
   buttonClassName?: string;
   portalWidth?: number;
   displayLabel?: string;
+  placeholder?: string;
+  todayLabel?: string;
 };
 
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
+const MONTH_OPTIONS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+const CURRENT_YEAR = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from({ length: 31 }, (_, index) => CURRENT_YEAR - 20 + index);
 
 const toIsoDate = (date: Date) => {
   const year = date.getFullYear();
@@ -37,10 +56,11 @@ const parseIsoDate = (iso?: string) => {
 const sameDay = (left: Date | null, right: Date | null) =>
   Boolean(left && right && left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate());
 
-export function LoadingDateControl({ value, onChange, disabled = false, debugOrderId, compact = false, buttonClassName, portalWidth = 260, displayLabel }: Props) {
-  const label = useMemo(() => displayLabel ?? (value ? formatIndianDate(value) : "Set date"), [displayLabel, value]);
+export function LoadingDateControl({ value, onChange, disabled = false, compact = false, buttonClassName, portalWidth = 260, displayLabel, placeholder = "Set date", todayLabel = "Today" }: Props) {
+  const label = useMemo(() => displayLabel ?? (value ? formatIndianDate(value) : placeholder), [displayLabel, placeholder, value]);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const selectedDate = useMemo(() => parseIsoDate(value), [value]);
   const [viewMonth, setViewMonth] = useState(() => {
     const seed = parseIsoDate(value) ?? new Date();
@@ -72,12 +92,16 @@ export function LoadingDateControl({ value, onChange, disabled = false, debugOrd
 
   const handleSelectDate = (day: Date) => {
     const emitted = toIsoDate(day);
-onChange(emitted);
-setOpen(false);
+    onChange(emitted);
+    setOpen(false);
   };
 
   useEffect(() => {
-    const close = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false); };
+    const close = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
+    };
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
@@ -97,8 +121,6 @@ setOpen(false);
         onClick={() => {
           setOpen((v) => {
             const nextOpen = !v;
-            if (nextOpen) {
-}
             return nextOpen;
           });
         }}
@@ -111,9 +133,9 @@ setOpen(false);
         <span>{label}</span>
         {compact ? null : <ChevronDown size={11} className={cn("text-fg-subtle transition-transform", open && "rotate-180")} />}
       </button>
-      <FloatingPortal anchorRef={rootRef as any} open={open && !disabled} width={portalWidth}>
+      <FloatingPortal anchorRef={rootRef as any} open={open && !disabled} width={portalWidth} panelRef={panelRef}>
         <div className="rounded-xl border border-border bg-bg-card p-2 shadow-card">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <button
               type="button"
               className="grid h-7 w-7 place-items-center rounded-md border border-border bg-bg-subtle text-fg hover:border-fg-subtle"
@@ -124,7 +146,36 @@ setOpen(false);
             >
               <ChevronLeft size={14} />
             </button>
-            <div className="text-[12.5px] font-medium">{monthLabel}</div>
+            <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+              <select
+                aria-label="Select month"
+                className="h-7 min-w-0 rounded-md border border-border bg-bg-subtle px-2 text-[12px] text-fg outline-none"
+                value={viewMonth.getMonth()}
+                onChange={(event) =>
+                  setViewMonth((prev) => new Date(prev.getFullYear(), Number(event.target.value), 1))
+                }
+              >
+                {MONTH_OPTIONS.map((month, index) => (
+                  <option key={month} value={index}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Select year"
+                className="h-7 w-[74px] rounded-md border border-border bg-bg-subtle px-2 text-[12px] text-fg outline-none"
+                value={viewMonth.getFullYear()}
+                onChange={(event) =>
+                  setViewMonth((prev) => new Date(Number(event.target.value), prev.getMonth(), 1))
+                }
+              >
+                {YEAR_OPTIONS.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               type="button"
               className="grid h-7 w-7 place-items-center rounded-md border border-border bg-bg-subtle text-fg hover:border-fg-subtle"
@@ -136,6 +187,7 @@ setOpen(false);
               <ChevronRight size={14} />
             </button>
           </div>
+          <div className="mb-2 text-center text-[11px] text-fg-subtle">{monthLabel}</div>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-fg-subtle">
             {WEEKDAY_LABELS.map((day) => (
               <div key={day} className="py-1">{day}</div>
@@ -173,7 +225,7 @@ setOpen(false);
               className="rounded-md border border-border px-2 py-1 text-[11.5px] hover:bg-bg-subtle"
               onMouseDown={(event) => {
                 event.preventDefault();
-onChange(undefined);
+                onChange(undefined);
                 setOpen(false);
               }}
             >
@@ -189,7 +241,7 @@ onChange(undefined);
                 setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1));
               }}
             >
-              Today
+              {todayLabel}
             </button>
           </div>
         </div>

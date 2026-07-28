@@ -10,13 +10,15 @@ type Props = {
   placement?: "auto" | "bottom";
   align?: "start" | "center";
   className?: string;
+  panelRef?: React.RefObject<HTMLDivElement | null>;
   children: ReactNode;
 };
 
-export function FloatingPortal({ anchorRef, open, width, placement = "auto", align = "start", className = "", children }: Props) {
+export function FloatingPortal({ anchorRef, open, width, placement = "auto", align = "start", className = "", panelRef: externalPanelRef, children }: Props) {
   const [mounted, setMounted] = useState(false);
   const [style, setStyle] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const activePanelRef = externalPanelRef ?? panelRef;
 
   useEffect(() => setMounted(true), []);
 
@@ -27,8 +29,8 @@ export function FloatingPortal({ anchorRef, open, width, placement = "auto", ali
     const updatePosition = () => {
       if (!anchorRef.current) return;
       const rect = anchorRef.current.getBoundingClientRect();
-      const panelHeight = panelRef.current?.offsetHeight ?? 260;
-      const panelWidth = width ?? panelRef.current?.offsetWidth ?? rect.width;
+      const panelHeight = activePanelRef.current?.offsetHeight ?? 260;
+      const panelWidth = width ?? activePanelRef.current?.offsetWidth ?? rect.width;
       const viewportBottom = window.scrollY + window.innerHeight;
       const preferredTop = rect.bottom + window.scrollY + offset;
       const aboveTop = rect.top + window.scrollY - panelHeight - offset;
@@ -53,11 +55,11 @@ export function FloatingPortal({ anchorRef, open, width, placement = "auto", ali
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [open, anchorRef, width, placement, align]);
+  }, [open, anchorRef, width, placement, align, activePanelRef]);
 
   if (!mounted || !open) return null;
   return createPortal(
-    <div ref={panelRef} style={{ position: "absolute", top: style.top, left: style.left, width: width ? `${width}px` : undefined, zIndex: 9999 }} className={className}>
+    <div ref={activePanelRef} style={{ position: "absolute", top: style.top, left: style.left, width: width ? `${width}px` : undefined, zIndex: 9999 }} className={className}>
       {children}
     </div>,
     document.body,

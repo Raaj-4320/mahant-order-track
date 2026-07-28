@@ -3483,8 +3483,30 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
               <label className="text-[11px] text-fg-subtle">Loading Date<select className="field-input-sm mt-1 h-8 w-full text-[12px]" value={filters.loadingDate} onChange={(e) => setFilters((prev) => ({ ...prev, loadingDate: e.target.value as OrdersFilterState["loadingDate"] }))}><option value="all">All</option><option value="set">Set</option><option value="unset">Not set</option></select></label>
               <label className="text-[11px] text-fg-subtle">Payment Agent<select className="field-input-sm mt-1 h-8 w-full text-[12px]" value={filters.paymentAgent} onChange={(e) => setFilters((prev) => ({ ...prev, paymentAgent: e.target.value as OrdersFilterState["paymentAgent"] }))}><option value="all">All</option><option value="set">Set</option><option value="unset">Not set</option></select></label>
               <label className="text-[11px] text-fg-subtle">Order Number<Input className="mt-1 h-8 text-[12px]" value={filters.orderNumber} onChange={(e) => setFilters((prev) => ({ ...prev, orderNumber: e.target.value }))} placeholder="e.g. PP-302" /></label>
-              <label className="text-[11px] text-fg-subtle">Date From<Input className="mt-1 h-8 text-[12px]" type="date" value={filters.dateFrom} onChange={(e) => setFilters((prev) => ({ ...prev, dateFrom: e.target.value }))} /></label>
-              <label className="text-[11px] text-fg-subtle">Date To<Input className="mt-1 h-8 text-[12px]" type="date" value={filters.dateTo} onChange={(e) => setFilters((prev) => ({ ...prev, dateTo: e.target.value }))} /></label>
+              <label className="text-[11px] text-fg-subtle">
+                Date From
+                <div className="mt-1">
+                  <LoadingDateControl
+                    value={filters.dateFrom}
+                    onChange={(next) => setFilters((prev) => ({ ...prev, dateFrom: next || "" }))}
+                    placeholder="From date"
+                    buttonClassName="h-8 w-full justify-between rounded-lg px-2 text-[12px]"
+                    portalWidth={280}
+                  />
+                </div>
+              </label>
+              <label className="text-[11px] text-fg-subtle">
+                Date To
+                <div className="mt-1">
+                  <LoadingDateControl
+                    value={filters.dateTo}
+                    onChange={(next) => setFilters((prev) => ({ ...prev, dateTo: next || "" }))}
+                    placeholder="To date"
+                    buttonClassName="h-8 w-full justify-between rounded-lg px-2 text-[12px]"
+                    portalWidth={280}
+                  />
+                </div>
+              </label>
             </div>
             <label className="block text-[11px] text-fg-subtle">Customer<Input className="mt-1 h-8 text-[12px]" value={filters.customer} onChange={(e) => setFilters((prev) => ({ ...prev, customer: e.target.value }))} placeholder="Search customer" /></label>
             <label className="block text-[11px] text-fg-subtle">Marka / Product<Input className="mt-1 h-8 text-[12px]" value={filters.marka} onChange={(e) => setFilters((prev) => ({ ...prev, marka: e.target.value }))} placeholder="Search marka or details" /></label>
@@ -3896,7 +3918,16 @@ const historyGridTemplate = "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 5
                 />
               </section>
               <section className="min-w-0">
-                <label className="flex flex-col gap-1.5 text-[14px] text-fg-muted"><span className="font-medium tracking-[0.01em]">Date</span><Input className="h-10 rounded-xl px-3 text-[13px]" type="date" value={draft.date} onChange={(e)=>setDraft((d)=>({...d,date:e.target.value}))} /></label>
+                <label className="flex flex-col gap-1.5 text-[14px] text-fg-muted">
+                  <span className="font-medium tracking-[0.01em]">Date</span>
+                  <LoadingDateControl
+                    value={draft.date}
+                    onChange={(next) => next ? setDraft((d) => ({ ...d, date: next })) : undefined}
+                    placeholder="Set order date"
+                    buttonClassName="h-10 w-full justify-between rounded-xl px-3 text-[13px]"
+                    portalWidth={300}
+                  />
+                </label>
               </section>
               <section className="min-w-0 xl:col-span-1">
                 <label className="flex flex-col gap-1.5 text-[14px] text-fg-muted">
