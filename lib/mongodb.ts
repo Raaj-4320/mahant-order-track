@@ -1,12 +1,5 @@
 import "server-only";
-import dns from "node:dns";
-import { MongoClient, ServerApiVersion, MongoServerSelectionError, type Db } from "mongodb";
-
-const DNS_SERVERS = ["1.1.1.1", "8.8.8.8"] as const;
-
-dns.setServers([...DNS_SERVERS]);
-const dnsResolver = new dns.promises.Resolver();
-dnsResolver.setServers([...DNS_SERVERS]);
+import { MongoClient, ServerApiVersion, type Db } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB_NAME || "mahant";
@@ -19,21 +12,6 @@ declare global {
   var __tradeflowMongoReadyPromise: Promise<void> | undefined;
   // eslint-disable-next-line no-var
   var __tradeflowMongoActiveDbLogged: boolean | undefined;
-}
-
-function createMongoClient() {
-  if (!uri) {
-    throw new Error("MONGODB_URI is not configured.");
-  }
-
-  return new MongoClient(uri, {
-    serverApi: {
-      version: ServerApiVersion.v1,
-      strict: true,
-      deprecationErrors: true,
-    },
-    serverSelectionTimeoutMS: 10000,
-  });
 }
 
 const clearMongoClientCache = () => {
@@ -49,46 +27,12 @@ const sanitizeMongoErrorMessage = (error: unknown) => {
   return message.replace(/mongodb(\+srv)?:\/\/[^@\s]+@/gi, "mongodb$1://<redacted>@");
 };
 
-const buildResolvedMongoUri = async (rawUri: string) => {
-  if (!rawUri.startsWith("mongodb+srv://")) return rawUri;
-
-  const parsed = new URL(rawUri);
-  const srvRecords = await dnsResolver.resolveSrv(`_mongodb._tcp.${parsed.hostname}`);
-  if (srvRecords.length === 0) {
-    throw new Error(`MongoDB SRV lookup returned no hosts for ${parsed.hostname}.`);
-  }
-
-  const txtRecords = await dnsResolver.resolveTxt(parsed.hostname).catch(() => [] as string[][]);
-  const searchParams = new URLSearchParams(parsed.searchParams);
-  txtRecords
-    .flat()
-    .join("&")
-    .split("&")
-    .filter(Boolean)
-    .forEach((entry) => {
-      const [key, value = ""] = entry.split("=");
-      if (!searchParams.has(key)) searchParams.set(key, value);
-    });
-  if (!searchParams.has("tls") && !searchParams.has("ssl")) {
-    searchParams.set("tls", "true");
-  }
-
-  const credentials = parsed.username
-    ? `${encodeURIComponent(parsed.username)}${parsed.password ? `:${encodeURIComponent(parsed.password)}` : ""}@`
-    : "";
-  const hostList = srvRecords.map((record) => `${record.name}:${record.port}`).join(",");
-  const path = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
-  const query = searchParams.toString();
-  return `mongodb://${credentials}${hostList}${path}${query ? `?${query}` : ""}`;
-};
-
 async function createConnectedMongoClient() {
   if (!uri) {
     throw new Error("MONGODB_URI is not configured.");
   }
 
-  const resolvedUri = await buildResolvedMongoUri(uri);
-  const client = new MongoClient(resolvedUri, {
+  const client = new MongoClient(uri, {
     serverApi: {
       version: ServerApiVersion.v1,
       strict: true,
@@ -101,10 +45,10 @@ async function createConnectedMongoClient() {
     return client;
   } catch (error) {
     await client.close().catch(() => undefined);
-    if (error instanceof MongoServerSelectionError) {
-      throw new Error(`MongoDB connection failed: ${sanitizeMongoErrorMessage(error)}.`);
-    }
-    throw new Error(`MongoDB connection failed: ${sanitizeMongoErrorMessage(error)}.`);
+
+    throw new Error(
+      `MongoDB connection failed: ${sanitizeMongoErrorMessage(error)}.`,
+    );
   }
 }
 
@@ -172,8 +116,7 @@ export async function getMongoDb(): Promise<Db> {
 export async function pingMongoDb() {
   const db = await getMongoDb();
   await db.command({ ping: 1 });
-  return { ok: true, dbName, dnsServers: dns.getServers() };
+  return { ok: true, dbName };
 }
 
 export const getMongoDbName = () => dbName;
-export const getConfiguredDnsServers = () => dns.getServers();
