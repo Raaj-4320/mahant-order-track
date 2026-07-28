@@ -17,3 +17,11 @@ exports/
 scripts/export-firestore-admin.js
 service-account/
 exports/
+
+
+.tmp-dev.log
+.tmp-dev-live.log
+.tmp-pa-ledger-audit.json
+
+tsconfig.tsbuildinfo
+tsconfig.typecheck.tsbuildinfo

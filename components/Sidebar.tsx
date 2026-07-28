@@ -75,8 +75,8 @@ export function Sidebar({ collapsed = false, onToggle, showDashboard = true }: {
         <div className="mt-auto space-y-2 p-3">
         <div className="card space-y-2 p-3 text-[11.5px]">
             <div className="font-semibold">Business</div>
-            <div className="break-all text-fg-subtle">Business: Prototype Workspace</div>
-            <div className="text-fg-subtle">Workspace data is rendered from local static prototype data only.</div>
+            <div className="break-all text-fg-subtle">Business: Mahant Workspace</div>
+            <div className="text-fg-subtle">Workspace data is rendered from live MongoDB records.</div>
           </div>
         </div>
       ) : null}

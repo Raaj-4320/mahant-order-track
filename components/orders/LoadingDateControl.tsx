@@ -127,7 +127,10 @@ export function LoadingDateControl({
       </button>
 
       <FloatingPortal anchorRef={rootRef as RefObject<HTMLElement | null>} open={open && !disabled} width={portalWidth}>
-        <div className="rounded-xl border border-border bg-bg-card p-2 shadow-card">
+        <div
+          className="rounded-xl border border-border bg-bg-card p-2 shadow-card"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"

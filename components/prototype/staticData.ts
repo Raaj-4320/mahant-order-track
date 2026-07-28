@@ -1,53 +1,57 @@
-import ordersRaw from "@/new_data/orders.json";
-import productsRaw from "@/new_data/products.json";
-import paymentAgentsRaw from "@/new_data/payment_agents.json";
-import customersRaw from "@/new_data/customers.json";
+type PrototypeValue = string | number | null;
+export type PrototypeLoadingAllocation = {
+  loading_id?: PrototypeValue;
+  ctns?: PrototypeValue;
+  loading_date?: PrototypeValue;
+  note?: PrototypeValue;
+};
 
 export type PrototypeOrderProduct = {
-  line_number?: string;
-  line_id?: string;
-  product_ref?: string;
-  customer_id?: string;
-  customer_name?: string;
-  marka?: string;
-  detail1?: string;
-  detail2?: string;
-  detail3?: string;
-  ctns?: string;
-  pcs_per_ctn?: string;
-  total_pcs?: string;
-  rate_per_pcs?: string;
-  line_amount?: string;
-  product_loading_date?: string;
-  master_loading_date?: string;
-  product_photo_url?: string;
-  dimension_photo_url?: string;
+  line_number?: PrototypeValue;
+  line_id?: PrototypeValue;
+  product_ref?: PrototypeValue;
+  customer_id?: PrototypeValue;
+  customer_name?: PrototypeValue;
+  marka?: PrototypeValue;
+  detail1?: PrototypeValue;
+  detail2?: PrototypeValue;
+  detail3?: PrototypeValue;
+  ctns?: PrototypeValue;
+  pcs_per_ctn?: PrototypeValue;
+  total_pcs?: PrototypeValue;
+  rate_per_pcs?: PrototypeValue;
+  line_amount?: PrototypeValue;
+  product_loading_date?: PrototypeValue;
+  master_loading_date?: PrototypeValue;
+  loading_allocations?: PrototypeLoadingAllocation[] | null;
+  product_photo_url?: PrototypeValue;
+  dimension_photo_url?: PrototypeValue;
 };
 
 export type PrototypeOrderAllocationEvent = {
-  event_id?: string;
-  payment_agent_id?: string;
-  payment_agent_name?: string;
-  payment_by?: string;
-  amount?: string;
+  event_id?: PrototypeValue;
+  payment_agent_id?: PrototypeValue;
+  payment_agent_name?: PrototypeValue;
+  payment_by?: PrototypeValue;
+  amount?: PrototypeValue;
   note?: string;
 };
 
 export type PrototypeOrderAllocation = {
   allocation_id?: string;
   source?: string;
-  payment_agent_id?: string;
-  payment_agent_name?: string;
-  payment_by?: string;
-  assigned_amount?: string;
-  paid_now?: string;
+  payment_agent_id?: PrototypeValue;
+  payment_agent_name?: PrototypeValue;
+  payment_by?: PrototypeValue;
+  assigned_amount?: PrototypeValue;
+  paid_now?: PrototypeValue;
   note?: string;
-  existing_credit?: string;
-  credit_used?: string;
-  new_credit_created?: string;
-  payable_after_credit?: string;
-  remaining_payable?: string;
-  resulting_credit_balance?: string;
+  existing_credit?: PrototypeValue;
+  credit_used?: PrototypeValue;
+  new_credit_created?: PrototypeValue;
+  payable_after_credit?: PrototypeValue;
+  remaining_payable?: PrototypeValue;
+  resulting_credit_balance?: PrototypeValue;
   settlement_status?: string;
   events?: PrototypeOrderAllocationEvent[];
 };
@@ -59,49 +63,54 @@ export type PrototypeOrder = {
   created_at?: string;
   updated_at?: string;
   saved_at?: string;
+  notes?: PrototypeValue;
   status: string;
   payment_status: string;
-  wechat_id?: string;
+  wechat_id?: PrototypeValue;
   order_prefix?: string;
-  order_sequence_number?: string;
-  master_loading_date?: string;
-  shipping_price?: string;
-  subtotal?: string;
-  grand_total?: string;
-  paid_amount?: string;
-  due_amount?: string;
-  line_count?: string;
-  total_ctns?: string;
-  total_pcs?: string;
-  source_path?: string;
-  customer_refs_json?: Array<{ customer_id?: string; customer_name?: string }>;
-  product_refs_json?: string[];
+  order_sequence_number?: PrototypeValue;
+  master_loading_date?: PrototypeValue;
+  shipping_price?: PrototypeValue;
+  discount?: PrototypeValue;
+  subtotal?: PrototypeValue;
+  grand_total?: PrototypeValue;
+  paid_amount?: PrototypeValue;
+  due_amount?: PrototypeValue;
+  line_count?: PrototypeValue;
+  total_ctns?: PrototypeValue;
+  total_pcs?: PrototypeValue;
+  source_path?: PrototypeValue;
+  customer_refs_json?: Array<{ customer_id?: PrototypeValue; customer_name?: PrototypeValue }>;
+  product_refs_json?: PrototypeValue[];
   order_products_json?: PrototypeOrderProduct[];
   payment_agent_allocations_json?: PrototypeOrderAllocation[];
 };
 
 export type PrototypePaymentAgentPayment = {
+  payment_record_id?: string;
+  agent_id?: string;
+  payment_record_type?: string;
   event_date?: string;
   event_source?: string;
   event_type?: string;
-  amount?: string;
+  amount?: PrototypeValue;
   note?: string;
-  running_balance_after_entry?: string;
-  order_id?: string;
-  order_number?: string;
+  running_balance_after_entry?: PrototypeValue;
+  order_id?: PrototypeValue;
+  order_number?: PrototypeValue;
 };
 
 export type PrototypePaymentAgent = {
   agent_id: string;
-  agent_code?: string;
+  agent_code?: PrototypeValue;
   agent_name: string;
   status?: string;
-  wechat_id?: string;
-  phone?: string;
-  city?: string;
-  country?: string;
-  notes?: string;
-  initials?: string;
+  wechat_id?: PrototypeValue;
+  phone?: PrototypeValue;
+  city?: PrototypeValue;
+  country?: PrototypeValue;
+  notes?: PrototypeValue;
+  initials?: PrototypeValue;
   created_at?: string;
   updated_at?: string;
   payments_json?: PrototypePaymentAgentPayment[];
@@ -111,22 +120,26 @@ export type PrototypeCustomer = {
   customer_id: string;
   customer_key: string;
   customer_name: string;
-  wechat_ids?: string;
+  wechat_ids?: string[] | string | null;
 };
 
 export type PrototypeProduct = {
   product_ref: string;
-  product_id?: string;
-  product_key?: string;
-  marka?: string;
-  detail1?: string;
-  detail2?: string;
-  detail3?: string;
-  product_photo_url?: string;
-  dimension_photo_url?: string;
+  product_id?: PrototypeValue;
+  product_key?: PrototypeValue;
+  marka?: PrototypeValue;
+  detail1?: PrototypeValue;
+  detail2?: PrototypeValue;
+  detail3?: PrototypeValue;
+  product_photo_url?: PrototypeValue;
+  dimension_photo_url?: PrototypeValue;
 };
 
-export const prototypeOrders = ordersRaw as PrototypeOrder[];
-export const prototypeProducts = productsRaw as PrototypeProduct[];
-export const prototypePaymentAgents = paymentAgentsRaw as PrototypePaymentAgent[];
-export const prototypeCustomers = customersRaw as PrototypeCustomer[];
+export const attachPaymentAgentPayments = (
+  agents: PrototypePaymentAgent[],
+  payments: PrototypePaymentAgentPayment[] = [],
+) =>
+  agents.map((agent) => ({
+    ...agent,
+    payments_json: payments.filter((payment) => payment.agent_id === agent.agent_id),
+  }));

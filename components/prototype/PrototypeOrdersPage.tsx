@@ -1,26 +1,152 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Copy, Download, Eye, Filter, GripVertical, List, Moon, Plus, Search, SquarePen, Sun, Trash2, Upload, X } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LoadingDateControl } from "@/components/orders/LoadingDateControl";
-import { prototypeCustomers, prototypeOrders, prototypePaymentAgents, type PrototypeOrder, type PrototypeOrderProduct } from "./staticData";
+import { attachPaymentAgentPayments, type PrototypeCustomer, type PrototypeLoadingAllocation, type PrototypeOrder, type PrototypeOrderProduct, type PrototypePaymentAgent, type PrototypePaymentAgentPayment } from "./staticData";
+import { createRecord, deleteRecord, loadRecords, updateRecord, uploadImage } from "./localApi";
+import {
+  buildLineWithLoadingAllocations,
+  deriveMasterLoadingDate,
+  extractOrderSequenceNumber,
+  formatOrderSeriesSuggestion,
+  getCanonicalLoadingAllocations,
+  getDefaultMarkaFromSeries,
+  getEffectiveLoadingDate,
+  getLineAllocatedCtns,
+  getLineCtns,
+  getLineKey,
+  getLineLoadingDateSummary,
+  getLineRemainingCtns,
+  getOrderSeriesLabel,
+  isValidLoadingDate,
+  normalizeOrderSeriesLabel,
+  textValue,
+  validateOrderLoadingAllocations,
+} from "@/lib/order-utils";
 
 const getFirstLine = (order: PrototypeOrder) => order.order_products_json?.[0] || null;
+const getDefaultMarkaFromOrderNumber = (orderNumber?: unknown) => getDefaultMarkaFromSeries(orderNumber);
 
-const getDefaultMarkaFromOrderNumber = (orderNumber?: string) => {
-  const prefix = (orderNumber || "").trim().match(/^([A-Za-z]+)\s*-?\s*\d+/)?.[1]?.trim().toUpperCase();
-  return prefix ? `${prefix} - ` : "";
-};
-
-const getOptimizedPrototypeImageUrl = (url?: string, size = 160) => {
+const getOptimizedPrototypeImageUrl = (rawUrl?: unknown, size = 160) => {
+  const url = textValue(rawUrl);
   if (!url) return "";
   if (!url.includes("res.cloudinary.com") || !url.includes("/upload/")) return url;
   if (/\/upload\/[^/]*(?:c_|w_|h_|q_|f_)/.test(url)) return url;
   return url.replace("/upload/", `/upload/c_fill,w_${size},h_${size},q_auto:eco,f_auto/`);
 };
+
+const formatMoney = (value: unknown) =>
+  Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+const getSavedOrderSubtotal = (order: PrototypeOrder) => {
+  const explicit = Number(order.subtotal || 0);
+  if (explicit > 0 || textValue(order.subtotal).trim()) return explicit;
+  return (order.order_products_json || []).reduce((sum, line) => sum + Number(line.line_amount || 0), 0);
+};
+
+const getSavedOrderShipping = (order: PrototypeOrder) => Number(order.shipping_price || 0);
+const getSavedOrderDiscount = (order: PrototypeOrder) => Math.max(0, Number(order.discount || 0));
+const getSavedOrderGrandTotal = (order: PrototypeOrder) => {
+  const explicit = Number(order.grand_total || 0);
+  if (explicit > 0 || textValue(order.grand_total).trim()) return explicit;
+  return Math.max(0, getSavedOrderSubtotal(order) + getSavedOrderShipping(order) - getSavedOrderDiscount(order));
+};
+const getSavedOrderPaidAmount = (order: PrototypeOrder) => Number(order.paid_amount || 0);
+const getSavedOrderDueAmount = (order: PrototypeOrder) => {
+  const explicit = Number(order.due_amount || 0);
+  if (explicit > 0 || textValue(order.due_amount).trim()) return explicit;
+  return Math.max(0, getSavedOrderGrandTotal(order) - getSavedOrderPaidAmount(order));
+};
+
+const getOrderPaymentBreakdown = (order: PrototypeOrder, paymentAgentNameById?: Map<string, string>) => {
+  const paidByAgent = new Map<string, number>();
+  (order.payment_agent_allocations_json || []).forEach((allocation) => {
+    const agentId = textValue(allocation.payment_agent_id || allocation.payment_by).trim();
+    const agentName =
+      textValue(allocation.payment_agent_name).trim()
+      || paymentAgentNameById?.get(agentId)
+      || "";
+    const amount =
+      Number(allocation.assigned_amount || 0)
+      || Number(allocation.paid_now || 0)
+      || (Array.isArray(allocation.events)
+        ? allocation.events.reduce((sum, event) => sum + Number(event.amount || 0), 0)
+        : 0);
+    if (amount <= 0 || !agentName) return;
+    paidByAgent.set(agentName, (paidByAgent.get(agentName) || 0) + amount);
+  });
+  return Array.from(paidByAgent.entries()).map(([name, amount]) => ({ name, amount }));
+};
+
+function OrderAmountHoverSummary({
+  order,
+  paymentAgentNameById,
+}: {
+  order: PrototypeOrder;
+  paymentAgentNameById: Map<string, string>;
+}) {
+  const subtotal = getSavedOrderSubtotal(order);
+  const shipping = getSavedOrderShipping(order);
+  const discount = getSavedOrderDiscount(order);
+  const finalAmount = getSavedOrderGrandTotal(order);
+  const paidAmount = getSavedOrderPaidAmount(order);
+  const dueAmount = getSavedOrderDueAmount(order);
+  const paymentBreakdown = getOrderPaymentBreakdown(order, paymentAgentNameById);
+
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden w-[300px] -translate-x-1/2 rounded-[18px] border border-border bg-bg-card p-3 text-left shadow-card group-hover:block group-focus-within:block">
+      <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">Order Amount Summary</div>
+      <div className="mt-3 space-y-2 text-[13px] text-fg">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-slate-600">Total Amount</span>
+          <span className="font-semibold tabular-nums text-slate-900">{formatMoney(subtotal)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sky-700">Shipping</span>
+          <span className="font-semibold tabular-nums text-sky-700">{formatMoney(shipping)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-amber-700">Discount</span>
+          <span className="font-semibold tabular-nums text-amber-700">{formatMoney(discount)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+          <span className="text-emerald-700">Final Amount</span>
+          <span className="font-semibold tabular-nums text-emerald-700">{formatMoney(finalAmount)}</span>
+        </div>
+      </div>
+
+      <div className="mt-3 border-t border-border pt-3">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">Paid Breakdown</div>
+        <div className="mt-2 space-y-2 text-[13px] text-fg">
+          {paymentBreakdown.length ? (
+            paymentBreakdown.map((entry) => (
+              <div key={entry.name} className="flex items-center justify-between gap-3">
+                <span className="truncate text-violet-700">{entry.name}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-violet-700">{formatMoney(entry.amount)}</span>
+              </div>
+            ))
+          ) : (
+            <div className="text-fg-subtle">Not Paid</div>
+          )}
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+            <span className="text-sky-700">Paid Total</span>
+            <span className="font-semibold tabular-nums text-sky-700">{formatMoney(paidAmount)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className={dueAmount > 0 ? "text-rose-600" : "text-emerald-700"}>Pending</span>
+            <span className={dueAmount > 0 ? "font-semibold tabular-nums text-rose-600" : "font-semibold tabular-nums text-emerald-700"}>
+              {dueAmount > 0 ? `${formatMoney(dueAmount)} pending` : "No pending amount"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const createBlankLine = (defaultMarka = ""): PrototypeOrderProduct => ({
   line_number: "1",
@@ -34,10 +160,17 @@ const createBlankLine = (defaultMarka = ""): PrototypeOrderProduct => ({
   total_pcs: "0",
   rate_per_pcs: "",
   line_amount: "0",
+  loading_allocations: [],
   customer_name: "",
   product_photo_url: "",
   dimension_photo_url: "",
 });
+
+const createLineProductReference = (line: PrototypeOrderProduct) =>
+  textValue(line.product_ref).trim()
+    || [line.marka, line.detail1, line.detail2, line.detail3, line.product_photo_url].map((value) => textValue(value).trim()).join("|");
+
+const createComposerLineId = (indexSeed: number) => `line-${Date.now()}-${indexSeed}-${Math.random().toString(36).slice(2, 8)}`;
 
 const orderGridTemplate =
   "98px minmax(92px,0.62fr) 96px minmax(190px,1.2fr) 58px 62px 76px 72px 118px minmax(108px,0.85fr) 108px minmax(108px,0.8fr) 104px";
@@ -47,6 +180,31 @@ const LAST_SELECTED_ORDER_SERIES_KEY = "prototype-orders:lastSelectedSeries";
 const CREATED_ORDER_SERIES_KEY = "prototype-orders:createdSeries";
 const ORDER_COPY_CLIPBOARD_KEY = "prototype-orders:copied-order-payload";
 const EXPORT_HIDDEN_ATTR = "data-export-hidden";
+const EDITABLE_ORDER_PATCH_FIELDS: Array<keyof PrototypeOrder> = [
+  "order_number",
+  "order_date",
+  "notes",
+  "status",
+  "payment_status",
+  "wechat_id",
+  "order_prefix",
+  "order_sequence_number",
+  "master_loading_date",
+  "shipping_price",
+  "discount",
+  "subtotal",
+  "grand_total",
+  "paid_amount",
+  "due_amount",
+  "line_count",
+  "total_ctns",
+  "total_pcs",
+  "customer_refs_json",
+  "product_refs_json",
+  "order_products_json",
+  "payment_agent_allocations_json",
+];
+const isSameSerializedValue = (left: unknown, right: unknown) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 
 type OrdersFilterState = {
   status: "all" | "draft" | "saved" | "archived" | "packed" | "cancelled";
@@ -66,6 +224,8 @@ type ComposerPaymentByEntry = {
   events: string[];
 };
 
+type PrototypeOrderAllocationItem = NonNullable<PrototypeOrder["payment_agent_allocations_json"]>[number];
+
 type LineImageField = "dimension_photo_url" | "product_photo_url";
 
 type ActiveImageTarget = {
@@ -75,6 +235,7 @@ type ActiveImageTarget = {
 
 type CopiedOrderPayload = {
   wechatId: string;
+  discount: string;
   lines: Array<{
     productImage: string;
     markaSuffix: string;
@@ -90,6 +251,20 @@ type PrototypeOrderSeries = {
   suggestion: string;
 };
 
+type LoadingAllocationDraft = {
+  loading_id: string;
+  ctns: string;
+  loading_date: string;
+  note: string;
+};
+
+type LineLoadingDateModalState = {
+  order: PrototypeOrder;
+  allocationsByLine: Record<string, LoadingAllocationDraft[]>;
+  saving: boolean;
+  error: string;
+};
+
 const initialFilters: OrdersFilterState = {
   status: "all",
   loadingDate: "all",
@@ -102,12 +277,18 @@ const initialFilters: OrdersFilterState = {
 };
 
 export function PrototypeOrdersPage() {
-  const [orders, setOrders] = useState<PrototypeOrder[]>(() => prototypeOrders.map((order) => ({ ...order })));
+  const [orders, setOrders] = useState<PrototypeOrder[]>([]);
+  const [customers, setCustomers] = useState<PrototypeCustomer[]>([]);
+  const [paymentAgents, setPaymentAgents] = useState<PrototypePaymentAgent[]>([]);
+  const [loadingMessage, setLoadingMessage] = useState("Loading live order data...");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [savingOrder, setSavingOrder] = useState(false);
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"history" | "drafts" | "payment-check">("history");
   const [category, setCategory] = useState("All");
   const [themeIconDark, setThemeIconDark] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerCloseConfirmOpen, setComposerCloseConfirmOpen] = useState(false);
   const [orderPickerOpen, setOrderPickerOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [paymentPickerOpen, setPaymentPickerOpen] = useState(false);
@@ -133,19 +314,18 @@ export function PrototypeOrdersPage() {
   const [selectedPickerOrderId, setSelectedPickerOrderId] = useState("");
   const [filters, setFilters] = useState<OrdersFilterState>(initialFilters);
   const [selectedOrder, setSelectedOrder] = useState<PrototypeOrder | null>(null);
+  const [pendingDeleteOrder, setPendingDeleteOrder] = useState<PrototypeOrder | null>(null);
   const [viewOrder, setViewOrder] = useState<PrototypeOrder | null>(null);
+  const [manuallyEditedMarkaLineIds, setManuallyEditedMarkaLineIds] = useState<string[]>([]);
   const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
   const [jpgState, setJpgState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
   const [pdfState, setPdfState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [activeImageTarget, setActiveImageTarget] = useState<ActiveImageTarget | null>(null);
   const [draggingLineId, setDraggingLineId] = useState<string | null>(null);
   const [copiedOrderPayload, setCopiedOrderPayload] = useState<CopiedOrderPayload | null>(null);
+  const [initialComposerSnapshot, setInitialComposerSnapshot] = useState("");
   const [orderContextMenu, setOrderContextMenu] = useState<{ order: PrototypeOrder; x: number; y: number } | null>(null);
-  const [lineLoadingDateModal, setLineLoadingDateModal] = useState<{
-    order: PrototypeOrder;
-    dates: Record<string, string>;
-    saving: boolean;
-  } | null>(null);
+  const [lineLoadingDateModal, setLineLoadingDateModal] = useState<LineLoadingDateModalState | null>(null);
   const orderPickerRef = useRef<HTMLDivElement | null>(null);
   const filterRef = useRef<HTMLDivElement | null>(null);
   const paymentPickerRef = useRef<HTMLDivElement | null>(null);
@@ -159,12 +339,66 @@ export function PrototypeOrdersPage() {
     paymentBy: [] as ComposerPaymentByEntry[],
     lines: [createBlankLine()],
     shipping: "",
+    discount: "0",
     notes: "",
   });
+  const deferredQuery = useDeferredValue(query);
+  const deferredPaymentQuery = useDeferredValue(paymentQuery);
+  const deferredWechatId = useDeferredValue(composer.wechatId);
+
+  const buildComposerSnapshot = (value: typeof composer) => JSON.stringify({
+    date: value.date,
+    orderNumber: value.orderNumber,
+    wechatId: value.wechatId,
+    shipping: value.shipping,
+    discount: value.discount,
+    notes: value.notes,
+    paymentBy: value.paymentBy.map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      credit: entry.credit,
+      events: [...entry.events],
+    })),
+    lines: value.lines.map((line, index) => ({
+      ...line,
+      line_number: textValue(line.line_number || index + 1),
+      line_id: textValue(line.line_id || `line-${index}`),
+    })),
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      loadRecords<PrototypeOrder>("/api/orders"),
+      loadRecords<PrototypeCustomer>("/api/customers"),
+      loadRecords<PrototypePaymentAgent>("/api/payment-agents"),
+      loadRecords<PrototypePaymentAgentPayment>("/api/payment-agent-payments"),
+    ])
+      .then(([nextOrders, nextCustomers, nextPaymentAgents, nextPaymentAgentPayments]) => {
+        if (cancelled) return;
+        setOrders(nextOrders);
+        setCustomers(nextCustomers);
+        setPaymentAgents(attachPaymentAgentPayments(nextPaymentAgents, nextPaymentAgentPayments));
+        setLoadingMessage("");
+        setErrorMessage("");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadingMessage("");
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load live order data.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (composerCloseConfirmOpen) {
+        setComposerCloseConfirmOpen(false);
+        return;
+      }
       if (previewImage) {
         setPreviewImage(null);
         return;
@@ -197,11 +431,11 @@ export function PrototypeOrdersPage() {
         setOrderPickerOpen(false);
         return;
       }
-      if (composerOpen) setComposerOpen(false);
+      if (composerOpen) requestComposerClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [composerOpen, customerPickerLineId, filterOpen, headerWechatOpen, orderPickerOpen, paymentPickerOpen, previewImage, seriesPickerOpen, viewOrder]);
+  }, [composerCloseConfirmOpen, composerOpen, customerPickerLineId, filterOpen, headerWechatOpen, orderPickerOpen, paymentPickerOpen, previewImage, seriesPickerOpen, viewOrder]);
 
   useEffect(() => {
     const onMouseDown = (event: MouseEvent) => {
@@ -248,7 +482,7 @@ export function PrototypeOrdersPage() {
     const discovered = Array.from(
       new Set(
         orders
-          .map((order) => (order.order_prefix || order.order_number.split("-")[0] || "").replace(/-$/, "").trim())
+          .map((order) => getOrderSeriesLabel(order))
           .filter(Boolean),
       ),
     );
@@ -260,11 +494,11 @@ export function PrototypeOrdersPage() {
     return labels.map((label) => {
       const nextNumber =
         orders.reduce((highest, order) => {
-          const match = order.order_number.match(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-?(\\d+)$`, "i"));
-          const numeric = match ? Number(match[1]) : 0;
+          if (getOrderSeriesLabel(order) !== label) return highest;
+          const numeric = Number(extractOrderSequenceNumber(order.order_number));
           return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
         }, 0) + 1;
-      return { id: label, label, suggestion: `${label}-${nextNumber}` };
+      return { id: label, label, suggestion: formatOrderSeriesSuggestion(label, nextNumber) };
     });
   }, [categories, createdSeriesLabels, orders]);
 
@@ -316,8 +550,65 @@ export function PrototypeOrdersPage() {
     };
   }, [orderContextMenu]);
 
+  const paymentAgentNameById = useMemo(() => {
+    const names = new Map<string, string>();
+    paymentAgents.forEach((agent) => {
+      const id = textValue(agent.agent_id).trim();
+      const name = textValue(agent.agent_name).trim();
+      if (id && name) names.set(id, name);
+    });
+    return names;
+  }, [paymentAgents]);
+
+  const getPaymentAgentDisplayName = (allocation: PrototypeOrderAllocationItem) => {
+    const agentId = textValue(allocation.payment_agent_id || allocation.payment_by).trim();
+    const storedName = textValue(allocation.payment_agent_name).trim();
+    if (storedName && storedName !== agentId) return storedName;
+    return paymentAgentNameById.get(agentId) || storedName || "Not Paid";
+  };
+
+  const getPaymentAgentComposerName = (agentId: unknown, fallbackName?: unknown) => {
+    const normalizedAgentId = textValue(agentId).trim();
+    const normalizedFallbackName = textValue(fallbackName).trim();
+    return paymentAgentNameById.get(normalizedAgentId) || normalizedFallbackName || "Payment Agent";
+  };
+
+  const currentCreditByAgentId = useMemo(() => {
+    const isAdvancePayment = (type: string) => {
+      const normalizedType = type.toLowerCase();
+      return normalizedType.includes("opening") || normalizedType.includes("manual") || normalizedType.includes("payment history import");
+    };
+    const isCreditReturned = (type: string) => {
+      const normalizedType = type.toLowerCase();
+      return normalizedType.includes("credit returned") || normalizedType.includes("reversal");
+    };
+    const credits = new Map<string, number>();
+
+    paymentAgents.forEach((agent) => {
+      const advancePayments = (agent.payments_json || []).reduce((sum, payment) => {
+        const type = textValue(payment.event_type || payment.event_source || payment.payment_record_type);
+        return isAdvancePayment(type) ? sum + Number(payment.amount || 0) : sum;
+      }, 0);
+      credits.set(agent.agent_id, advancePayments);
+    });
+
+    orders.forEach((order) => {
+      (order.payment_agent_allocations_json || []).forEach((allocation) => {
+        const agentId = textValue(allocation.payment_agent_id || allocation.payment_by).trim();
+        if (!agentId) return;
+        const currentCredit = credits.get(agentId) || 0;
+        const allocationType = textValue(allocation.source || allocation.settlement_status || allocation.note);
+        const creditUsed = Number(allocation.credit_used || 0);
+        const creditReturned = isCreditReturned(allocationType) ? Number(allocation.assigned_amount || allocation.paid_now || creditUsed || 0) : 0;
+        credits.set(agentId, Math.max(0, currentCredit - creditUsed + creditReturned));
+      });
+    });
+
+    return credits;
+  }, [orders, paymentAgents]);
+
   const visibleOrders = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = deferredQuery.trim().toLowerCase();
     return orders.filter((order) => {
       const status = (order.status || "saved").toLowerCase();
       if (mode === "drafts" && status !== "draft") return false;
@@ -325,7 +616,7 @@ export function PrototypeOrdersPage() {
       if (mode === "payment-check" && !order.payment_agent_allocations_json?.length) return false;
       if (filters.status !== "all" && status !== filters.status) return false;
       const lines = order.order_products_json || [];
-      const hasLoadingDate = Boolean(order.master_loading_date || lines.some((line) => line.product_loading_date));
+      const hasLoadingDate = lines.some((line, index) => Boolean(getLineLoadingDateSummary(line, order.master_loading_date, index)));
       if (filters.loadingDate === "set" && !hasLoadingDate) return false;
       if (filters.loadingDate === "unset" && hasLoadingDate) return false;
       const hasPaymentAgent = Boolean(order.payment_agent_allocations_json?.length);
@@ -336,15 +627,14 @@ export function PrototypeOrdersPage() {
       if (filters.dateTo && order.order_date && order.order_date > filters.dateTo) return false;
       if (filters.customer.trim()) {
         const customerQuery = filters.customer.trim().toLowerCase();
-        if (!lines.some((line) => (line.customer_name || "").toLowerCase().includes(customerQuery))) return false;
+        if (!lines.some((line) => textValue(line.customer_name).toLowerCase().includes(customerQuery))) return false;
       }
       if (filters.marka.trim()) {
         const markaQuery = filters.marka.trim().toLowerCase();
         if (!lines.some((line) => [line.marka, line.detail1, line.detail2, line.detail3].join(" ").toLowerCase().includes(markaQuery))) return false;
       }
       if (category !== "All") {
-        const prefix = (order.order_prefix || order.order_number.split("-")[0] || "").replace(/-$/, "").trim();
-        if (prefix !== category) return false;
+        if (getOrderSeriesLabel(order) !== category) return false;
       }
       if (!normalizedQuery) return true;
       const searchable = [
@@ -361,15 +651,16 @@ export function PrototypeOrdersPage() {
           line.detail3,
           line.customer_name,
         ]),
+        ...(order.order_products_json || []).map((line, index) => getLineLoadingDateSummary(line, order.master_loading_date, index)),
         ...(order.payment_agent_allocations_json || [])
-          .map((entry) => entry.payment_agent_name || entry.payment_by || entry.payment_agent_id || "Not Paid")
+          .map((entry) => getPaymentAgentDisplayName(entry))
           .filter(Boolean),
       ]
         .join(" ")
         .toLowerCase();
       return searchable.includes(normalizedQuery);
     });
-  }, [category, filters, mode, orders, query]);
+  }, [category, deferredQuery, filters, mode, orders, paymentAgentNameById]);
 
   const selectedPickerOrder = useMemo(
     () => orders.find((order) => order.order_id === selectedPickerOrderId) || visibleOrders[0] || null,
@@ -378,15 +669,15 @@ export function PrototypeOrdersPage() {
 
   const customerSuggestions = useMemo(
     () =>
-      Array.from(new Map(prototypeCustomers.map((customer) => [customer.customer_id, customer])).values())
+      Array.from(new Map(customers.map((customer) => [customer.customer_id, customer])).values())
         .filter((customer) => customer.customer_name)
         .sort((left, right) => left.customer_name.localeCompare(right.customer_name, undefined, { sensitivity: "base", numeric: true })),
-    [],
+    [customers],
   );
 
   const paymentSuggestions = useMemo(() => {
-    const normalizedPaymentQuery = paymentQuery.trim().toLowerCase();
-    return prototypePaymentAgents
+    const normalizedPaymentQuery = deferredPaymentQuery.trim().toLowerCase();
+    return paymentAgents
       .filter((agent) => {
         if (!normalizedPaymentQuery) return true;
         return [agent.agent_name, agent.agent_code, agent.agent_id, agent.wechat_id]
@@ -396,15 +687,15 @@ export function PrototypeOrdersPage() {
           .includes(normalizedPaymentQuery);
       })
       .slice(0, 8);
-  }, [paymentQuery]);
+  }, [deferredPaymentQuery, paymentAgents]);
 
   const wechatSuggestions = useMemo(() => {
-    const normalizedWechat = composer.wechatId.trim().toLowerCase();
+    const normalizedWechat = deferredWechatId.trim().toLowerCase();
     return Array.from(new Set(orders.map((order) => order.wechat_id).filter((wechatId): wechatId is string => Boolean(wechatId))))
       .sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base", numeric: true }))
       .filter((wechatId) => !normalizedWechat || wechatId.toLowerCase().includes(normalizedWechat))
       .slice(0, 6);
-  }, [composer.wechatId, orders]);
+  }, [deferredWechatId, orders]);
 
   const orderPickerItems = useMemo(() => {
     const uniqueOrders = new Map<string, PrototypeOrder>();
@@ -416,12 +707,30 @@ export function PrototypeOrdersPage() {
 
   const getLineImageInputId = (lineId: string, field: LineImageField) => `order-line-${lineId}-${field}`;
 
-  const updateLineImage = (lineId: string, field: LineImageField, file: File | undefined) => {
+  const updateLineImage = async (lineId: string, field: LineImageField, file: File | undefined) => {
     if (!file) return;
-    const nextUrl = URL.createObjectURL(file);
+    const localPreviewUrl = URL.createObjectURL(file);
     setComposer((current) => ({
       ...current,
-      lines: current.lines.map((entry) => entry.line_id === lineId ? { ...entry, [field]: nextUrl } : entry),
+      lines: current.lines.map((entry) => entry.line_id === lineId ? { ...entry, [field]: localPreviewUrl } : entry),
+    }));
+    try {
+      const nextUrl = await uploadImage(file, field === "dimension_photo_url" ? "dimensions" : "orders");
+      setComposer((current) => ({
+        ...current,
+        lines: current.lines.map((entry) => entry.line_id === lineId ? { ...entry, [field]: nextUrl } : entry),
+      }));
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Image upload failed.");
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(localPreviewUrl), 1000);
+    }
+  };
+
+  const clearLineImage = (lineId: string, field: LineImageField) => {
+    setComposer((current) => ({
+      ...current,
+      lines: current.lines.map((entry) => entry.line_id === lineId ? { ...entry, [field]: "" } : entry),
     }));
   };
 
@@ -434,30 +743,97 @@ export function PrototypeOrdersPage() {
     document.getElementById(getLineImageInputId(lineId, field))?.click();
   };
 
-  const getLineKey = (line: PrototypeOrderProduct, index: number) => line.line_id || `line-${index}`;
+  const createLoadingAllocationId = (line: PrototypeOrderProduct, lineIndex: number) =>
+    `${getLineKey(line, lineIndex)}-loading-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const getEffectiveLineLoadingDate = (line: PrototypeOrderProduct, orderLoadingDate?: string) =>
-    (line.product_loading_date || orderLoadingDate || "").trim();
+  const normalizeAllocationDrafts = (line: PrototypeOrderProduct, lineIndex: number, allocations?: PrototypeLoadingAllocation[] | null): LoadingAllocationDraft[] =>
+    getCanonicalLoadingAllocations({ ...line, loading_allocations: allocations ?? line.loading_allocations }, lineIndex).map((allocation) => ({
+      loading_id: textValue(allocation.loading_id),
+      ctns: textValue(allocation.ctns),
+      loading_date: textValue(allocation.loading_date),
+      note: textValue(allocation.note),
+    }));
 
-  const derivePersistedOrderLoadingDate = (lines: PrototypeOrderProduct[], fallback?: string) => {
-    const nonEmptyDates = lines.map((line) => (line.product_loading_date || "").trim()).filter(Boolean);
-    if (nonEmptyDates.length === 0) return "";
-    const uniqueDates = Array.from(new Set(nonEmptyDates));
-    if (nonEmptyDates.length === lines.length && uniqueDates.length === 1) return uniqueDates[0];
-    return (fallback || "").trim() || uniqueDates[0];
+  const updateMarkaForSeriesChange = (
+    line: PrototypeOrderProduct,
+    lineIndex: number,
+    previousDefaultMarka: string,
+    nextDefaultMarka: string,
+  ) => {
+    const lineId = textValue(line.line_id) || String(lineIndex);
+    if (manuallyEditedMarkaLineIds.includes(lineId)) return line;
+    const currentMarka = textValue(line.marka).trim();
+    if (!currentMarka) return { ...line, marka: nextDefaultMarka };
+    if (previousDefaultMarka && currentMarka.startsWith(previousDefaultMarka)) {
+      const suffix = currentMarka.slice(previousDefaultMarka.length).trim();
+      return { ...line, marka: `${nextDefaultMarka}${suffix}`.trim() };
+    }
+    return line;
+  };
+
+  const applyOrderNumberToComposer = (nextOrderNumber: string) => {
+    const nextDefaultMarka = getDefaultMarkaFromOrderNumber(nextOrderNumber);
+    setComposer((current) => {
+      const previousDefaultMarka = getDefaultMarkaFromOrderNumber(current.orderNumber);
+      return {
+        ...current,
+        orderNumber: nextOrderNumber,
+        lines: current.lines.map((line, index) =>
+          updateMarkaForSeriesChange(line, index, previousDefaultMarka, nextDefaultMarka),
+        ),
+      };
+    });
+  };
+
+  const persistOrderLoadingDates = async (
+    order: PrototypeOrder,
+    nextLines: PrototypeOrderProduct[],
+  ) => {
+    const savedOrder = await updateRecord<PrototypeOrder>("/api/orders", order.order_id, {
+      order_products_json: nextLines,
+    });
+    setOrders((current) => current.map((entry) => entry.order_id === savedOrder.order_id ? savedOrder : entry));
+    setSelectedOrder((current) => current?.order_id === savedOrder.order_id ? savedOrder : current);
+    setViewOrder((current) => current?.order_id === savedOrder.order_id ? savedOrder : current);
+    return savedOrder;
+  };
+
+  const saveInlineLineLoadingDate = async (order: PrototypeOrder, lineIndex: number, nextValue: string) => {
+    const nextLines = (order.order_products_json || []).map((line, currentIndex) =>
+      currentIndex === lineIndex
+        ? buildLineWithLoadingAllocations(
+            line,
+            nextValue
+              ? [{
+                  loading_id: textValue(getCanonicalLoadingAllocations(line, currentIndex)[0]?.loading_id) || createLoadingAllocationId(line, currentIndex),
+                  ctns: textValue(line.ctns),
+                  loading_date: nextValue,
+                  note: textValue(getCanonicalLoadingAllocations(line, currentIndex)[0]?.note),
+                }]
+              : [],
+            currentIndex,
+          )
+        : line,
+    );
+    try {
+      await persistOrderLoadingDates(order, nextLines);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to save loading date.");
+    }
   };
 
   const buildCopiedOrderPayload = (order: PrototypeOrder): CopiedOrderPayload => {
     const orderPrefix = getDefaultMarkaFromOrderNumber(order.order_number);
     return {
-      wechatId: (order.wechat_id || "").trim(),
+      wechatId: textValue(order.wechat_id).trim(),
+      discount: textValue(order.discount ?? "0").trim() || "0",
       lines: (order.order_products_json || []).map((line) => {
-        const rawMarka = (line.marka || "").trim();
+        const rawMarka = textValue(line.marka).trim();
         const markaSuffix = orderPrefix && rawMarka.startsWith(orderPrefix)
           ? rawMarka.slice(orderPrefix.length).trim()
           : rawMarka.replace(/^[^-]+-\s*/, "").trim() || rawMarka;
         return {
-          productImage: (line.product_photo_url || line.dimension_photo_url || "").trim(),
+          productImage: textValue(line.product_photo_url || line.dimension_photo_url).trim(),
           markaSuffix,
           totalCtns: Number(line.ctns) || 0,
           pcsPerCtn: Number(line.pcs_per_ctn) || 0,
@@ -478,6 +854,7 @@ export function PrototypeOrdersPage() {
     setComposer((current) => ({
       ...current,
       wechatId: copiedOrderPayload.wechatId || current.wechatId,
+      discount: copiedOrderPayload.discount || "0",
       lines: copiedOrderPayload.lines.length > 0
         ? copiedOrderPayload.lines.map((line, index) => ({
             ...createBlankLine(defaultMarka),
@@ -499,34 +876,85 @@ export function PrototypeOrdersPage() {
     setOrderContextMenu(null);
     setLineLoadingDateModal({
       order,
-      dates: Object.fromEntries((order.order_products_json || []).map((line, index) => [
+      allocationsByLine: Object.fromEntries((order.order_products_json || []).map((line, index) => [
         getLineKey(line, index),
-        getEffectiveLineLoadingDate(line, order.master_loading_date),
+        normalizeAllocationDrafts(line, index),
       ])),
       saving: false,
+      error: "",
     });
   };
 
-  const saveLineLoadingDateModal = () => {
+  const updateLineLoadingAllocations = (
+    lineKey: string,
+    updater: (allocations: LoadingAllocationDraft[]) => LoadingAllocationDraft[],
+  ) => {
+    setLineLoadingDateModal((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        error: "",
+        allocationsByLine: {
+          ...current.allocationsByLine,
+          [lineKey]: updater(current.allocationsByLine[lineKey] || []),
+        },
+      };
+    });
+  };
+
+  const addLineLoadingAllocation = (line: PrototypeOrderProduct, lineIndex: number) => {
+    const lineKey = getLineKey(line, lineIndex);
+    updateLineLoadingAllocations(lineKey, (allocations) => [
+      ...allocations,
+      {
+        loading_id: createLoadingAllocationId(line, lineIndex),
+        ctns: "",
+        loading_date: "",
+        note: "",
+      },
+    ]);
+  };
+
+  const updateLineLoadingAllocationField = (
+    lineKey: string,
+    allocationId: string,
+    field: keyof LoadingAllocationDraft,
+    value: string,
+  ) => {
+    updateLineLoadingAllocations(lineKey, (allocations) =>
+      allocations.map((allocation) => allocation.loading_id === allocationId ? { ...allocation, [field]: value } : allocation),
+    );
+  };
+
+  const removeLineLoadingAllocation = (lineKey: string, allocationId: string) => {
+    updateLineLoadingAllocations(lineKey, (allocations) =>
+      allocations.filter((allocation) => allocation.loading_id !== allocationId),
+    );
+  };
+
+  const saveLineLoadingDateModal = async () => {
     if (!lineLoadingDateModal || lineLoadingDateModal.saving) return;
-    const { order, dates } = lineLoadingDateModal;
-    const nextLines = (order.order_products_json || []).map((line, index) => ({
-      ...line,
-      product_loading_date: dates[getLineKey(line, index)] || "",
-    }));
-    const nextMasterLoadingDate = derivePersistedOrderLoadingDate(nextLines, order.master_loading_date);
-    const updatedOrder: PrototypeOrder = {
-      ...order,
-      master_loading_date: nextMasterLoadingDate,
-      order_products_json: nextLines,
-    };
-    setOrders((current) => current.map((entry) => entry.order_id === updatedOrder.order_id ? updatedOrder : entry));
-    setSelectedOrder((current) => current?.order_id === updatedOrder.order_id ? updatedOrder : current);
-    setLineLoadingDateModal(null);
+    const { order, allocationsByLine } = lineLoadingDateModal;
+    setLineLoadingDateModal((current) => current ? { ...current, saving: true } : current);
+    const nextLines = (order.order_products_json || []).map((line, index) =>
+      buildLineWithLoadingAllocations(line, allocationsByLine[getLineKey(line, index)] || [], index),
+    );
+    const allocationError = validateOrderLoadingAllocations(nextLines);
+    if (allocationError) {
+      setLineLoadingDateModal((current) => current ? { ...current, saving: false, error: allocationError } : current);
+      return;
+    }
+    try {
+      await persistOrderLoadingDates(order, nextLines);
+      setLineLoadingDateModal(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to save loading dates.");
+      setLineLoadingDateModal((current) => current ? { ...current, saving: false, error: error instanceof Error ? error.message : "Unable to save loading dates." } : current);
+    }
   };
 
   const getLineDetailsText = (line: PrototypeOrderProduct) =>
-    [line.detail1, line.detail2, line.detail3].map((part) => (part || "").trim()).filter(Boolean).join(" | ") || "-";
+    [line.detail1, line.detail2, line.detail3].map((part) => textValue(part).trim()).filter(Boolean).join(" | ") || "-";
 
   const buildPreviewLineText = (order: PrototypeOrder, line: PrototypeOrderProduct, index: number) =>
     [
@@ -810,13 +1238,8 @@ export function PrototypeOrdersPage() {
   };
 
   const applySeriesToComposer = (series: PrototypeOrderSeries) => {
-    const defaultMarka = getDefaultMarkaFromOrderNumber(series.suggestion);
     setSelectedOrderSeriesLabel(series.label);
-    setComposer((current) => ({
-      ...current,
-      orderNumber: series.suggestion,
-      lines: current.lines.map((line) => ({ ...line, marka: line.marka || defaultMarka })),
-    }));
+    applyOrderNumberToComposer(series.suggestion);
     setSeriesPickerOpen(false);
   };
 
@@ -824,14 +1247,10 @@ export function PrototypeOrdersPage() {
     const label = seriesForm.label.trim().toUpperCase();
     const startNumber = seriesForm.startNumber.trim();
     if (!label || !startNumber) return;
-    const suggestion = `${label}-${startNumber}`;
+    const suggestion = formatOrderSeriesSuggestion(label, Number(startNumber));
     setCreatedSeriesLabels((current) => (current.includes(label) ? current : [...current, label]));
     setSelectedOrderSeriesLabel(label);
-    setComposer((current) => ({
-      ...current,
-      orderNumber: suggestion,
-      lines: current.lines.map((line) => ({ ...line, marka: line.marka || getDefaultMarkaFromOrderNumber(suggestion) })),
-    }));
+    applyOrderNumberToComposer(suggestion);
     setSeriesForm({ label: "", startNumber: "" });
     setShowCreateSeriesModal(false);
     setSeriesPickerOpen(false);
@@ -840,28 +1259,333 @@ export function PrototypeOrdersPage() {
   const openComposer = (order?: PrototypeOrder) => {
     const nextOrderNumber = order?.order_number || selectedOrderSeries?.suggestion || "";
     const lineItems = order?.order_products_json?.length ? order.order_products_json : [createBlankLine(getDefaultMarkaFromOrderNumber(nextOrderNumber))];
-    setComposer({
+    const nextDefaultMarka = getDefaultMarkaFromOrderNumber(nextOrderNumber);
+    const nextComposer = {
       date: order?.order_date || new Date().toISOString().slice(0, 10),
       orderNumber: nextOrderNumber,
-      wechatId: order?.wechat_id || "",
+      wechatId: textValue(order?.wechat_id),
       paymentBy:
         order?.payment_agent_allocations_json?.map((allocation): ComposerPaymentByEntry => ({
-          id: allocation.payment_agent_id || allocation.payment_by || allocation.allocation_id || "",
-          name: allocation.payment_agent_name || allocation.payment_by || allocation.payment_agent_id || "",
-          credit: allocation.resulting_credit_balance || allocation.existing_credit || "0",
-          events: [allocation.assigned_amount || allocation.paid_now || ""],
+          id: textValue(allocation.payment_agent_id || allocation.payment_by || allocation.allocation_id),
+          name: getPaymentAgentComposerName(
+            allocation.payment_agent_id || allocation.payment_by || allocation.allocation_id,
+            allocation.payment_agent_name,
+          ),
+          credit: textValue(allocation.resulting_credit_balance || allocation.existing_credit || "0"),
+          events: [textValue(allocation.assigned_amount || allocation.paid_now)],
         })) || [],
       lines: lineItems.map((line) => ({ ...line })),
-      shipping: order?.shipping_price || "",
-      notes: "",
-    });
+      shipping: textValue(order?.shipping_price),
+      discount: textValue(order?.discount ?? "0") || "0",
+      notes: textValue(order?.notes),
+    };
+    setComposer(nextComposer);
+    setInitialComposerSnapshot(buildComposerSnapshot(nextComposer));
+    setComposerCloseConfirmOpen(false);
+    setManuallyEditedMarkaLineIds(
+      lineItems
+        .map((line, index) => ({ lineId: textValue(line.line_id) || String(index), marka: textValue(line.marka).trim() }))
+        .filter(({ marka }) => Boolean(marka) && Boolean(nextDefaultMarka) && !marka.startsWith(nextDefaultMarka))
+        .map(({ lineId }) => lineId),
+    );
     setSelectedOrder(order || null);
+    setErrorMessage("");
     setComposerOpen(true);
+  };
+
+  const composerHasUnsavedChanges = composerOpen && buildComposerSnapshot(composer) !== initialComposerSnapshot;
+
+  const closeComposerImmediately = () => {
+    setComposerCloseConfirmOpen(false);
+    setComposerOpen(false);
+    setSelectedOrder(null);
+    setActiveImageTarget(null);
+    setCustomerPickerLineId(null);
+    setPaymentPickerOpen(false);
+    setSeriesPickerOpen(false);
+    setHeaderWechatOpen(false);
+  };
+
+  const requestComposerClose = () => {
+    if (!composerOpen) return;
+    if (!composerHasUnsavedChanges) {
+      closeComposerImmediately();
+      return;
+    }
+    setComposerCloseConfirmOpen(true);
+  };
+
+  function recalculateLine(line: PrototypeOrderProduct): PrototypeOrderProduct {
+    const ctns = Number(line.ctns || 0);
+    const pcsPerCtn = Number(line.pcs_per_ctn || 0);
+    const rate = Number(line.rate_per_pcs || 0);
+    const totalPcs = ctns * pcsPerCtn;
+    const lineAmount = totalPcs * rate;
+    return {
+      ...line,
+      total_pcs: String(totalPcs),
+      line_amount: String(lineAmount),
+    };
+  }
+
+  const updateComposerLine = (index: number, changes: Partial<PrototypeOrderProduct>) => {
+    setComposer((current) => ({
+      ...current,
+      lines: current.lines.map((entry, currentIndex) =>
+        currentIndex === index ? recalculateLine({ ...entry, ...changes }) : entry,
+      ),
+    }));
+  };
+
+  const copyLastComposerLine = () => {
+    setComposer((current) => {
+      if (current.lines.length === 0) return current;
+      const sourceLine = current.lines[current.lines.length - 1];
+      const copiedLine = recalculateLine({
+        ...sourceLine,
+        line_id: createComposerLineId(current.lines.length),
+        line_number: String(current.lines.length + 1),
+        product_ref: createLineProductReference(sourceLine),
+        loading_allocations: [],
+        product_loading_date: null,
+        master_loading_date: null,
+      });
+      return {
+        ...current,
+        lines: [...current.lines, copiedLine].map((line, index) => ({
+          ...line,
+          line_number: String(index + 1),
+        })),
+      };
+    });
+  };
+
+  const composerTotals = useMemo(() => {
+    const lines = composer.lines.map((line, index) => recalculateLine({
+      ...line,
+      line_number: String(index + 1),
+      line_id: line.line_id || `line-${index}`,
+    }));
+    const subtotal = lines.reduce((sum, line) => sum + Number(line.line_amount || 0), 0);
+    const shipping = Number(composer.shipping || 0);
+    const discount = Math.max(0, Number(composer.discount || 0));
+    const grandTotal = Math.max(0, subtotal + shipping - discount);
+    const paidAmount = composer.paymentBy.reduce(
+      (sum, entry) => sum + entry.events.reduce((entrySum, amount) => entrySum + Number(amount || 0), 0),
+      0,
+    );
+    const dueAmount = Math.max(0, grandTotal - paidAmount);
+    const totalCtns = lines.reduce((sum, line) => sum + Number(line.ctns || 0), 0);
+    const totalPcs = lines.reduce((sum, line) => sum + Number(line.total_pcs || 0), 0);
+    const allocatedAmount = composer.paymentBy.reduce(
+      (sum, entry) => sum + entry.events.reduce((entrySum, amount) => entrySum + Number(amount || 0), 0),
+      0,
+    );
+    return {
+      lines,
+      subtotal,
+      shipping,
+      discount,
+      grandTotal,
+      paidAmount,
+      dueAmount,
+      totalCtns,
+      totalPcs,
+      allocatedAmount,
+      remainingAllocation: Math.max(0, grandTotal - allocatedAmount),
+    };
+  }, [composer.discount, composer.lines, composer.paymentBy, composer.shipping]);
+
+  const validateComposer = () => {
+    if (!composer.orderNumber.trim()) return "Order number is required.";
+    if (composerTotals.lines.length === 0) return "At least one order line is required.";
+    if (composerTotals.lines.some((line) => Number(line.ctns || 0) < 0 || Number(line.pcs_per_ctn || 0) < 0 || Number(line.rate_per_pcs || 0) < 0)) {
+      return "Line quantities and rates cannot be negative.";
+    }
+    if (Number(composer.shipping || 0) < 0) return "Shipping cannot be negative.";
+    if (Number(composer.discount || 0) < 0) return "Discount cannot be negative.";
+    if (composer.paymentBy.some((entry) => entry.events.some((amount) => Number(amount || 0) < 0))) {
+      return "Payment allocation amounts cannot be negative.";
+    }
+    const loadingAllocationError = validateOrderLoadingAllocations(composerTotals.lines);
+    if (loadingAllocationError) return loadingAllocationError;
+    return "";
+  };
+
+  const buildOrderFromComposer = (status: "saved" | "draft"): PrototypeOrder => {
+    const now = new Date().toISOString();
+    const lines = composerTotals.lines.map((line, index) => ({
+      ...line,
+      line_id: line.line_id || `line-${Date.now()}-${index}`,
+    }));
+    const subtotal = composerTotals.subtotal;
+    const shipping = composerTotals.shipping;
+    const discount = composerTotals.discount;
+    const grandTotal = composerTotals.grandTotal;
+    const allocations = composer.paymentBy.map((entry, index): PrototypeOrderAllocationItem => {
+      const events = entry.events.map((amount, eventIndex) => ({
+        event_id: `${selectedOrder?.order_id || "new"}-${entry.id || index}-event-${eventIndex}`,
+        payment_agent_id: entry.id,
+        payment_agent_name: entry.name,
+        payment_by: entry.id,
+        amount,
+        note: "",
+      }));
+      const assignedAmount = entry.events.reduce((sum, amount) => sum + Number(amount || 0), 0);
+      return {
+        allocation_id: selectedOrder?.payment_agent_allocations_json?.[index]?.allocation_id || `${entry.id || "agent"}-${Date.now()}-${index}`,
+        source: "split",
+        payment_agent_id: entry.id,
+        payment_agent_name: entry.name,
+        payment_by: entry.id,
+        assigned_amount: String(assignedAmount),
+        paid_now: String(assignedAmount),
+        note: "",
+        existing_credit: "",
+        credit_used: "",
+        new_credit_created: "",
+        payable_after_credit: "",
+        remaining_payable: String(Math.max(0, grandTotal - assignedAmount)),
+        resulting_credit_balance: entry.credit || "0",
+        settlement_status: "",
+        events,
+      };
+    });
+    const paidAmount = composerTotals.paidAmount;
+    const dueAmount = composerTotals.dueAmount;
+    const orderNumber = composer.orderNumber.trim() || selectedOrder?.order_number || `ORDER-${Date.now()}`;
+    const orderId = selectedOrder?.order_id || `ord-${Date.now()}`;
+    const orderSeriesLabel = normalizeOrderSeriesLabel(orderNumber, selectedOrder?.order_prefix);
+    return {
+      ...(selectedOrder || {}),
+      order_id: orderId,
+      order_number: orderNumber,
+      order_date: composer.date,
+      created_at: selectedOrder?.created_at || now,
+      updated_at: now,
+      saved_at: now,
+      status,
+      payment_status: dueAmount <= 0 ? "paid" : paidAmount > 0 ? "partial" : "pending",
+      wechat_id: composer.wechatId,
+      order_prefix: orderSeriesLabel,
+      order_sequence_number: extractOrderSequenceNumber(orderNumber),
+      master_loading_date: deriveMasterLoadingDate(lines, selectedOrder?.master_loading_date),
+      notes: composer.notes,
+      shipping_price: composer.shipping || "0",
+      discount: String(discount),
+      subtotal: String(subtotal),
+      grand_total: String(grandTotal),
+      paid_amount: String(paidAmount),
+      due_amount: String(dueAmount),
+      line_count: String(lines.length),
+      total_ctns: String(composerTotals.totalCtns),
+      total_pcs: String(composerTotals.totalPcs),
+      source_path: selectedOrder?.source_path || `local-json/orders/${orderId}`,
+      customer_refs_json: Array.from(new Map(lines
+        .filter((line) => line.customer_id || line.customer_name)
+        .map((line) => [line.customer_id || line.customer_name || "", { customer_id: line.customer_id || "", customer_name: line.customer_name || "" }]))
+        .values()),
+      product_refs_json: lines.map((line) => line.product_ref || [line.marka, line.detail1, line.detail2, line.detail3, line.product_photo_url].join("|")),
+      order_products_json: lines,
+      payment_agent_allocations_json: allocations,
+    };
+  };
+
+  const buildOrderPatch = (currentOrder: PrototypeOrder, nextOrder: PrototypeOrder): Partial<PrototypeOrder> => {
+    const changes = EDITABLE_ORDER_PATCH_FIELDS.reduce<Partial<PrototypeOrder>>((patch, field) => {
+      if (!isSameSerializedValue(currentOrder[field], nextOrder[field])) {
+        (patch as Record<string, unknown>)[field] = nextOrder[field];
+      }
+      return patch;
+    }, {});
+    if (Object.keys(changes).length === 0) return changes;
+    changes.updated_at = nextOrder.updated_at;
+    changes.saved_at = nextOrder.saved_at;
+    return changes;
+  };
+
+  const persistComposerOrder = async (status: "saved" | "draft") => {
+    if (savingOrder) return;
+    const validationError = validateComposer();
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
+    setSavingOrder(true);
+    setErrorMessage("");
+    const nextOrder = buildOrderFromComposer(status);
+    try {
+      let savedOrder = nextOrder;
+      if (selectedOrder) {
+        const changes = buildOrderPatch(selectedOrder, nextOrder);
+        savedOrder = Object.keys(changes).length > 0
+          ? await updateRecord<PrototypeOrder>("/api/orders", selectedOrder.order_id, changes)
+          : selectedOrder;
+      } else {
+        savedOrder = await createRecord<PrototypeOrder>("/api/orders", nextOrder);
+      }
+      setOrders((current) => {
+        const exists = current.some((entry) => entry.order_id === savedOrder.order_id);
+        return exists
+          ? current.map((entry) => entry.order_id === savedOrder.order_id ? savedOrder : entry)
+          : [savedOrder, ...current];
+      });
+      setSelectedOrder(savedOrder);
+      setSelectedPickerOrderId(savedOrder.order_id);
+      const nextSavedComposer = {
+        date: savedOrder.order_date || composer.date,
+        orderNumber: savedOrder.order_number || composer.orderNumber,
+        wechatId: textValue(savedOrder.wechat_id),
+        paymentBy:
+          savedOrder.payment_agent_allocations_json?.map((allocation): ComposerPaymentByEntry => ({
+            id: textValue(allocation.payment_agent_id || allocation.payment_by || allocation.allocation_id),
+            name: getPaymentAgentComposerName(
+              allocation.payment_agent_id || allocation.payment_by || allocation.allocation_id,
+              allocation.payment_agent_name,
+            ),
+            credit: textValue(allocation.resulting_credit_balance || allocation.existing_credit || "0"),
+            events: [textValue(allocation.assigned_amount || allocation.paid_now)],
+        })) || [],
+        lines: savedOrder.order_products_json?.map((line) => ({ ...line })) || [],
+        shipping: textValue(savedOrder.shipping_price),
+        discount: textValue(savedOrder.discount ?? "0") || "0",
+        notes: textValue(savedOrder.notes),
+      };
+      setComposer(nextSavedComposer);
+      setInitialComposerSnapshot(buildComposerSnapshot(nextSavedComposer));
+      closeComposerImmediately();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to save order.");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const deletePersistedOrder = async (order: PrototypeOrder) => {
+    try {
+      await deleteRecord("/api/orders", order.order_id);
+      setOrders((current) => current.filter((entry) => entry.order_id !== order.order_id));
+      if (selectedOrder?.order_id === order.order_id) setSelectedOrder(null);
+      if (viewOrder?.order_id === order.order_id) setViewOrder(null);
+      setPendingDeleteOrder(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to delete order.");
+    }
+  };
+
+  const requestDeletePersistedOrder = (order: PrototypeOrder) => {
+    setPendingDeleteOrder(order);
   };
 
   return (
     <PageShell title="Order Booking">
       <div className="flex w-full flex-col gap-4 p-4">
+        {loadingMessage ? (
+          <div className="rounded-2xl border border-border bg-bg-card px-4 py-3 text-[13px] text-fg-subtle">{loadingMessage}</div>
+        ) : null}
+        {errorMessage ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-medium text-rose-700">{errorMessage}</div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2 rounded-[20px] border border-border bg-bg-card px-4 py-3 shadow-[0_12px_28px_rgba(15,23,42,0.05)]">
           <div className="min-w-[280px] flex-1">
             <Input
@@ -887,7 +1611,7 @@ export function PrototypeOrdersPage() {
             {orderPickerOpen ? (
               <div className="absolute left-0 top-full z-50 mt-2 max-h-[320px] w-72 overflow-y-auto rounded-xl border border-border bg-bg-card p-1.5 shadow-card">
                 {orderPickerItems.map((order) => {
-                  const orderSeries = (order.order_prefix || order.order_number.split("-")[0] || "").replace(/-$/, "").trim() || "Uncategorized";
+                  const orderSeries = getOrderSeriesLabel(order) || "Uncategorized";
                   return (
                   <button
                     key={order.order_id}
@@ -1029,9 +1753,10 @@ export function PrototypeOrdersPage() {
           </div>
         </section>
 
+        {!composerOpen ? (
         <section className="card overflow-visible">
           <div className="overflow-x-auto overflow-y-visible">
-            <div className="w-full min-w-[1180px] px-0.5 py-1">
+            <div className="w-full min-w-[1400px] px-0.5 py-1">
               <div
                 className="sticky top-0 z-30 grid items-center border-b border-border bg-bg-card/95 text-[12.5px] font-semibold uppercase tracking-[0.01em] text-fg-muted shadow-[0_1px_0_rgba(15,23,42,0.06)] backdrop-blur"
                 style={{ gridTemplateColumns: orderGridTemplate }}
@@ -1055,14 +1780,14 @@ export function PrototypeOrdersPage() {
                 {visibleOrders.map((order) => {
                   const firstLine = getFirstLine(order);
                   const lines = order.order_products_json || [];
-                  const hasLoadingDate = Boolean(order.master_loading_date || lines.some((line) => line.product_loading_date));
+                  const hasLoadingDate = lines.some((line, index) => Boolean(getLineLoadingDateSummary(line, order.master_loading_date, index)));
                   const paidBy =
                     (order.payment_agent_allocations_json || [])
-                      .map((entry) => entry.payment_agent_name || entry.payment_by || entry.payment_agent_id || "Not Paid")
+                      .map((entry) => getPaymentAgentDisplayName(entry))
                       .filter(Boolean)
                       .join(", ") || "Not Paid";
                   return (
-                    <div key={order.order_id} className="overflow-hidden rounded-lg border border-border/70 bg-bg-card">
+                    <div key={order.order_id} className="overflow-visible rounded-lg border border-border/70 bg-bg-card">
                       <div
                         role="button"
                         tabIndex={0}
@@ -1103,8 +1828,8 @@ export function PrototypeOrdersPage() {
                         </div>
                         <div className="min-w-0 px-0.5 py-1.5">
                           <div className="mx-auto grid h-[74px] w-[74px] place-items-center overflow-hidden rounded-lg border border-border bg-bg-subtle">
-                            {firstLine?.product_photo_url ? (
-                              <img src={getOptimizedPrototypeImageUrl(firstLine.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                            {textValue(firstLine?.product_photo_url) ? (
+                              <img src={getOptimizedPrototypeImageUrl(firstLine?.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
                             ) : (
                               <span className="text-[10px] text-fg-subtle">-</span>
                             )}
@@ -1118,11 +1843,12 @@ export function PrototypeOrdersPage() {
                         <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.pcs_per_ctn || "0"}</div>
                         <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.total_pcs || "0"}</div>
                         <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.rate_per_pcs || "0"}</div>
-                        <div className="px-1 py-1.5 text-center">
-                          <div className="text-[15px] font-bold text-emerald-700">{Number(order.grand_total || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div>
+                        <div className="group relative px-1 py-1.5 text-center">
+                          <div className="text-[15px] font-bold text-emerald-700">{formatMoney(order.grand_total || 0)}</div>
                           {Number(order.due_amount || 0) > 0 ? (
-                            <div className="text-[15px] font-bold text-rose-600">{Number(order.due_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div>
+                            <div className="text-[15px] font-bold text-rose-600">{formatMoney(order.due_amount || 0)}</div>
                           ) : null}
+                                  <OrderAmountHoverSummary order={order} paymentAgentNameById={paymentAgentNameById} />
                         </div>
                         <div className={`px-1 py-1.5 text-center text-[13.5px] font-semibold ${firstLine?.customer_name ? "text-fg" : "text-[var(--danger)]"}`}>
                           {firstLine?.customer_name || "Not Set"}
@@ -1138,21 +1864,18 @@ export function PrototypeOrdersPage() {
                             openLineLoadingDateModal(order);
                           }}
                         >
+                          {firstLine ? (
+                            <div className="mb-1 truncate text-[11px] font-medium text-fg-subtle">
+                              {getLineLoadingDateSummary(firstLine, order.master_loading_date, 0) || "Not Set"}
+                            </div>
+                          ) : null}
                           <LoadingDateControl
                             compact
-                            value={order.master_loading_date || ""}
+                            value={getEffectiveLoadingDate(firstLine, order.master_loading_date)}
                             displayLabel="Set date"
-                            onChange={(next) => {
-                              const nextValue = next || "";
-                              const updatedOrder: PrototypeOrder = {
-                                ...order,
-                                master_loading_date: nextValue,
-                              };
-                              setOrders((current) => current.map((entry) => entry.order_id === updatedOrder.order_id ? updatedOrder : entry));
-                              setSelectedOrder((current) => current?.order_id === updatedOrder.order_id ? updatedOrder : current);
-                            }}
+                            onChange={(next) => { void saveInlineLineLoadingDate(order, 0, next || ""); }}
                             buttonClassName={`${
-                              order.master_loading_date
+                              getEffectiveLoadingDate(firstLine, order.master_loading_date)
                                 ? "border-emerald-300 bg-emerald-100/80 text-emerald-700"
                                 : "border-border bg-white text-fg-subtle"
                             }`}
@@ -1192,7 +1915,10 @@ export function PrototypeOrdersPage() {
                             title="Delete"
                             aria-label="Delete"
                             className="grid h-[28px] w-[28px] place-items-center rounded-md text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10"
-                            onClick={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              requestDeletePersistedOrder(order);
+                            }}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -1201,11 +1927,11 @@ export function PrototypeOrdersPage() {
 
                       {lines.length > 1 ? (
                         <div className="border-t border-border bg-bg-subtle/20">
-                          {lines.slice(1).map((line) => (
+                          {lines.slice(1).map((line, lineOffset) => (
                             <div
                               key={line.line_id}
                               className={`grid items-center border-b border-border/70 text-[13px] text-fg-subtle last:border-b-0 ${
-                                line.product_loading_date ? "bg-emerald-50/65 dark:bg-emerald-500/10" : ""
+                                getLineLoadingDateSummary(line, order.master_loading_date, lineOffset + 1) ? "bg-emerald-50/65 dark:bg-emerald-500/10" : ""
                               }`}
                               style={{ gridTemplateColumns: orderGridTemplate }}
                             >
@@ -1213,7 +1939,7 @@ export function PrototypeOrdersPage() {
                               <div className={`px-1 py-1.5 text-center font-medium ${order.wechat_id ? "text-fg" : "text-[var(--danger)]"}`}>{order.wechat_id || "Not Set"}</div>
                               <div className="px-0.5 py-1.5">
                                 <div className="mx-auto grid h-[74px] w-[74px] place-items-center overflow-hidden rounded-lg border border-border bg-bg-card">
-                                  {line.product_photo_url ? <img src={getOptimizedPrototypeImageUrl(line.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" /> : <span className="text-[10px]">-</span>}
+                                  {textValue(line.product_photo_url) ? <img src={getOptimizedPrototypeImageUrl(line.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" /> : <span className="text-[10px]">-</span>}
                                 </div>
                               </div>
                               <div className="px-1 py-1.5 text-center">
@@ -1234,21 +1960,16 @@ export function PrototypeOrdersPage() {
                                   openLineLoadingDateModal(order);
                                 }}
                               >
+                                <div className="mb-1 truncate text-[11px] font-medium text-fg-subtle">
+                                  {getLineLoadingDateSummary(line, order.master_loading_date, lineOffset + 1) || "Not Set"}
+                                </div>
                                 <LoadingDateControl
                                   compact
-                                  value={order.master_loading_date || ""}
+                                  value={getEffectiveLoadingDate(line, order.master_loading_date)}
                                   displayLabel="Set date"
-                                  onChange={(next) => {
-                                    const nextValue = next || "";
-                                    const updatedOrder: PrototypeOrder = {
-                                      ...order,
-                                      master_loading_date: nextValue,
-                                    };
-                                    setOrders((current) => current.map((entry) => entry.order_id === updatedOrder.order_id ? updatedOrder : entry));
-                                    setSelectedOrder((current) => current?.order_id === updatedOrder.order_id ? updatedOrder : current);
-                                  }}
+                                  onChange={(next) => { void saveInlineLineLoadingDate(order, lineOffset + 1, next || ""); }}
                                   buttonClassName={`${
-                                    order.master_loading_date
+                                    getEffectiveLoadingDate(line, order.master_loading_date)
                                       ? "border-emerald-300 bg-emerald-100/80 text-emerald-700"
                                       : "border-border bg-white text-fg-subtle"
                                   }`}
@@ -1274,6 +1995,7 @@ export function PrototypeOrdersPage() {
             </div>
           </div>
         </section>
+        ) : null}
       </div>
 
       {orderContextMenu ? (
@@ -1315,25 +2037,34 @@ export function PrototypeOrdersPage() {
             </div>
 
             <div className="overflow-x-auto px-5 py-4">
-              <table className="w-full min-w-[980px] border-collapse text-[13px]">
+              <table className="w-full min-w-[1180px] border-collapse text-[13px]">
                 <thead className="text-[11px] uppercase tracking-[0.04em] text-fg-subtle">
                   <tr className="border-b border-border">
                     <th className="px-3 py-2 text-left">Image</th>
-                    <th className="px-3 py-2 text-left">Marka</th>
-                    <th className="px-3 py-2 text-left">Detail 1</th>
-                    <th className="px-3 py-2 text-left">Detail 2</th>
-                    <th className="px-3 py-2 text-left">Detail 3</th>
-                    <th className="px-3 py-2 text-center">CTNS</th>
-                    <th className="px-3 py-2 text-left">Existing</th>
-                    <th className="px-3 py-2 text-left">Date Picker</th>
+                    <th className="px-3 py-2 text-left">Product</th>
+                    <th className="px-3 py-2 text-center">Total CTNS</th>
+                    <th className="px-3 py-2 text-left">Allocations</th>
+                    <th className="px-3 py-2 text-center">Allocated</th>
+                    <th className="px-3 py-2 text-center">Remaining</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(lineLoadingDateModal.order.order_products_json || []).map((line, index) => {
                     const lineKey = getLineKey(line, index);
-                    const existingValue = getEffectiveLineLoadingDate(line, lineLoadingDateModal.order.master_loading_date);
-                    const currentValue = lineLoadingDateModal.dates[lineKey] ?? existingValue;
-                    const imageUrl = line.product_photo_url || line.dimension_photo_url || "";
+                    const allocations = lineLoadingDateModal.allocationsByLine[lineKey] || [];
+                    const imageUrl = textValue(line.product_photo_url || line.dimension_photo_url);
+                    const allocatedCtns = allocations.reduce((sum, allocation) => {
+                      const nextValue = Number(allocation.ctns || 0);
+                      return sum + (Number.isFinite(nextValue) ? nextValue : 0);
+                    }, 0);
+                    const totalCtns = getLineCtns(line);
+                    const remainingCtns = Math.max(0, Number((totalCtns - allocatedCtns).toFixed(6)));
+                    const rowSummary = getLineLoadingDateSummary(
+                      buildLineWithLoadingAllocations(line, allocations, index),
+                      lineLoadingDateModal.order.master_loading_date,
+                      index,
+                    ) || "Not Set";
+                    const overAllocated = allocatedCtns > totalCtns;
                     return (
                       <tr key={lineKey} className="border-b border-border/70 last:border-b-0">
                         <td className="px-3 py-2.5">
@@ -1345,38 +2076,61 @@ export function PrototypeOrdersPage() {
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 font-semibold text-fg">{line.marka || "-"}</td>
-                        <td className="px-3 py-2.5 text-fg-subtle">{line.detail1 || "-"}</td>
-                        <td className="px-3 py-2.5 text-fg-subtle">{line.detail2 || "-"}</td>
-                        <td className="px-3 py-2.5 text-fg-subtle">{line.detail3 || "-"}</td>
-                        <td className="px-3 py-2.5 text-center font-semibold">{line.ctns || "0"}</td>
-                        <td className="px-3 py-2.5 text-fg-subtle">{existingValue || "Not set"}</td>
                         <td className="px-3 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <Input
-                              type="date"
-                              value={currentValue}
-                              onChange={(event) =>
-                                setLineLoadingDateModal((current) => current ? {
-                                  ...current,
-                                  dates: { ...current.dates, [lineKey]: event.target.value },
-                                } : current)
-                              }
-                              className="h-11 min-w-[168px] rounded-[14px] px-4 text-[15px]"
-                            />
-                            <button
-                              type="button"
-                              className="text-[12px] font-medium text-fg-subtle transition-colors hover:text-fg"
-                              onClick={() =>
-                                setLineLoadingDateModal((current) => current ? {
-                                  ...current,
-                                  dates: { ...current.dates, [lineKey]: "" },
-                                } : current)
-                              }
-                            >
-                              Clear
-                            </button>
+                          <div className="space-y-1.5">
+                            <div className="font-semibold text-fg">{line.marka || "-"}</div>
+                            <div className="text-[12px] text-fg-subtle">{[line.detail1, line.detail2, line.detail3].filter(Boolean).join(" | ") || "-"}</div>
+                            <div className="text-[12px] text-fg-subtle">Current: {rowSummary}</div>
                           </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-center font-semibold tabular-nums">{line.ctns || "0"}</td>
+                        <td className="px-3 py-2.5">
+                          <div className="space-y-2">
+                            {allocations.length === 0 ? (
+                              <div className="rounded-xl border border-dashed border-border px-3 py-3 text-[12px] text-fg-subtle">
+                                No allocations yet. Add a loading split for this line.
+                              </div>
+                            ) : null}
+                            {allocations.map((allocation) => (
+                              <div key={allocation.loading_id} className="grid grid-cols-[120px_160px_minmax(0,1fr)_32px] items-center gap-2 rounded-xl border border-border/70 bg-bg-subtle/20 px-3 py-2">
+                                <Input
+                                  value={allocation.ctns}
+                                  onChange={(event) => updateLineLoadingAllocationField(lineKey, allocation.loading_id, "ctns", event.target.value)}
+                                  placeholder="CTNs"
+                                  className="h-10 text-[13px] tabular-nums"
+                                />
+                                <Input
+                                  type="date"
+                                  value={allocation.loading_date}
+                                  onChange={(event) => updateLineLoadingAllocationField(lineKey, allocation.loading_id, "loading_date", event.target.value)}
+                                  className={`h-10 text-[13px] ${allocation.loading_date && !isValidLoadingDate(allocation.loading_date) ? "border-rose-300" : ""}`}
+                                />
+                                <Input
+                                  value={allocation.note}
+                                  onChange={(event) => updateLineLoadingAllocationField(lineKey, allocation.loading_id, "note", event.target.value)}
+                                  placeholder="Optional note"
+                                  className="h-10 text-[13px]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeLineLoadingAllocation(lineKey, allocation.loading_id)}
+                                  className="grid h-8 w-8 place-items-center rounded-lg border border-border text-rose-500 transition-colors hover:bg-rose-50"
+                                  aria-label="Remove loading allocation"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            ))}
+                            <Button type="button" variant="secondary" size="sm" onClick={() => addLineLoadingAllocation(line, index)}>
+                              + Add Allocation
+                            </Button>
+                          </div>
+                        </td>
+                        <td className={`px-3 py-2.5 text-center font-semibold tabular-nums ${overAllocated ? "text-rose-600" : "text-fg"}`}>
+                          {allocatedCtns.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                        </td>
+                        <td className={`px-3 py-2.5 text-center font-semibold tabular-nums ${remainingCtns > 0 ? "text-amber-700" : "text-emerald-700"}`}>
+                          {remainingCtns.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                         </td>
                       </tr>
                     );
@@ -1384,6 +2138,12 @@ export function PrototypeOrdersPage() {
                 </tbody>
               </table>
             </div>
+
+            {lineLoadingDateModal.error ? (
+              <div className="border-t border-border px-5 py-3 text-[13px] font-medium text-rose-600">
+                {lineLoadingDateModal.error}
+              </div>
+            ) : null}
 
             <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
               <Button type="button" variant="secondary" onClick={() => setLineLoadingDateModal(null)} disabled={lineLoadingDateModal.saving}>
@@ -1463,15 +2223,15 @@ export function PrototypeOrdersPage() {
                     </thead>
                     <tbody>
                       {(viewOrder!.order_products_json || []).map((line, index) => {
-                        const imageUrl = line.product_photo_url || line.dimension_photo_url || "";
-                        const detailParts = [line.detail1, line.detail2, line.detail3].map((part) => (part || "").trim()).filter(Boolean);
+                        const imageUrl = textValue(line.product_photo_url || line.dimension_photo_url);
+                        const detailParts = [line.detail1, line.detail2, line.detail3].map((part) => textValue(part).trim()).filter(Boolean);
                         return (
                           <tr key={getLineKey(line, index)} className="border-b border-border last:border-b-0">
                             <td className="min-h-[112px] min-w-[112px] max-w-[264px] border-r border-border px-2 py-2 text-center align-middle">
                               <button
                                 type="button"
                                 className="mx-auto grid min-h-[112px] min-w-[112px] place-items-center overflow-hidden rounded-lg border border-border bg-bg-subtle"
-                                onClick={() => imageUrl && setPreviewImage({ src: imageUrl, alt: line.marka || "Product image" })}
+                                onClick={() => imageUrl && setPreviewImage({ src: imageUrl, alt: textValue(line.marka) || "Product image" })}
                               >
                                 {imageUrl ? (
                                   <img
@@ -1514,6 +2274,17 @@ export function PrototypeOrdersPage() {
                           </td>
                           <td className="px-2 py-3 text-center">
                             <span className="px-3 py-1 text-[18px] font-bold tabular-nums text-rose-600">{Number(viewOrder!.shipping_price || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                          </td>
+                          <td />
+                        </tr>
+                      ) : null}
+                      {Number(viewOrder!.discount || 0) > 0 ? (
+                        <tr className="border-t border-border">
+                          <td colSpan={7} className="px-2 py-3 text-right">
+                            <span className="px-2 py-1 text-[15px] font-bold uppercase text-fg">Discount</span>
+                          </td>
+                          <td className="px-2 py-3 text-center">
+                            <span className="px-3 py-1 text-[18px] font-bold tabular-nums text-emerald-600">{Number(viewOrder!.discount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
                           </td>
                           <td />
                         </tr>
@@ -1561,7 +2332,7 @@ export function PrototypeOrdersPage() {
       ) : null}
 
       {composerOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/50 p-2 backdrop-blur-[2px] md:p-4" onClick={() => setComposerOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-black/50 p-2 backdrop-blur-[2px] md:p-4" onClick={requestComposerClose}>
           <div
             className="mx-auto flex h-[92vh] w-full max-w-[1520px] flex-col overflow-hidden rounded-[24px] border border-border bg-bg-card shadow-[0_30px_90px_rgba(15,23,42,0.24)]"
             onClick={(event) => event.stopPropagation()}
@@ -1573,7 +2344,9 @@ export function PrototypeOrdersPage() {
                   {composer.paymentBy.map((entry, index) => (
                     <div key={`${entry.id}-${index}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-border bg-bg-card px-3 text-[14px]">
                       <span className="max-w-[150px] truncate font-semibold">{entry.name || "Payment Agent"}</span>
-                      <span className="text-[12.5px] font-bold text-emerald-600">{Number(entry.credit || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                      <span className="text-[12.5px] font-bold text-emerald-600">
+                        {Number(currentCreditByAgentId.get(entry.id) ?? entry.credit ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setComposer((current) => ({ ...current, paymentBy: current.paymentBy.filter((_, currentIndex) => currentIndex !== index) }))}
@@ -1615,6 +2388,10 @@ export function PrototypeOrdersPage() {
                                 type="button"
                                 onMouseDown={(event) => {
                                   event.preventDefault();
+                                  const defaultAmount =
+                                    composer.paymentBy.length === 0 && composerTotals.grandTotal > 0
+                                      ? String(composerTotals.grandTotal)
+                                      : "";
                                   setComposer((current) => {
                                     if (current.paymentBy.some((entry) => entry.id === agent.agent_id)) return current;
                                     return {
@@ -1624,8 +2401,8 @@ export function PrototypeOrdersPage() {
                                         {
                                           id: agent.agent_id,
                                           name: agent.agent_name,
-                                          credit: agent.payments_json?.[0]?.running_balance_after_entry || "0",
-                                          events: [""],
+                                          credit: "",
+                                          events: [defaultAmount],
                                         },
                                       ],
                                     };
@@ -1635,8 +2412,13 @@ export function PrototypeOrdersPage() {
                                 }}
                                 className="block w-full rounded-lg px-2 py-2 text-left text-[12.5px] transition-colors hover:bg-bg-subtle"
                               >
-                                <div className="font-semibold text-fg">{agent.agent_name}</div>
-                                <div className="mt-0.5 text-[11px] text-fg-subtle">{agent.agent_code || agent.agent_id}</div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="min-w-0 truncate font-semibold text-fg">{agent.agent_name}</span>
+                                  <span className="shrink-0 text-[12px] font-bold tabular-nums text-emerald-600">
+                                    {Number(currentCreditByAgentId.get(agent.agent_id) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 text-[11px] text-fg-subtle">Available credit</div>
                               </button>
                             ))
                           )}
@@ -1658,12 +2440,7 @@ export function PrototypeOrdersPage() {
                     onFocus={() => setSeriesPickerOpen(true)}
                     onChange={(event) => {
                       const nextOrderNumber = event.target.value;
-                      const defaultMarka = getDefaultMarkaFromOrderNumber(nextOrderNumber);
-                      setComposer((current) => ({
-                        ...current,
-                        orderNumber: nextOrderNumber,
-                        lines: current.lines.map((line) => ({ ...line, marka: line.marka || defaultMarka })),
-                      }));
+                      applyOrderNumberToComposer(nextOrderNumber);
                       setSeriesPickerOpen(true);
                     }}
                     className="pr-9"
@@ -1756,7 +2533,7 @@ export function PrototypeOrdersPage() {
               >
                 Paste
               </button>
-              <button type="button" onClick={() => setComposerOpen(false)} className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-bg-card xl:mt-5" aria-label="Close order composer">
+              <button type="button" onClick={requestComposerClose} className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-bg-card xl:mt-5" aria-label="Close order composer">
                 <X size={16} />
               </button>
             </div>
@@ -1784,7 +2561,7 @@ export function PrototypeOrdersPage() {
                 </div>
 
                 {composer.lines.map((line, index) => {
-                  const lineId = line.line_id || String(index);
+                  const lineId = textValue(line.line_id) || String(index);
                   const dimensionActive = activeImageTarget?.lineId === lineId && activeImageTarget.field === "dimension_photo_url";
                   const productActive = activeImageTarget?.lineId === lineId && activeImageTarget.field === "product_photo_url";
                   return (
@@ -1817,13 +2594,32 @@ export function PrototypeOrdersPage() {
                     <div>
                       <button
                         type="button"
-                        onClick={() => activateOrBrowseLineImage(lineId, "dimension_photo_url")}
-                        className={`grid h-16 w-16 cursor-default place-items-center overflow-hidden rounded-xl border border-dashed bg-bg-card text-[10px] text-fg-subtle transition-all hover:border-brand hover:bg-bg-subtle/50 ${
+                        onClick={() => {
+                          if (textValue(line.dimension_photo_url)) {
+                            setPreviewImage({ src: textValue(line.dimension_photo_url), alt: `${textValue(line.marka) || "Order line"} dimension image` });
+                            return;
+                          }
+                          activateOrBrowseLineImage(lineId, "dimension_photo_url");
+                        }}
+                        className={`relative grid h-16 w-16 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed bg-bg-card text-[10px] text-fg-subtle transition-all hover:border-brand hover:bg-bg-subtle/50 ${
                           dimensionActive ? "border-brand ring-2 ring-brand/15" : "border-border"
                         }`}
                       >
-                        {line.dimension_photo_url ? (
-                          <img src={getOptimizedPrototypeImageUrl(line.dimension_photo_url, 140)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                        {textValue(line.dimension_photo_url) ? (
+                          <>
+                            <img src={getOptimizedPrototypeImageUrl(line.dimension_photo_url, 140)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                clearLineImage(lineId, "dimension_photo_url");
+                              }}
+                              className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-white/95 text-rose-600 shadow-sm transition-colors hover:bg-white"
+                              aria-label="Remove dimension image"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          </>
                         ) : (
                           <div className="flex flex-col items-center gap-1 px-1 text-center">
                             <Upload size={14} />
@@ -1837,7 +2633,7 @@ export function PrototypeOrdersPage() {
                         accept="image/*"
                         className="hidden"
                         onChange={(event) => {
-                          updateLineImage(lineId, "dimension_photo_url", event.target.files?.[0]);
+                          void updateLineImage(lineId, "dimension_photo_url", event.target.files?.[0]);
                           event.currentTarget.value = "";
                         }}
                       />
@@ -1845,13 +2641,32 @@ export function PrototypeOrdersPage() {
                     <div>
                       <button
                         type="button"
-                        onClick={() => activateOrBrowseLineImage(lineId, "product_photo_url")}
-                        className={`grid h-16 w-16 cursor-default place-items-center overflow-hidden rounded-xl border border-dashed bg-bg-card text-[10px] text-fg-subtle transition-all hover:border-brand hover:bg-bg-subtle/50 ${
+                        onClick={() => {
+                          if (textValue(line.product_photo_url)) {
+                            setPreviewImage({ src: textValue(line.product_photo_url), alt: `${textValue(line.marka) || "Order line"} product image` });
+                            return;
+                          }
+                          activateOrBrowseLineImage(lineId, "product_photo_url");
+                        }}
+                        className={`relative grid h-16 w-16 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed bg-bg-card text-[10px] text-fg-subtle transition-all hover:border-brand hover:bg-bg-subtle/50 ${
                           productActive ? "border-brand ring-2 ring-brand/15" : "border-border"
                         }`}
                       >
-                        {line.product_photo_url ? (
-                          <img src={getOptimizedPrototypeImageUrl(line.product_photo_url, 140)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                        {textValue(line.product_photo_url) ? (
+                          <>
+                            <img src={getOptimizedPrototypeImageUrl(line.product_photo_url, 140)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                clearLineImage(lineId, "product_photo_url");
+                              }}
+                              className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-white/95 text-rose-600 shadow-sm transition-colors hover:bg-white"
+                              aria-label="Remove product image"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          </>
                         ) : (
                           <div className="flex flex-col items-center gap-1 px-1 text-center">
                             <Upload size={14} />
@@ -1865,41 +2680,48 @@ export function PrototypeOrdersPage() {
                         accept="image/*"
                         className="hidden"
                         onChange={(event) => {
-                          updateLineImage(lineId, "product_photo_url", event.target.files?.[0]);
+                          void updateLineImage(lineId, "product_photo_url", event.target.files?.[0]);
                           event.currentTarget.value = "";
                         }}
                       />
                     </div>
-                    <Input compact value={line.marka || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, marka: event.target.value } : entry) }))} />
-                    <Input compact placeholder="Detail 1" value={line.detail1 || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, detail1: event.target.value } : entry) }))} />
-                    <Input compact placeholder="Detail 2" value={line.detail2 || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, detail2: event.target.value } : entry) }))} />
-                    <Input compact placeholder="Detail 3" value={line.detail3 || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, detail3: event.target.value } : entry) }))} />
-                    <Input compact value={line.ctns || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, ctns: event.target.value } : entry) }))} />
-                    <Input compact value={line.pcs_per_ctn || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, pcs_per_ctn: event.target.value } : entry) }))} />
+                    <Input
+                      compact
+                      value={line.marka || ""}
+                      onChange={(event) => {
+                        setManuallyEditedMarkaLineIds((current) => current.includes(lineId) ? current : [...current, lineId]);
+                        updateComposerLine(index, { marka: event.target.value });
+                      }}
+                    />
+                    <Input compact placeholder="Detail 1" value={line.detail1 || ""} onChange={(event) => updateComposerLine(index, { detail1: event.target.value })} />
+                    <Input compact placeholder="Detail 2" value={line.detail2 || ""} onChange={(event) => updateComposerLine(index, { detail2: event.target.value })} />
+                    <Input compact placeholder="Detail 3" value={line.detail3 || ""} onChange={(event) => updateComposerLine(index, { detail3: event.target.value })} />
+                    <Input compact value={line.ctns || ""} onChange={(event) => updateComposerLine(index, { ctns: event.target.value })} />
+                    <Input compact value={line.pcs_per_ctn || ""} onChange={(event) => updateComposerLine(index, { pcs_per_ctn: event.target.value })} />
                     <div className="rounded-lg bg-emerald-500/10 px-2 py-1.5 text-center text-[12.5px] font-semibold text-[var(--success)] tabular-nums">{line.total_pcs || "0"}</div>
-                    <Input compact value={line.rate_per_pcs || ""} onChange={(event) => setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, rate_per_pcs: event.target.value } : entry) }))} />
+                    <Input compact value={line.rate_per_pcs || ""} onChange={(event) => updateComposerLine(index, { rate_per_pcs: event.target.value })} />
                     <div className="rounded-lg bg-bg-subtle/70 px-2 py-1.5 text-center text-[13.5px] font-semibold tabular-nums">{Number(line.line_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div>
                     <div className="relative z-40" data-order-customer-picker>
                       <Input
                         compact
                         value={line.customer_name || ""}
                         onFocus={() => {
-                          setCustomerPickerLineId(line.line_id || String(index));
+                          setCustomerPickerLineId(textValue(line.line_id) || String(index));
                           setPaymentPickerOpen(false);
                           setOrderPickerOpen(false);
                           setFilterOpen(false);
                         }}
                         onChange={(event) => {
                           const nextValue = event.target.value;
-                          setCustomerPickerLineId(line.line_id || String(index));
-                          setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, customer_name: nextValue } : entry) }));
+                          setCustomerPickerLineId(textValue(line.line_id) || String(index));
+                          setComposer((current) => ({ ...current, lines: current.lines.map((entry, currentIndex) => currentIndex === index ? { ...entry, customer_id: "", customer_name: nextValue } : entry) }));
                         }}
                       />
-                      {customerPickerLineId === (line.line_id || String(index)) ? (
+                      {customerPickerLineId === (textValue(line.line_id) || String(index)) ? (
                         <div className="absolute left-0 top-full z-[80] mt-1 max-h-52 w-64 overflow-auto rounded-xl border border-border bg-bg-card p-1.5 shadow-card">
                           {customerSuggestions
                             .filter((customer) => {
-                              const normalizedCustomerQuery = (line.customer_name || "").trim().toLowerCase();
+                              const normalizedCustomerQuery = textValue(line.customer_name).trim().toLowerCase();
                               return !normalizedCustomerQuery || customer.customer_name.toLowerCase().includes(normalizedCustomerQuery);
                             })
                             .slice(0, 8)
@@ -1922,11 +2744,10 @@ export function PrototypeOrdersPage() {
                                 className="block w-full rounded-lg px-2 py-2 text-left text-[12.5px] transition-colors hover:bg-bg-subtle"
                               >
                                 <div className="font-semibold text-fg">{customer.customer_name}</div>
-                                <div className="mt-0.5 text-[11px] text-fg-subtle">{customer.wechat_ids || customer.customer_id}</div>
                               </button>
                             ))}
                           {customerSuggestions.filter((customer) => {
-                            const normalizedCustomerQuery = (line.customer_name || "").trim().toLowerCase();
+                            const normalizedCustomerQuery = textValue(line.customer_name).trim().toLowerCase();
                             return !normalizedCustomerQuery || customer.customer_name.toLowerCase().includes(normalizedCustomerQuery);
                           }).length === 0 ? (
                             <div className="px-2 py-2 text-[12px] text-fg-subtle">No matching customer</div>
@@ -1936,12 +2757,15 @@ export function PrototypeOrdersPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setComposer((current) => ({
-                        ...current,
-                        lines: current.lines.length > 1
-                          ? current.lines.filter((_, currentIndex) => currentIndex !== index)
-                          : [createBlankLine(getDefaultMarkaFromOrderNumber(current.orderNumber))],
-                      }))}
+                      onClick={() => {
+                        setManuallyEditedMarkaLineIds((current) => current.filter((entry) => entry !== lineId));
+                        setComposer((current) => ({
+                          ...current,
+                          lines: current.lines.length > 1
+                            ? current.lines.filter((_, currentIndex) => currentIndex !== index)
+                            : [createBlankLine(getDefaultMarkaFromOrderNumber(current.orderNumber))],
+                        }));
+                      }}
                       className="grid h-8 w-8 place-items-center rounded-lg border border-border text-rose-500 transition-colors hover:bg-rose-50"
                       aria-label="Remove visual line"
                     >
@@ -1952,20 +2776,31 @@ export function PrototypeOrdersPage() {
                 })}
 
                 <div className="py-4 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setComposer((current) => ({
-                      ...current,
-                      lines: [
-                        ...current.lines,
-                        { ...createBlankLine(getDefaultMarkaFromOrderNumber(current.orderNumber)), line_number: String(current.lines.length + 1) },
-                      ],
-                    }))}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-medium text-fg-muted transition-colors hover:bg-bg-subtle/40 hover:text-fg"
-                  >
-                    <Plus size={15} />
-                    Add New Line
-                  </button>
+                  <div className="inline-flex flex-col items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={copyLastComposerLine}
+                      disabled={composer.lines.length === 0}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-medium text-fg-muted transition-colors hover:bg-bg-subtle/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <Copy size={15} />
+                      Copy Line
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposer((current) => ({
+                        ...current,
+                        lines: [
+                          ...current.lines,
+                          { ...createBlankLine(getDefaultMarkaFromOrderNumber(current.orderNumber)), line_number: String(current.lines.length + 1), line_id: createComposerLineId(current.lines.length) },
+                        ],
+                      }))}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-medium text-fg-muted transition-colors hover:bg-bg-subtle/40 hover:text-fg"
+                    >
+                      <Plus size={15} />
+                      Add New Line
+                    </button>
+                  </div>
                 </div>
 
                 <div className="h-2 rounded-full bg-bg-subtle" />
@@ -1974,9 +2809,10 @@ export function PrototypeOrdersPage() {
                   <section className="rounded-[18px] border border-border px-4 py-4">
                     <div className="mb-4 flex flex-wrap items-center gap-2">
                       <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Payment Agent Breakdown</div>
-                      <span className="rounded-full border border-border px-3 py-1 text-[12px]">Total: {Number(selectedOrder?.grand_total || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
-                      <span className="rounded-full border border-border px-3 py-1 text-[12px]">Paid: {Number(selectedOrder?.paid_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
-                      <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[12px] text-amber-700">Order Due: {Number(selectedOrder?.due_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                      <span className="rounded-full border border-border px-3 py-1 text-[12px]">Total: {composerTotals.grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                      <span className="rounded-full border border-border px-3 py-1 text-[12px]">Paid: {composerTotals.paidAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                      <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[12px] text-amber-700">Order Due: {composerTotals.dueAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                      <span className="rounded-full border border-border px-3 py-1 text-[12px]">Remaining Allocation: {composerTotals.remainingAllocation.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">
                       <div>Agent</div>
@@ -1992,7 +2828,9 @@ export function PrototypeOrdersPage() {
                         <div key={`${entry.id}-${agentIndex}`} className="flex items-center justify-between gap-4 py-2">
                           <div className="min-w-0 flex items-center gap-3">
                             <div className="truncate text-[16px] font-semibold text-fg">{entry.name || "Payment Agent"}</div>
-                            <div className="shrink-0 text-[13px] font-medium text-fg-subtle">Credit left: {Number(entry.credit || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div>
+                            <div className="shrink-0 text-[13px] font-medium text-fg-subtle">
+                              Credit left: {Number(currentCreditByAgentId.get(entry.id) ?? entry.credit ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                            </div>
                           </div>
                           <div className="flex shrink-0 items-center justify-end gap-2">
                             <div className="flex max-w-[470px] flex-wrap items-center justify-end gap-2">
@@ -2014,9 +2852,12 @@ export function PrototypeOrdersPage() {
                                               ),
                                             }
                                           : paymentEntry,
-                                      ),
+                                        ),
                                     }))}
                                   />
+                                  <span className="min-w-[86px] text-right text-[11px] font-medium text-fg-subtle">
+                                    Left: {Math.max(0, Number(currentCreditByAgentId.get(entry.id) ?? entry.credit ?? 0) - Number(amount || 0)).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                                  </span>
                                   <button
                                     type="button"
                                     onClick={() => setComposer((current) => ({
@@ -2060,10 +2901,10 @@ export function PrototypeOrdersPage() {
 
                   <section className="rounded-[18px] border border-border px-4 py-4">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Settlement Summary</div>
-                    <div className="mt-4 grid grid-cols-6 gap-x-5 gap-y-4 text-[12px]">
-                      <div><div className="text-fg-subtle">Order Total</div><div className="mt-1 text-[16px] font-semibold text-amber-600">{Number(selectedOrder?.grand_total || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
-                      <div><div className="text-fg-subtle">Paid</div><div className="mt-1 text-[16px] font-semibold text-sky-600">{Number(selectedOrder?.paid_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
-                      <div><div className="text-fg-subtle">Order Due</div><div className="mt-1 text-[16px] font-semibold text-amber-600">{Number(selectedOrder?.due_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
+                    <div className="mt-4 grid grid-cols-7 gap-x-5 gap-y-4 text-[12px]">
+                      <div><div className="text-fg-subtle">Subtotal</div><div className="mt-1 text-[16px] font-semibold text-amber-600">{composerTotals.subtotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
+                      <div><div className="text-fg-subtle">Paid</div><div className="mt-1 text-[16px] font-semibold text-sky-600">{composerTotals.paidAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
+                      <div><div className="text-fg-subtle">Order Due</div><div className="mt-1 text-[16px] font-semibold text-amber-600">{composerTotals.dueAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
                       <div>
                         <div className="text-fg-subtle">Shipping</div>
                         <Input
@@ -2074,8 +2915,18 @@ export function PrototypeOrdersPage() {
                           placeholder="0"
                         />
                       </div>
-                      <div><div className="text-fg-subtle">Grand Total</div><div className="mt-1 text-[16px] font-semibold text-amber-600">{Number(selectedOrder?.grand_total || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
-                      <div><div className="text-fg-subtle">Agents</div><div className="mt-1 text-[16px] font-semibold">{composer.paymentBy.length}</div></div>
+                      <div>
+                        <div className="text-fg-subtle">Discount</div>
+                        <Input
+                          compact
+                          value={composer.discount}
+                          onChange={(event) => setComposer((current) => ({ ...current, discount: event.target.value }))}
+                          className="mt-1 h-8 w-full min-w-[84px] text-[13px] font-semibold text-emerald-600"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div><div className="text-fg-subtle">Grand Total</div><div className="mt-1 text-[16px] font-semibold text-amber-600">{composerTotals.grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
+                      <div><div className="text-fg-subtle">CTNs / PCS</div><div className="mt-1 text-[16px] font-semibold">{composerTotals.totalCtns} / {composerTotals.totalPcs}</div></div>
                     </div>
                   </section>
                 </div>
@@ -2092,13 +2943,54 @@ export function PrototypeOrdersPage() {
                       />
                     </label>
                     <div className="flex flex-wrap justify-end gap-3">
-                      <Button variant="secondary">Save as Draft</Button>
-                      <Button variant="secondary">View Order Details -&gt;</Button>
-                      <Button variant="primary">{selectedOrder ? "Save Changes" : "Save Order"}</Button>
+                      <Button variant="secondary" onClick={requestComposerClose}>Cancel</Button>
+                      <Button variant="secondary" onClick={() => { void persistComposerOrder("draft"); }} disabled={savingOrder}>Save as Draft</Button>
+                      <Button variant="primary" onClick={() => { void persistComposerOrder("saved"); }} disabled={savingOrder}>{savingOrder ? "Saving..." : selectedOrder ? "Save Changes" : "Save Order"}</Button>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {composerCloseConfirmOpen ? (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/45 p-4" onClick={() => setComposerCloseConfirmOpen(false)}>
+          <div className="w-full max-w-md rounded-[24px] border border-border bg-bg-card p-5 shadow-[0_30px_90px_rgba(15,23,42,0.24)]" onClick={(event) => event.stopPropagation()}>
+            <div className="space-y-1 border-b border-border pb-4">
+              <div className="text-[22px] font-semibold text-fg">Unsaved Order Changes</div>
+              <div className="text-[13px] text-fg-subtle">You have unsaved changes in this order. Save them before closing, or discard them and exit.</div>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setComposerCloseConfirmOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="button" variant="secondary" onClick={closeComposerImmediately}>
+                Discard Changes
+              </Button>
+              <Button type="button" variant="primary" onClick={() => { void persistComposerOrder("saved"); }} disabled={savingOrder}>
+                {savingOrder ? "Saving..." : selectedOrder ? "Save Changes" : "Save Order"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingDeleteOrder ? (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/45 p-4" onClick={() => setPendingDeleteOrder(null)}>
+          <div className="w-full max-w-md rounded-[24px] border border-border bg-bg-card p-5 shadow-[0_30px_90px_rgba(15,23,42,0.24)]" onClick={(event) => event.stopPropagation()}>
+            <div className="space-y-1 border-b border-border pb-4">
+              <div className="text-[22px] font-semibold text-fg">Move Order to Recycle Bin</div>
+              <div className="text-[13px] text-fg-subtle">Order <span className="font-semibold text-fg">{pendingDeleteOrder.order_number}</span> will be removed from active orders and moved into Recycle Bin.</div>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setPendingDeleteOrder(null)}>
+                Cancel
+              </Button>
+              <Button type="button" variant="primary" className="bg-rose-600 hover:bg-rose-700" onClick={() => { void deletePersistedOrder(pendingDeleteOrder); }}>
+                Move to Recycle Bin
+              </Button>
             </div>
           </div>
         </div>
