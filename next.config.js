@@ -1,7 +1,6 @@
-const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
-
-/** @type {(phase: string) => import('next').NextConfig} */
-module.exports = (phase) => ({
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
-  distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next" : ".next-build",
-});
+};
+
+module.exports = nextConfig;
