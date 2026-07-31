@@ -1,5 +1,10 @@
 import "server-only";
+import dns from "node:dns";
 import { MongoClient, ServerApiVersion, type Db } from "mongodb";
+
+if (process.env.NODE_ENV === "development") {
+  dns.setServers(["1.1.1.1", "8.8.8.8"]);
+}
 
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB_NAME || "mahant";

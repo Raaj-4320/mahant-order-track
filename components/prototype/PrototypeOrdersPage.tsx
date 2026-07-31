@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Copy, Download, Eye, Filter, GripVertical, List, Moon, Plus, Search, SquarePen, Sun, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, Filter, GripVertical, List, Moon, Plus, Search, SquarePen, Sun, Trash2, Upload, X } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -61,6 +61,12 @@ const getSavedOrderDueAmount = (order: PrototypeOrder) => {
   if (explicit > 0 || textValue(order.due_amount).trim()) return explicit;
   return Math.max(0, getSavedOrderGrandTotal(order) - getSavedOrderPaidAmount(order));
 };
+
+const orderHasSetLoadingDate = (order: PrototypeOrder) =>
+  (order.order_products_json || []).some((line) => {
+    const effectiveDate = textValue(getEffectiveLoadingDate(line, order.master_loading_date)).trim();
+    return Boolean(effectiveDate) && isValidLoadingDate(effectiveDate);
+  });
 
 const getOrderPaymentBreakdown = (order: PrototypeOrder, paymentAgentNameById?: Map<string, string>) => {
   const paidByAgent = new Map<string, number>();
@@ -326,6 +332,7 @@ export function PrototypeOrdersPage() {
   const [initialComposerSnapshot, setInitialComposerSnapshot] = useState("");
   const [orderContextMenu, setOrderContextMenu] = useState<{ order: PrototypeOrder; x: number; y: number } | null>(null);
   const [lineLoadingDateModal, setLineLoadingDateModal] = useState<LineLoadingDateModalState | null>(null);
+  const [orderLineIndexes, setOrderLineIndexes] = useState<Record<string, number>>({});
   const orderPickerRef = useRef<HTMLDivElement | null>(null);
   const filterRef = useRef<HTMLDivElement | null>(null);
   const paymentPickerRef = useRef<HTMLDivElement | null>(null);
@@ -345,6 +352,13 @@ export function PrototypeOrdersPage() {
   const deferredQuery = useDeferredValue(query);
   const deferredPaymentQuery = useDeferredValue(paymentQuery);
   const deferredWechatId = useDeferredValue(composer.wechatId);
+
+  const setVisibleOrderLineIndex = (orderId: string, nextIndex: number) => {
+    setOrderLineIndexes((current) => ({
+      ...current,
+      [orderId]: nextIndex,
+    }));
+  };
 
   const buildComposerSnapshot = (value: typeof composer) => JSON.stringify({
     date: value.date,
@@ -616,7 +630,7 @@ export function PrototypeOrdersPage() {
       if (mode === "payment-check" && !order.payment_agent_allocations_json?.length) return false;
       if (filters.status !== "all" && status !== filters.status) return false;
       const lines = order.order_products_json || [];
-      const hasLoadingDate = lines.some((line, index) => Boolean(getLineLoadingDateSummary(line, order.master_loading_date, index)));
+      const hasLoadingDate = orderHasSetLoadingDate(order);
       if (filters.loadingDate === "set" && !hasLoadingDate) return false;
       if (filters.loadingDate === "unset" && hasLoadingDate) return false;
       const hasPaymentAgent = Boolean(order.payment_agent_allocations_json?.length);
@@ -1778,9 +1792,10 @@ export function PrototypeOrdersPage() {
 
               <div className="space-y-2 pt-2">
                 {visibleOrders.map((order) => {
-                  const firstLine = getFirstLine(order);
                   const lines = order.order_products_json || [];
-                  const hasLoadingDate = lines.some((line, index) => Boolean(getLineLoadingDateSummary(line, order.master_loading_date, index)));
+                  const selectedLineIndex = Math.min(Math.max(orderLineIndexes[order.order_id] || 0, 0), Math.max(lines.length - 1, 0));
+                  const currentLine = lines[selectedLineIndex] || getFirstLine(order);
+                  const hasLoadingDate = orderHasSetLoadingDate(order);
                   const paidBy =
                     (order.payment_agent_allocations_json || [])
                       .map((entry) => getPaymentAgentDisplayName(entry))
@@ -1828,21 +1843,52 @@ export function PrototypeOrdersPage() {
                         </div>
                         <div className="min-w-0 px-0.5 py-1.5">
                           <div className="mx-auto grid h-[74px] w-[74px] place-items-center overflow-hidden rounded-lg border border-border bg-bg-subtle">
-                            {textValue(firstLine?.product_photo_url) ? (
-                              <img src={getOptimizedPrototypeImageUrl(firstLine?.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                            {textValue(currentLine?.product_photo_url) ? (
+                              <img src={getOptimizedPrototypeImageUrl(currentLine?.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
                             ) : (
                               <span className="text-[10px] text-fg-subtle">-</span>
                             )}
                           </div>
                         </div>
                         <div className="min-w-0 px-1 py-1.5 text-center">
-                          <div className="text-[14px] font-semibold leading-tight text-fg">{firstLine?.marka || "-"}</div>
-                          <div className="mt-1 text-[12px] leading-tight text-fg-subtle">{[firstLine?.detail1, firstLine?.detail2, firstLine?.detail3].filter(Boolean).join(" | ") || "-"}</div>
+                          <div className="text-[14px] font-semibold leading-tight text-fg">{currentLine?.marka || "-"}</div>
+                          <div className="mt-1 text-[12px] leading-tight text-fg-subtle">{[currentLine?.detail1, currentLine?.detail2, currentLine?.detail3].filter(Boolean).join(" | ") || "-"}</div>
+                          {lines.length > 1 ? (
+                            <div className="mt-2 flex items-center justify-center gap-2" onClick={(event) => event.stopPropagation()}>
+                              <button
+                                type="button"
+                                aria-label="Show previous product line"
+                                disabled={selectedLineIndex === 0}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setVisibleOrderLineIndex(order.order_id, selectedLineIndex - 1);
+                                }}
+                                className="grid h-6 w-6 place-items-center rounded-md border border-border bg-bg-card text-fg transition-colors hover:bg-bg-subtle disabled:cursor-not-allowed disabled:opacity-35"
+                              >
+                                <ChevronLeft size={12} />
+                              </button>
+                              <span className="min-w-[34px] text-center text-[11px] font-semibold tabular-nums text-fg-subtle">
+                                {selectedLineIndex + 1}/{lines.length}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Show next product line"
+                                disabled={selectedLineIndex >= lines.length - 1}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setVisibleOrderLineIndex(order.order_id, selectedLineIndex + 1);
+                                }}
+                                className="grid h-6 w-6 place-items-center rounded-md border border-border bg-bg-card text-fg transition-colors hover:bg-bg-subtle disabled:cursor-not-allowed disabled:opacity-35"
+                              >
+                                <ChevronRight size={12} />
+                              </button>
+                            </div>
+                          ) : null}
                         </div>
-                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.ctns || "0"}</div>
-                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.pcs_per_ctn || "0"}</div>
-                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.total_pcs || "0"}</div>
-                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{firstLine?.rate_per_pcs || "0"}</div>
+                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{currentLine?.ctns || "0"}</div>
+                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{currentLine?.pcs_per_ctn || "0"}</div>
+                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{currentLine?.total_pcs || "0"}</div>
+                        <div className="px-1 py-1.5 text-center text-[14px] font-semibold">{currentLine?.rate_per_pcs || "0"}</div>
                         <div className="group relative px-1 py-1.5 text-center">
                           <div className="text-[15px] font-bold text-emerald-700">{formatMoney(order.grand_total || 0)}</div>
                           {Number(order.due_amount || 0) > 0 ? (
@@ -1850,8 +1896,8 @@ export function PrototypeOrdersPage() {
                           ) : null}
                                   <OrderAmountHoverSummary order={order} paymentAgentNameById={paymentAgentNameById} />
                         </div>
-                        <div className={`px-1 py-1.5 text-center text-[13.5px] font-semibold ${firstLine?.customer_name ? "text-fg" : "text-[var(--danger)]"}`}>
-                          {firstLine?.customer_name || "Not Set"}
+                        <div className={`px-1 py-1.5 text-center text-[13.5px] font-semibold ${currentLine?.customer_name ? "text-fg" : "text-[var(--danger)]"}`}>
+                          {currentLine?.customer_name || "Not Set"}
                         </div>
                         <div
                           className="px-1 py-1.5 text-center"
@@ -1864,18 +1910,18 @@ export function PrototypeOrdersPage() {
                             openLineLoadingDateModal(order);
                           }}
                         >
-                          {firstLine ? (
+                          {currentLine ? (
                             <div className="mb-1 truncate text-[11px] font-medium text-fg-subtle">
-                              {getLineLoadingDateSummary(firstLine, order.master_loading_date, 0) || "Not Set"}
+                              {getLineLoadingDateSummary(currentLine, order.master_loading_date, selectedLineIndex) || "Not Set"}
                             </div>
                           ) : null}
                           <LoadingDateControl
                             compact
-                            value={getEffectiveLoadingDate(firstLine, order.master_loading_date)}
+                            value={getEffectiveLoadingDate(currentLine, order.master_loading_date)}
                             displayLabel="Set date"
-                            onChange={(next) => { void saveInlineLineLoadingDate(order, 0, next || ""); }}
+                            onChange={(next) => { void saveInlineLineLoadingDate(order, selectedLineIndex, next || ""); }}
                             buttonClassName={`${
-                              getEffectiveLoadingDate(firstLine, order.master_loading_date)
+                              getEffectiveLoadingDate(currentLine, order.master_loading_date)
                                 ? "border-emerald-300 bg-emerald-100/80 text-emerald-700"
                                 : "border-border bg-white text-fg-subtle"
                             }`}
@@ -1924,64 +1970,6 @@ export function PrototypeOrdersPage() {
                           </button>
                         </div>
                       </div>
-
-                      {lines.length > 1 ? (
-                        <div className="border-t border-border bg-bg-subtle/20">
-                          {lines.slice(1).map((line, lineOffset) => (
-                            <div
-                              key={line.line_id}
-                              className={`grid items-center border-b border-border/70 text-[13px] text-fg-subtle last:border-b-0 ${
-                                getLineLoadingDateSummary(line, order.master_loading_date, lineOffset + 1) ? "bg-emerald-50/65 dark:bg-emerald-500/10" : ""
-                              }`}
-                              style={{ gridTemplateColumns: orderGridTemplate }}
-                            >
-                              <div className="px-1 py-1.5 text-center text-fg-muted">↳ {order.order_number}</div>
-                              <div className={`px-1 py-1.5 text-center font-medium ${order.wechat_id ? "text-fg" : "text-[var(--danger)]"}`}>{order.wechat_id || "Not Set"}</div>
-                              <div className="px-0.5 py-1.5">
-                                <div className="mx-auto grid h-[74px] w-[74px] place-items-center overflow-hidden rounded-lg border border-border bg-bg-card">
-                                  {textValue(line.product_photo_url) ? <img src={getOptimizedPrototypeImageUrl(line.product_photo_url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" /> : <span className="text-[10px]">-</span>}
-                                </div>
-                              </div>
-                              <div className="px-1 py-1.5 text-center">
-                                <div className="font-semibold leading-tight text-fg">{line.marka || "-"}</div>
-                                <div className="mt-1 text-[12px] leading-tight">{[line.detail1, line.detail2, line.detail3].filter(Boolean).join(" | ") || "-"}</div>
-                              </div>
-                              <div className="px-1 py-1.5 text-center font-semibold">{line.ctns || "0"}</div>
-                              <div className="px-1 py-1.5 text-center font-semibold">{line.pcs_per_ctn || "0"}</div>
-                              <div className="px-1 py-1.5 text-center font-semibold">{line.total_pcs || "0"}</div>
-                              <div className="px-1 py-1.5 text-center font-semibold">{line.rate_per_pcs || "0"}</div>
-                              <div className="px-1 py-1.5 text-center font-semibold text-emerald-700">{Number(line.line_amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div>
-                              <div className="px-1 py-1.5 text-center font-medium">{line.customer_name || "Not Set"}</div>
-                              <div
-                                className="px-1 py-1.5 text-center"
-                                onContextMenu={(event) => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                  openLineLoadingDateModal(order);
-                                }}
-                              >
-                                <div className="mb-1 truncate text-[11px] font-medium text-fg-subtle">
-                                  {getLineLoadingDateSummary(line, order.master_loading_date, lineOffset + 1) || "Not Set"}
-                                </div>
-                                <LoadingDateControl
-                                  compact
-                                  value={getEffectiveLoadingDate(line, order.master_loading_date)}
-                                  displayLabel="Set date"
-                                  onChange={(next) => { void saveInlineLineLoadingDate(order, lineOffset + 1, next || ""); }}
-                                  buttonClassName={`${
-                                    getEffectiveLoadingDate(line, order.master_loading_date)
-                                      ? "border-emerald-300 bg-emerald-100/80 text-emerald-700"
-                                      : "border-border bg-white text-fg-subtle"
-                                  }`}
-                                  portalWidth={260}
-                                />
-                              </div>
-                              <div className="px-1 py-1.5 text-center font-medium leading-tight">{paidBy}</div>
-                              <div />
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
                     </div>
                   );
                 })}
@@ -1991,6 +1979,7 @@ export function PrototypeOrdersPage() {
                     No orders match the current prototype filters.
                   </div>
                 ) : null}
+
               </div>
             </div>
           </div>
