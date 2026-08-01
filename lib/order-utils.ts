@@ -140,7 +140,9 @@ export const getLineAllocatedCtns = (
   lineIndex = 0,
 ) =>
   roundAllocationValue(
-    getCanonicalLoadingAllocations(line, lineIndex).reduce((sum, allocation) => sum + toFiniteNumber(allocation.ctns), 0),
+    getCanonicalLoadingAllocations(line, lineIndex)
+      .filter((allocation) => Boolean(normalizeAllocationDate(allocation.loading_date)))
+      .reduce((sum, allocation) => sum + toFiniteNumber(allocation.ctns), 0),
   );
 
 export const getLineRemainingCtns = (
@@ -312,7 +314,7 @@ export const getLineAllocationSlices = (
     ctns: toFiniteNumber(allocation.ctns),
     note: textValue(allocation.note).trim(),
     isRemaining: false,
-  })).filter((allocation) => allocation.ctns > 0);
+  })).filter((allocation) => allocation.ctns > 0 && Boolean(allocation.loading_date));
   const remaining = getLineRemainingCtns(line, lineIndex);
   if (remaining > 0) {
     allocations.push({

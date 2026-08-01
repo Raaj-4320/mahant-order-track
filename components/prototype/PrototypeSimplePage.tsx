@@ -35,9 +35,9 @@ export function PrototypeSimplePage({
 
         <section className="card rounded-[24px] p-6 shadow-[0_16px_36px_rgba(15,23,42,0.06)]">
           <div className="rounded-[20px] border border-dashed border-border bg-bg-subtle/30 px-6 py-14 text-center">
-            <div className="text-lg font-semibold text-fg">Static Prototype Placeholder</div>
+            <div className="text-lg font-semibold text-fg">Coming Soon</div>
             <div className="mt-2 text-sm text-fg-subtle">
-              This route is preserved visually in the prototype, but all live services, authentication, and write actions have been removed.
+              This section is not available yet.
             </div>
           </div>
         </section>

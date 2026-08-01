@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RotateCcw, Search, Trash2 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { textValue } from "@/lib/order-utils";
 
@@ -18,6 +19,10 @@ type RecycledOrderRecord = {
     order_products_json?: Array<{ marka?: string | number | null; customer_name?: string | number | null }>;
   };
 };
+
+type RecycleConfirmState =
+  | { type: "restore"; entry: RecycledOrderRecord; title: string; message: string }
+  | { type: "delete"; entry: RecycledOrderRecord; title: string; message: string };
 
 const loadRecycledOrders = async () => {
   const response = await fetch("/api/recycle-bin/orders");
@@ -49,6 +54,8 @@ export default function RecycleBinPage() {
   const [orders, setOrders] = useState<RecycledOrderRecord[]>([]);
   const [loadingMessage, setLoadingMessage] = useState("Loading recycled orders...");
   const [errorMessage, setErrorMessage] = useState("");
+  const [confirmDialog, setConfirmDialog] = useState<RecycleConfirmState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,6 +85,24 @@ export default function RecycleBinPage() {
       entry.order.order_products_json?.map((line) => `${textValue(line.marka)} ${textValue(line.customer_name)}`).join(" "),
     ].join(" ").toLowerCase().includes(normalizedQuery);
   });
+
+  const confirmRecycleAction = async () => {
+    if (!confirmDialog || confirmBusy) return;
+    setConfirmBusy(true);
+    try {
+      if (confirmDialog.type === "restore") {
+        await restoreOrder(confirmDialog.entry.order_id);
+      } else {
+        await permanentlyDeleteOrder(confirmDialog.entry.order_id);
+      }
+      setOrders((current) => current.filter((order) => order.order_id !== confirmDialog.entry.order_id));
+      setConfirmDialog(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : confirmDialog.type === "restore" ? "Unable to restore order." : "Unable to permanently delete recycled order.");
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
 
   return (
     <PageShell title="Recycle Bin">
@@ -127,12 +152,12 @@ export default function RecycleBinPage() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => {
-                              if (!window.confirm(`Restore order ${entry.order.order_number}?`)) return;
-                              void restoreOrder(entry.order_id)
-                                .then(() => setOrders((current) => current.filter((order) => order.order_id !== entry.order_id)))
-                                .catch((error) => setErrorMessage(error instanceof Error ? error.message : "Unable to restore order."));
-                            }}
+                            onClick={() => setConfirmDialog({
+                              type: "restore",
+                              entry,
+                              title: "Restore Order",
+                              message: `Restore order ${entry.order.order_number}?`,
+                            })}
                           >
                             <RotateCcw size={13} />
                             Restore
@@ -140,12 +165,12 @@ export default function RecycleBinPage() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => {
-                              if (!window.confirm(`Permanently delete recycled order ${entry.order.order_number}?`)) return;
-                              void permanentlyDeleteOrder(entry.order_id)
-                                .then(() => setOrders((current) => current.filter((order) => order.order_id !== entry.order_id)))
-                                .catch((error) => setErrorMessage(error instanceof Error ? error.message : "Unable to permanently delete recycled order."));
-                            }}
+                            onClick={() => setConfirmDialog({
+                              type: "delete",
+                              entry,
+                              title: "Permanently Delete Order",
+                              message: `Permanently delete recycled order ${entry.order.order_number}? This cannot be undone.`,
+                            })}
                           >
                             <Trash2 size={13} />
                             Delete
@@ -163,6 +188,17 @@ export default function RecycleBinPage() {
           </div>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmDialog)}
+        title={confirmDialog?.title || ""}
+        message={confirmDialog?.message || ""}
+        confirmLabel={confirmDialog?.type === "restore" ? "Restore" : "Delete"}
+        destructive={confirmDialog?.type === "delete"}
+        busy={confirmBusy}
+        onCancel={() => setConfirmDialog(null)}
+        onConfirm={() => { void confirmRecycleAction(); }}
+      />
     </PageShell>
   );
 }

@@ -26,6 +26,7 @@ import {
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { MainLoadingCircle } from "@/components/ui/MainLoadingCircle";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import {
@@ -39,14 +40,21 @@ import {
   getOrderSeriesLabel,
   textValue,
 } from "@/lib/order-utils";
+import {
+  calculateOrderGrandTotal,
+  calculateOrderPaidAmount,
+  calculateOrderPaymentSummary,
+  calculatePaymentGroupTotal,
+} from "@/lib/payment-domain";
 import { loadRecords } from "./localApi";
 import {
   type PrototypeCustomer,
   type PrototypeOrder,
+  type PrototypeOrderPaymentGroup,
   type PrototypePaymentAgent,
   type PrototypePaymentAgentPayment,
   type PrototypeProduct,
-} from "./staticData";
+} from "./liveData";
 
 type DashboardTab = "loading-list" | "analytics" | "calendar";
 type LoadingStatus = "fully_loaded" | "partially_loaded" | "not_loaded";
@@ -437,21 +445,49 @@ const getFirstImage = (order: PrototypeOrder) => {
   return textValue(line?.product_photo_url || line?.dimension_photo_url);
 };
 
-const getPaymentAgentId = (allocation: {
-  payment_agent_id?: unknown;
-  payment_by?: unknown;
-}) => textValue(allocation.payment_agent_id || allocation.payment_by).trim();
+const parseJsonArray = (value: string) => {
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const getOrderPaymentGroups = (order: Partial<Pick<PrototypeOrder, "payment_agent_payment_groups_json">>): PrototypeOrderPaymentGroup[] => {
+  const groups = order.payment_agent_payment_groups_json as unknown;
+  const parsedGroups = Array.isArray(groups)
+    ? groups
+    : typeof groups === "string" && groups.trim()
+      ? parseJsonArray(groups)
+      : [];
+  if (!Array.isArray(parsedGroups)) return [];
+  return parsedGroups.map((group) => {
+    const source = group as { payment_group_id?: string; payment_agent_id?: string; payment_events?: unknown; events?: unknown };
+    const rawEvents = source.payment_events ?? source.events ?? [];
+    const paymentEvents = Array.isArray(rawEvents)
+      ? rawEvents
+      : typeof rawEvents === "string" && rawEvents.trim()
+        ? parseJsonArray(rawEvents)
+        : [];
+    return {
+      ...source,
+      schema_version: 1,
+      payment_group_id: textValue(source.payment_group_id),
+      payment_agent_id: textValue(source.payment_agent_id),
+      payment_events: Array.isArray(paymentEvents) ? paymentEvents : [],
+    };
+  });
+};
 
 const getPaymentAgentNames = (
   order: PrototypeOrder,
   agentNameMap: Map<string, string>,
 ) => {
-  const names = (order.payment_agent_allocations_json || [])
+  const names = getOrderPaymentGroups(order)
     .map((entry) => {
-      const agentId = getPaymentAgentId(entry);
-      return textValue(entry.payment_agent_name).trim()
-        || agentNameMap.get(agentId)
-        || textValue(entry.payment_by).trim();
+      const agentId = textValue(entry.payment_agent_id).trim();
+      return agentNameMap.get(agentId) || agentId;
     })
     .filter(Boolean);
   return Array.from(new Set(names));
@@ -495,23 +531,9 @@ const getLineProductIdentity = (
   };
 };
 
-const getOrderGrandTotal = (order: PrototypeOrder) => {
-  const explicit = parseNumber(order.grand_total);
-  if (explicit > 0 || textValue(order.grand_total).trim()) return explicit;
-  const subtotal = parseNumber(order.subtotal)
-    || (order.order_products_json || []).reduce((sum, line) => sum + getLineAmount(line), 0);
-  const shipping = parseNumber(order.shipping_price);
-  const discount = parseNumber(order.discount);
-  return Math.max(0, subtotal + shipping - discount);
-};
-
-const getOrderPaidAmount = (order: PrototypeOrder) => parseNumber(order.paid_amount);
-
-const getOrderDueAmount = (order: PrototypeOrder) => {
-  const explicit = parseNumber(order.due_amount);
-  if (explicit > 0 || textValue(order.due_amount).trim()) return explicit;
-  return Math.max(0, getOrderGrandTotal(order) - getOrderPaidAmount(order));
-};
+const getOrderGrandTotal = (order: PrototypeOrder) => calculateOrderGrandTotal(order);
+const getOrderPaidAmount = (order: PrototypeOrder) => calculateOrderPaidAmount(getOrderPaymentGroups(order));
+const getOrderDueAmount = (order: PrototypeOrder) => calculateOrderPaymentSummary(order).dueAmount;
 
 const getOrderTotalCtns = (order: PrototypeOrder) => {
   const explicit = parseNumber(order.total_ctns);
@@ -1824,7 +1846,7 @@ export function PrototypeDashboardPage() {
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [calendarDetailQuery, setCalendarDetailQuery] = useState("");
-  const [loadingMessage, setLoadingMessage] = useState("Loading live MongoDB dashboard data...");
+  const [loadingMessage, setLoadingMessage] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const deferredListQuery = useDeferredValue(listQuery);
 
@@ -1850,7 +1872,7 @@ export function PrototypeDashboardPage() {
       .catch((error) => {
         if (cancelled) return;
         setLoadingMessage("");
-        setErrorMessage(error instanceof Error ? error.message : "Unable to load live dashboard data.");
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load dashboard data.");
       });
     return () => {
       cancelled = true;
@@ -1925,7 +1947,7 @@ export function PrototypeDashboardPage() {
           new Set((order.order_products_json || []).map((line) => textValue(line.product_ref).trim()).filter(Boolean)),
         );
         const paymentAgentIds = Array.from(
-          new Set((order.payment_agent_allocations_json || []).map((allocation) => getPaymentAgentId(allocation)).filter(Boolean)),
+          new Set(getOrderPaymentGroups(order).map((group) => textValue(group.payment_agent_id).trim()).filter(Boolean)),
         );
         const paymentAgentNames = getPaymentAgentNames(order, agentNameMap);
 
@@ -2036,7 +2058,7 @@ export function PrototypeDashboardPage() {
     return filteredOrders.flatMap((order) => {
       const series = getOrderSeriesLabel(order) || "Unseriesed";
       const paymentAgentIds = Array.from(
-        new Set((order.payment_agent_allocations_json || []).map((allocation) => getPaymentAgentId(allocation)).filter(Boolean)),
+        new Set(getOrderPaymentGroups(order).map((group) => textValue(group.payment_agent_id).trim()).filter(Boolean)),
       );
       const paymentAgentNames = getPaymentAgentNames(order, agentNameMap);
 
@@ -2094,10 +2116,10 @@ export function PrototypeDashboardPage() {
       .filter(Boolean)
       .map((agentId) => {
         const agentName = agentNameMap.get(agentId) || "Unnamed Agent";
-        const orderAllocations = filteredOrders.flatMap((order) =>
-          (order.payment_agent_allocations_json || [])
-            .filter((allocation) => getPaymentAgentId(allocation) === agentId)
-            .map((allocation) => ({ order, allocation })),
+        const orderGroups = filteredOrders.flatMap((order) =>
+          getOrderPaymentGroups(order)
+            .filter((group) => group.payment_agent_id === agentId)
+            .map((group) => ({ order, group })),
         );
         const payments = (paymentRecordsByAgent.get(agentId) || []).filter((payment) => {
           if (filters.dateFrom && textValue(payment.event_date).trim() && textValue(payment.event_date).trim() < filters.dateFrom) return false;
@@ -2105,22 +2127,14 @@ export function PrototypeDashboardPage() {
           return true;
         });
         const totalAdvance = payments.reduce((sum, payment) => sum + parseNumber(payment.amount), 0);
-        const totalCreditUsed = orderAllocations.reduce(
-          (sum, { allocation }) => sum + parseNumber(allocation.credit_used),
+        const totalCreditUsed = orderGroups.reduce(
+          (sum, { group }) => sum + calculatePaymentGroupTotal(group),
           0,
         );
-        const totalOrderValue = orderAllocations.reduce((sum, { order }) => sum + getOrderGrandTotal(order), 0);
-        const duePending = orderAllocations.reduce((sum, { allocation }) => {
-          const allocatedAmount =
-            parseNumber(allocation.assigned_amount)
-            || parseNumber(allocation.payable_after_credit)
-            || parseNumber(allocation.credit_used)
-            || parseNumber(allocation.paid_now);
-          const paidAmount = parseNumber(allocation.paid_now);
-          return sum + Math.max(0, allocatedAmount - paidAmount);
-        }, 0);
-        const availableCredit = Math.max(0, totalAdvance - totalCreditUsed);
-        const ordersCount = new Set(orderAllocations.map(({ order }) => textValue(order.order_id).trim())).size;
+        const totalOrderValue = orderGroups.reduce((sum, { order }) => sum + getOrderGrandTotal(order), 0);
+        const availableCredit = Math.max(totalAdvance - totalCreditUsed, 0);
+        const duePending = Math.max(totalCreditUsed - totalAdvance, 0);
+        const ordersCount = new Set(orderGroups.map(({ order }) => textValue(order.order_id).trim())).size;
 
         return {
           agentId,
@@ -2137,9 +2151,9 @@ export function PrototypeDashboardPage() {
       .filter((metric) =>
         filters.paymentAgent !== "all"
           ? metric.agentId === filters.paymentAgent
-          : metric.ordersCount > 0 || metric.totalAdvance > 0 || metric.totalCreditUsed > 0 || metric.availableCredit > 0,
+          : metric.ordersCount > 0 || metric.totalAdvance > 0 || metric.totalCreditUsed > 0 || metric.availableCredit > 0 || metric.duePending > 0,
       )
-      .sort((left, right) => right.availableCredit - left.availableCredit);
+      .sort((left, right) => right.duePending - left.duePending || right.availableCredit - left.availableCredit);
   }, [agentNameMap, filteredOrders, filteredSummaries, filters.dateFrom, filters.dateTo, filters.paymentAgent, paymentAgents, paymentRecordsByAgent]);
 
   const analyticsModel = useMemo(() => {
@@ -2536,10 +2550,17 @@ export function PrototypeDashboardPage() {
       : null,
   ].filter(Boolean) as Array<{ key: keyof DashboardFilters; label: string }>;
 
+  if (loadingMessage) {
+    return (
+      <PageShell title="Dashboard">
+        <MainLoadingCircle />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell title="Dashboard">
       <div className="space-y-4 p-6">
-        {loadingMessage ? <div className="card px-4 py-3 text-[13px] text-fg-subtle">{loadingMessage}</div> : null}
         {errorMessage ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-medium text-rose-700">
             {errorMessage}
@@ -3000,7 +3021,7 @@ export function PrototypeDashboardPage() {
               <AnalyticsCard title="Weekly Business Performance" subtitle="Weekly order value as bars and order count as a line across the latest available calendar weeks.">
                 <WeeklyBusinessChart data={analyticsModel.weeklyBusinessPerformance} />
               </AnalyticsCard>
-              <AnalyticsCard title="Paid vs Due" subtitle="Settlement exposure across the current filter scope.">
+              <AnalyticsCard title="Paid vs Due" subtitle="Payment exposure across the current filter scope.">
                 <DonutChart
                   data={[
                     { key: "paid", label: "Paid", value: analyticsModel.kpis.paidAmount, color: "#0284c7" },
@@ -3074,7 +3095,7 @@ export function PrototypeDashboardPage() {
                     color: row.risk === "High Exposure" ? "#dc2626" : row.risk === "Monitor" ? "#f59e0b" : "#16a34a",
                     title: `${row.label}
 Advance payments: ${formatAmount(row.advancePayments)}
-Credit used: ${formatAmount(row.creditUsed)}
+Order payments: ${formatAmount(row.creditUsed)}
 Available credit: ${formatAmount(row.availableCredit)}
 Due / pending: ${formatAmount(row.duePending)}
 Orders: ${formatWhole(row.ordersCount)}

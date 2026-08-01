@@ -5,9 +5,10 @@ import { ArrowUpRight, Download, Pencil, Plus, Search, Trash2, X } from "lucide-
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { MainLoadingCircle } from "@/components/ui/MainLoadingCircle";
 import { Select } from "@/components/ui/Select";
 import { getOrderSeriesLabel, textValue } from "@/lib/order-utils";
-import { type PrototypeOrder, type PrototypeProduct } from "./staticData";
+import { type PrototypeOrder, type PrototypeProduct } from "./liveData";
 import { createRecord, deleteRecord, loadRecords, updateRecord } from "./localApi";
 
 type ProductUsageOrder = {
@@ -90,7 +91,7 @@ export function PrototypeProductsPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortBy, setSortBy] = useState("value");
-  const [loadingMessage, setLoadingMessage] = useState("Loading live product analytics...");
+  const [loadingMessage, setLoadingMessage] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<ProductRow | null>(null);
   const [editorState, setEditorState] = useState<ProductEditorState | null>(null);
@@ -113,7 +114,7 @@ export function PrototypeProductsPage() {
       .catch((error) => {
         if (cancelled) return;
         setLoadingMessage("");
-        setErrorMessage(error instanceof Error ? error.message : "Unable to load live product analytics.");
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load product analytics.");
       });
     return () => {
       cancelled = true;
@@ -282,14 +283,17 @@ export function PrototypeProductsPage() {
     }
   };
 
+  if (loadingMessage) {
+    return (
+      <PageShell title="Products">
+        <MainLoadingCircle />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell title="Products">
       <div className="mx-auto flex w-full max-w-[1560px] flex-col gap-5 px-5 py-5 xl:px-6">
-        {loadingMessage ? (
-          <div className="rounded-[22px] border border-border bg-bg-card px-5 py-4 text-[13px] font-medium text-fg-muted">
-            {loadingMessage}
-          </div>
-        ) : null}
         {errorMessage ? (
           <div className="rounded-[22px] border border-rose-200 bg-rose-50 px-5 py-4 text-[13px] font-medium text-rose-700">
             {errorMessage}
@@ -388,7 +392,7 @@ export function PrototypeProductsPage() {
             <div className="text-[12px] font-medium uppercase tracking-[0.12em] text-fg-subtle">Live From Orders</div>
           </div>
 
-          {loadingMessage ? null : rows.length === 0 ? (
+          {rows.length === 0 ? (
             <div className="px-5 py-14 text-center">
               <div className="text-[18px] font-semibold text-fg">No products yet</div>
               <div className="mt-2 text-[13px] text-fg-muted">Create the first product to start building product and order analytics.</div>

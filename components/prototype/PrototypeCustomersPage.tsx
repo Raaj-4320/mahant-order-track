@@ -1,24 +1,52 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, Eye, Printer, Search, Trash2, X } from "lucide-react";
+import { Download, Eye, Search, Trash2, X } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { type PrototypeCustomer, type PrototypeOrder } from "./staticData";
+import { MainLoadingCircle } from "@/components/ui/MainLoadingCircle";
+import { type PrototypeCustomer, type PrototypeOrder, type PrototypeOrderPaymentGroup, type PrototypePaymentAgent } from "./liveData";
 import { deleteRecord, loadRecords } from "./localApi";
 
 const textValue = (value: unknown) => (value == null ? "" : String(value));
+const escapeHtml = (value: unknown) =>
+  textValue(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 const firstWechatId = (value: PrototypeCustomer["wechat_ids"]) =>
   Array.isArray(value) ? value[0] || "" : textValue(value).split(" | ")[0] || "";
+const getOrderPaymentGroups = (order: PrototypeOrder) => {
+  const groups = order.payment_agent_payment_groups_json as unknown;
+  if (Array.isArray(groups)) return groups;
+  if (typeof groups !== "string" || !groups.trim()) return [];
+  try {
+    const parsed = JSON.parse(groups);
+    return Array.isArray(parsed) ? parsed as PrototypeOrderPaymentGroup[] : [];
+  } catch {
+    return [];
+  }
+};
+const getOrderPaymentAgentLabel = (order: PrototypeOrder, paymentAgentNameById: Map<string, string>) =>
+  getOrderPaymentGroups(order)
+    .map((group) => {
+      const agentId = textValue(group.payment_agent_id).trim();
+      return paymentAgentNameById.get(agentId) || agentId;
+    })
+    .filter(Boolean)
+    .join(", ") || "Not Paid";
 
 export function PrototypeCustomersPage() {
   const [customers, setCustomers] = useState<PrototypeCustomer[]>([]);
   const [orders, setOrders] = useState<PrototypeOrder[]>([]);
+  const [paymentAgents, setPaymentAgents] = useState<PrototypePaymentAgent[]>([]);
   const [query, setQuery] = useState("");
   const [activeCustomerId, setActiveCustomerId] = useState<string | null>(null);
   const [customerLedgerOpen, setCustomerLedgerOpen] = useState(false);
-  const [loadingMessage, setLoadingMessage] = useState("Loading live customer data...");
+  const [loadingMessage, setLoadingMessage] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
@@ -26,18 +54,20 @@ export function PrototypeCustomersPage() {
     Promise.all([
       loadRecords<PrototypeCustomer>("/api/customers"),
       loadRecords<PrototypeOrder>("/api/orders"),
+      loadRecords<PrototypePaymentAgent>("/api/payment-agents"),
     ])
-      .then(([nextCustomers, nextOrders]) => {
+      .then(([nextCustomers, nextOrders, nextPaymentAgents]) => {
         if (cancelled) return;
         setCustomers(nextCustomers);
         setOrders(nextOrders);
+        setPaymentAgents(nextPaymentAgents);
         setLoadingMessage("");
         setErrorMessage("");
       })
       .catch((error) => {
         if (cancelled) return;
         setLoadingMessage("");
-        setErrorMessage(error instanceof Error ? error.message : "Unable to load live customer data.");
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load customer data.");
       });
     return () => {
       cancelled = true;
@@ -45,6 +75,9 @@ export function PrototypeCustomersPage() {
   }, []);
 
   const summaries = useMemo(() => {
+    const paymentAgentNameById = new Map(
+      paymentAgents.map((agent) => [textValue(agent.agent_id).trim(), textValue(agent.agent_name).trim() || textValue(agent.agent_id).trim()]),
+    );
     return customers.map((customer) => {
       const ledgerRows = orders.flatMap((order) =>
         (order.order_products_json || [])
@@ -60,7 +93,7 @@ export function PrototypeCustomersPage() {
             totalPieces: Number(line.total_pcs || 0),
             pricePerPiece: Number(line.rate_per_pcs || 0),
             totalAmount: Number(line.line_amount || 0),
-            paidBy: order.payment_agent_allocations_json?.[0]?.payment_agent_name || "Not Paid",
+            paidBy: getOrderPaymentAgentLabel(order, paymentAgentNameById),
             loadingDate: line.product_loading_date || order.master_loading_date || "",
             status: order.status,
             productImage: line.product_photo_url || "",
@@ -80,7 +113,7 @@ export function PrototypeCustomersPage() {
         lastOrderImage: textValue(lastRow?.productImage),
       };
     });
-  }, [customers, orders]);
+  }, [customers, orders, paymentAgents]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -114,10 +147,100 @@ export function PrototypeCustomersPage() {
     }
   };
 
+  const downloadCustomerLedger = (summary: NonNullable<typeof activeSummary>) => {
+    const uniqueProducts = new Set(summary.ledgerRows.map((row) => [row.marka, row.details].join("|"))).size;
+    const totalCtns = summary.ledgerRows.reduce((sum, row) => sum + Number(row.totalCtns || 0), 0);
+    const totalPieces = summary.ledgerRows.reduce((sum, row) => sum + Number(row.totalPieces || 0), 0);
+    const rowsHtml = summary.ledgerRows.map((row) => `
+      <tr>
+        <td>${row.productImage ? `<img src="${escapeHtml(row.productImage)}" alt="" />` : "-"}</td>
+        <td>${escapeHtml(row.orderNumber)}</td>
+        <td>${escapeHtml(row.orderDate || "-")}</td>
+        <td>${escapeHtml(row.marka)}</td>
+        <td>${escapeHtml(row.details)}</td>
+        <td class="num">${Number(row.totalCtns || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td>
+        <td class="num">${Number(row.pcsPerCtn || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td>
+        <td class="num">${Number(row.totalPieces || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td>
+        <td>${escapeHtml(row.loadingDate || "-")}</td>
+      </tr>
+    `).join("");
+    const reportHtml = `<!doctype html>
+      <html>
+        <head>
+          <title>${escapeHtml(summary.customer.customer_name)} Customer Ledger</title>
+          <style>
+            * { box-sizing: border-box; }
+            body { margin: 0; padding: 28px; color: #0f172a; font-family: Arial, sans-serif; }
+            h1 { margin: 0; font-size: 28px; }
+            .muted { color: #64748b; }
+            .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0; }
+            .kpi { border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; }
+            .kpi span { display: block; color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+            .kpi strong { display: block; margin-top: 8px; font-size: 22px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th { background: #020617; color: white; padding: 10px 8px; text-align: left; text-transform: uppercase; font-size: 10px; letter-spacing: .08em; }
+            td { border: 1px solid #e2e8f0; padding: 8px; vertical-align: middle; }
+            td img { width: 72px; height: 72px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 10px; }
+            .num { text-align: right; font-variant-numeric: tabular-nums; }
+            @media print { body { padding: 16px; } .kpis { grid-template-columns: repeat(4, 1fr); } }
+          </style>
+        </head>
+        <body>
+          <h1>${escapeHtml(summary.customer.customer_name || "Customer Ledger")}</h1>
+          <div class="muted">Customer product/order transaction report</div>
+          <section class="kpis">
+            <div class="kpi"><span>Total Orders</span><strong>${summary.totalOrders.toLocaleString("en-IN")}</strong></div>
+            <div class="kpi"><span>Product Lines</span><strong>${summary.ledgerRows.length.toLocaleString("en-IN")}</strong></div>
+            <div class="kpi"><span>Unique Products</span><strong>${uniqueProducts.toLocaleString("en-IN")}</strong></div>
+            <div class="kpi"><span>Total CTNS / PCS</span><strong>${totalCtns.toLocaleString("en-IN", { maximumFractionDigits: 2 })} / ${totalPieces.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></div>
+          </section>
+          <table>
+            <thead>
+              <tr>
+                <th>Image</th>
+                <th>Order Number</th>
+                <th>Date</th>
+                <th>Marka</th>
+                <th>Details</th>
+                <th>CTNS</th>
+                <th>PCS/CTN</th>
+                <th>Total Pieces</th>
+                <th>Loading Date</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || `<tr><td colspan="9">No transactions found.</td></tr>`}</tbody>
+          </table>
+          <script>
+            window.addEventListener("load", () => {
+              setTimeout(() => {
+                window.focus();
+                window.print();
+              }, 250);
+            });
+          </script>
+        </body>
+      </html>`;
+    const reportUrl = URL.createObjectURL(new Blob([reportHtml], { type: "text/html" }));
+    const reportWindow = window.open(reportUrl, "_blank", "width=1200,height=800");
+    if (!reportWindow) {
+      URL.revokeObjectURL(reportUrl);
+      setErrorMessage("Unable to open download window. Please allow popups for this site.");
+      return;
+    }
+    window.setTimeout(() => URL.revokeObjectURL(reportUrl), 60000);
+  };
+
+  if (loadingMessage) {
+    return (
+      <PageShell title="Customers">
+        <MainLoadingCircle />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell title="Customers">
       <div className="mx-auto flex w-full max-w-[1460px] flex-col gap-4 px-5 py-5 xl:px-6">
-        {loadingMessage ? <div className="rounded-2xl border border-border bg-bg-card px-4 py-3 text-[13px] text-fg-subtle">{loadingMessage}</div> : null}
         {errorMessage ? <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-medium text-rose-700">{errorMessage}</div> : null}
         <section className="card rounded-[24px] p-4 shadow-[0_16px_36px_rgba(15,23,42,0.05)]">
           <div className="min-w-[280px]">
@@ -184,8 +307,15 @@ export function PrototypeCustomersPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" className="grid h-9 w-9 place-items-center rounded-lg border border-border"><Download size={14} /></button>
-                <button type="button" className="grid h-9 w-9 place-items-center rounded-lg border border-border"><Printer size={14} /></button>
+                <button
+                  type="button"
+                  onClick={() => downloadCustomerLedger(activeSummary)}
+                  className="grid h-9 w-9 place-items-center rounded-lg border border-border"
+                  title="Download customer ledger"
+                  aria-label="Download customer ledger"
+                >
+                  <Download size={14} />
+                </button>
                 <button type="button" onClick={() => setCustomerLedgerOpen(false)} className="grid h-9 w-9 place-items-center rounded-lg border border-border"><X size={14} /></button>
               </div>
             </div>

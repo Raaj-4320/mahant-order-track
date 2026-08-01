@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Plus, Search, SquarePen, Trash2, X } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
-import { attachPaymentAgentPayments, type PrototypeOrder, type PrototypePaymentAgent, type PrototypePaymentAgentPayment } from "./staticData";
+import { MainLoadingCircle } from "@/components/ui/MainLoadingCircle";
+import { attachPaymentAgentPayments, type PrototypeOrder, type PrototypePaymentAgent, type PrototypePaymentAgentPayment } from "./liveData";
 import { createRecord, deleteRecord, loadRecords, updateRecord } from "./localApi";
 
 type LedgerRow = {
@@ -14,7 +16,7 @@ type LedgerRow = {
   orderNumber: string;
   customer: string;
   type: string;
-  section: "credit" | "advance";
+  section: "order-payment" | "funding";
   amount: number;
   availableAfter: number;
   allocatedAmount: number;
@@ -31,16 +33,45 @@ type AgentView = {
   agent: PrototypePaymentAgent;
   rows: LedgerRow[];
   ordersCount: number;
+  ledgerEntries: number;
   opening: number;
   totalUsed: number;
   creditBalance: number;
   duePending: number;
 };
 
+type PaymentAgentConfirmState =
+  | { type: "delete-agent"; agentId: string; title: string; message: string }
+  | { type: "delete-payment"; row: LedgerRow; title: string; message: string };
+
 const money = (value: number | string | undefined) =>
   Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 const textValue = (value: unknown) => (value == null ? "" : String(value));
+
+const getOrderPaymentGroups = (order: PrototypeOrder) => {
+  const groups = order.payment_agent_payment_groups_json as unknown;
+  if (Array.isArray(groups)) return groups;
+  if (typeof groups !== "string" || !groups.trim()) return [];
+  try {
+    const parsed = JSON.parse(groups);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const getGroupPaymentEvents = (group: { payment_events?: unknown; events?: unknown }) => {
+  const events = group.payment_events ?? group.events;
+  if (Array.isArray(events)) return events;
+  if (typeof events !== "string" || !events.trim()) return [];
+  try {
+    const parsed = JSON.parse(events);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
 
 const getOrderThumbnailUrl = (order: PrototypeOrder) =>
   (order.order_products_json || [])
@@ -54,36 +85,22 @@ const dateLabel = (value: string) => {
   return date.toLocaleDateString("en-GB");
 };
 
-const getAllocationAgentId = (allocation: { payment_agent_id?: unknown; payment_by?: unknown }) =>
-  textValue(allocation.payment_agent_id || allocation.payment_by);
-
 const isAdvanceLedgerRow = (row: Pick<LedgerRow, "type" | "section">) => {
-  if (row.section === "advance") return true;
-  const type = row.type.toLowerCase();
-  return type.includes("opening") || type.includes("manual") || type.includes("payment history import");
-};
-
-const isCreditUsedLedgerRow = (row: Pick<LedgerRow, "type">) => {
-  const type = row.type.toLowerCase();
-  return type.includes("credit used") || type.includes("settlement snapshot credit used");
-};
-
-const isCreditReturnedLedgerRow = (row: Pick<LedgerRow, "type">) => {
-  const type = row.type.toLowerCase();
-  return type.includes("credit returned") || type.includes("reversal");
+  return row.section === "funding";
 };
 
 const calculateLedgerMetrics = (rows: LedgerRow[], duePending: number, ordersCount: number) => {
   const advancePayments = rows.filter(isAdvanceLedgerRow).reduce((sum, row) => sum + row.amount, 0);
-  const creditUsed = rows.filter(isCreditUsedLedgerRow).reduce((sum, row) => sum + row.amount, 0);
-  const creditReturned = rows.filter(isCreditReturnedLedgerRow).reduce((sum, row) => sum + row.amount, 0);
+  const orderPayments = rows.filter((row) => row.section === "order-payment").reduce((sum, row) => sum + row.amount, 0);
+  const netBalance = advancePayments - orderPayments;
   return {
     advancePayments,
-    creditUsed: Math.max(0, creditUsed - creditReturned),
-    creditReturned,
-    creditBalance: Math.max(0, advancePayments - creditUsed + creditReturned),
-    duePending,
+    creditUsed: orderPayments,
+    creditReturned: 0,
+    creditBalance: Math.max(0, netBalance),
+    duePending: Math.max(duePending, Math.max(0, -netBalance)),
     ordersCount,
+    ledgerEntries: rows.length,
   };
 };
 
@@ -99,10 +116,10 @@ const buildAgentView = (agent: PrototypePaymentAgent, orders: PrototypeOrder[]):
       date: payment.event_date || "",
       orderNumber: textValue(payment.order_number) || "-",
       customer: "-",
-      type: payment.event_type || payment.event_source || "Payment",
-      section: "advance" as const,
-      amount: Number(payment.amount || 0),
-      availableAfter: Number(payment.running_balance_after_entry || payment.amount || 0),
+      type: payment.payment_record_type === "opening_balance" ? "Opening Balance" : "Agent Funding",
+      section: "funding" as const,
+      amount: Number(payment.amount),
+      availableAfter: Number(payment.running_balance_after_entry || payment.amount),
       allocatedAmount: 0,
       paidAmount: 0,
       note: payment.note || "",
@@ -112,46 +129,31 @@ const buildAgentView = (agent: PrototypePaymentAgent, orders: PrototypeOrder[]):
       canDelete: textValue(payment.payment_record_type) === "manual_payment",
     }));
 
-  const agentAllocations = orders.flatMap((order) =>
-    (order.payment_agent_allocations_json || [])
-      .filter((allocation) => getAllocationAgentId(allocation) === agent.agent_id)
-      .map((allocation) => ({ order, allocation })),
+  const agentGroups = orders.flatMap((order) =>
+    getOrderPaymentGroups(order)
+      .filter((group) => group.payment_agent_id === agent.agent_id)
+      .map((group) => ({ order, group })),
   );
 
-  const orderRows: LedgerRow[] = agentAllocations.flatMap(({ order, allocation }, index) => {
-    const allocationId = textValue(allocation.allocation_id) || `${order.order_id}-${index}`;
+  const orderRows: LedgerRow[] = agentGroups.flatMap(({ order, group }) => {
     const allocationDate = order.order_date || order.created_at || "";
     const customer = textValue(order.order_products_json?.[0]?.customer_name) || "Not Set";
     const thumbnailUrl = getOrderThumbnailUrl(order);
-    const isCreditUsedAllocation = Number(allocation.credit_used || 0) > 0;
-    const fallbackAmount = Number(allocation.credit_used || allocation.assigned_amount || allocation.paid_now || 0);
-    const allocationEvents = Array.isArray(allocation.events) ? allocation.events : [];
-    const rowEvents = allocationEvents.length > 0
-      ? allocationEvents
-      : [{
-          event_id: allocationId,
-          payment_agent_id: allocation.payment_agent_id,
-          payment_agent_name: allocation.payment_agent_name,
-          payment_by: allocation.payment_by,
-          amount: fallbackAmount,
-          note: allocation.note || allocation.settlement_status || "",
-        }];
+    const paymentEvents = getGroupPaymentEvents(group);
+    const groupTotal = paymentEvents.reduce((sum, event) => sum + Number((event as Record<string, unknown>).amount || 0), 0);
 
-    return rowEvents.map((event, eventIndex) => ({
-      id: textValue(event.event_id) || `${allocationId}-event-${eventIndex}`,
+    return paymentEvents.map((event) => ({
+      id: textValue((event as Record<string, unknown>).payment_event_id),
       date: allocationDate,
       orderNumber: order.order_number || "-",
       customer,
-      type: isCreditUsedAllocation ? "Credit Used For Order" : "Order Allocation",
-      section: "credit" as const,
-      amount: Number(event.amount || 0),
-      availableAfter: Number(allocation.resulting_credit_balance || 0),
-      allocatedAmount:
-        eventIndex === rowEvents.length - 1
-          ? Number(allocation.assigned_amount || allocation.payable_after_credit || allocation.credit_used || allocation.paid_now || 0)
-          : 0,
-      paidAmount: eventIndex === rowEvents.length - 1 ? Number(allocation.paid_now || 0) : 0,
-      note: textValue(event.note || allocation.note || allocation.settlement_status),
+      type: `Payment #${textValue((event as Record<string, unknown>).sequence) || "?"}`,
+      section: "order-payment" as const,
+      amount: Number((event as Record<string, unknown>).amount),
+      availableAfter: 0,
+      allocatedAmount: groupTotal,
+      paidAmount: Number((event as Record<string, unknown>).amount),
+      note: textValue((event as Record<string, unknown>).note),
       thumbnailUrl,
     }));
   });
@@ -159,12 +161,8 @@ const buildAgentView = (agent: PrototypePaymentAgent, orders: PrototypeOrder[]):
   const rows = [...paymentRows, ...orderRows].sort((left, right) =>
     `${right.date} ${right.id}`.localeCompare(`${left.date} ${left.id}`),
   );
-  const duePending = agentAllocations.reduce((sum, { allocation }) => {
-    const allocatedAmount = Number(allocation.assigned_amount || allocation.payable_after_credit || allocation.credit_used || allocation.paid_now || 0);
-    const paidAmount = Number(allocation.paid_now || 0);
-    return sum + Math.max(0, allocatedAmount - paidAmount);
-  }, 0);
-  const ordersCount = new Set(agentAllocations.map(({ order }) => order.order_id)).size;
+  const duePending = 0;
+  const ordersCount = new Set(agentGroups.map(({ order }) => order.order_id)).size;
   const ledgerMetrics = calculateLedgerMetrics(rows, duePending, ordersCount);
   const opening = ledgerMetrics.advancePayments;
   const totalUsed = ledgerMetrics.creditUsed;
@@ -174,10 +172,11 @@ const buildAgentView = (agent: PrototypePaymentAgent, orders: PrototypeOrder[]):
     agent,
     rows,
     ordersCount: ledgerMetrics.ordersCount,
+    ledgerEntries: ledgerMetrics.ledgerEntries,
     opening,
     totalUsed,
     creditBalance,
-    duePending,
+    duePending: ledgerMetrics.duePending,
   };
 };
 
@@ -187,12 +186,13 @@ export function PrototypePaymentAgentsPage() {
   const [paymentAgentPayments, setPaymentAgentPayments] = useState<PrototypePaymentAgentPayment[]>([]);
   const [query, setQuery] = useState("");
   const [sortMode, setSortMode] = useState<"due" | "name" | "credit">("due");
-  const [filterMode, setFilterMode] = useState<"all" | "with_due" | "with_credit" | "active" | "inactive">("all");
+  const [filterMode, setFilterMode] = useState<"all" | "with_due" | "with_credit">("all");
   const [activeAgentId, setActiveAgentId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [loadingMessage, setLoadingMessage] = useState("Loading live payment-agent data...");
+  const [loadingMessage, setLoadingMessage] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [paymentModalAgentId, setPaymentModalAgentId] = useState<string | null>(null);
+  const [createAgentOpen, setCreateAgentOpen] = useState(false);
   const [editAgentId, setEditAgentId] = useState<string | null>(null);
   const [editPaymentRecordId, setEditPaymentRecordId] = useState<string | null>(null);
   const [paymentForm, setPaymentForm] = useState({
@@ -206,7 +206,14 @@ export function PrototypePaymentAgentsPage() {
     wechat_id: "",
     phone: "",
     notes: "",
-    status: "active",
+  });
+  const [createForm, setCreateForm] = useState({
+    agent_name: "",
+    agent_code: "",
+    wechat_id: "",
+    phone: "",
+    balance: "",
+    notes: "",
   });
   const [editPaymentForm, setEditPaymentForm] = useState({
     date: "",
@@ -215,9 +222,12 @@ export function PrototypePaymentAgentsPage() {
     note: "",
   });
   const [savingPayment, setSavingPayment] = useState(false);
+  const [savingCreate, setSavingCreate] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [savingPaymentEdit, setSavingPaymentEdit] = useState(false);
-
+  const [confirmDialog, setConfirmDialog] = useState<PaymentAgentConfirmState | null>(null);
+  const [deleteAgentNameInput, setDeleteAgentNameInput] = useState("");
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const reloadPaymentAgentData = async () => {
     const [nextOrders, nextPaymentAgents, nextPaymentAgentPayments] = await Promise.all([
       loadRecords<PrototypeOrder>("/api/orders"),
@@ -240,7 +250,7 @@ export function PrototypePaymentAgentsPage() {
       .catch((error) => {
         if (cancelled) return;
         setLoadingMessage("");
-        setErrorMessage(error instanceof Error ? error.message : "Unable to load live payment-agent data.");
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load payment-agent data.");
       });
     return () => {
       cancelled = true;
@@ -268,8 +278,6 @@ export function PrototypePaymentAgentsPage() {
     }).filter((view) => {
       if (filterMode === "with_due") return view.duePending > 0;
       if (filterMode === "with_credit") return view.creditBalance > 0;
-      if (filterMode === "active") return textValue(view.agent.status || "active").trim().toLowerCase() !== "inactive";
-      if (filterMode === "inactive") return textValue(view.agent.status).trim().toLowerCase() === "inactive";
       return true;
     });
 
@@ -283,8 +291,14 @@ export function PrototypePaymentAgentsPage() {
   }, [agentViews, filterMode, query, sortMode]);
 
   const activeView = agentViews.find(({ agent }) => agent.agent_id === activeAgentId) || null;
-  const activeCreditRows = activeView?.rows.filter((row) => row.section === "credit") || [];
-  const activeAdvanceRows = activeView?.rows.filter((row) => row.section === "advance") || [];
+  const deleteAgentView = confirmDialog?.type === "delete-agent"
+    ? agentViews.find(({ agent }) => agent.agent_id === confirmDialog.agentId) || null
+    : null;
+  const deleteAgentNameMatches = deleteAgentView
+    ? deleteAgentNameInput.trim() === textValue(deleteAgentView.agent.agent_name).trim()
+    : confirmDialog?.type !== "delete-agent";
+  const activeCreditRows = activeView?.rows.filter((row) => row.section === "order-payment") || [];
+  const activeAdvanceRows = activeView?.rows.filter((row) => row.section === "funding") || [];
   const editPaymentRow = activeAdvanceRows.find((row) => row.paymentRecordId === editPaymentRecordId) || null;
   const editPaymentRecord = paymentAgentPayments.find((payment) => textValue(payment.payment_record_id) === editPaymentRecordId) || null;
   useEffect(() => {
@@ -312,6 +326,15 @@ export function PrototypePaymentAgentsPage() {
   }, [paymentModalAgent]);
 
   useEffect(() => {
+    if (!createAgentOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCreateAgentOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [createAgentOpen]);
+
+  useEffect(() => {
     if (!editAgent) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setEditAgentId(null);
@@ -329,25 +352,76 @@ export function PrototypePaymentAgentsPage() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [editPaymentRow]);
 
-  const addPaymentAgent = async () => {
+  const openCreateModal = () => {
+    setCreateForm({
+      agent_name: "",
+      agent_code: "",
+      wechat_id: "",
+      phone: "",
+      balance: "",
+      notes: "",
+    });
+    setCreateAgentOpen(true);
+    setErrorMessage("");
+  };
+
+  const saveNewPaymentAgent = async () => {
+    if (savingCreate) return;
+    const nextName = createForm.agent_name.trim();
+    if (!nextName) {
+      setErrorMessage("Agent name is required.");
+      return;
+    }
+    const openingBalance = Number(createForm.balance || 0);
+    if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+      setErrorMessage("Balance must be zero or greater.");
+      return;
+    }
+    setSavingCreate(true);
+    setErrorMessage("");
     try {
+      const now = new Date().toISOString();
+      const agentId = `pa-${Date.now()}`;
       const created = await createRecord<PrototypePaymentAgent>("/api/payment-agents", {
-        agent_id: `pa-${Date.now()}`,
-        agent_name: "New Payment Agent",
-        agent_code: "",
-        status: "active",
+        agent_id: agentId,
+        agent_name: nextName,
+        agent_code: createForm.agent_code.trim(),
+        wechat_id: createForm.wechat_id.trim(),
+        phone: createForm.phone.trim(),
+        notes: createForm.notes.trim(),
         payments_json: [],
+        created_at: now,
+        updated_at: now,
       });
+      if (openingBalance > 0) {
+        await createRecord<PrototypePaymentAgentPayment>("/api/payment-agent-payments", {
+          payment_record_id: `opening-${agentId}-${Date.now()}`,
+          agent_id: agentId,
+          payment_record_type: "opening_balance",
+          event_date: now,
+          event_source: "Payment Agent",
+          event_type: "Opening Balance",
+          amount: String(openingBalance),
+          note: createForm.notes.trim() || "Opening balance",
+          running_balance_after_entry: String(openingBalance),
+          order_id: "",
+          order_number: "-",
+        });
+      }
       setPaymentAgents((current) => [created, ...current]);
-      setNotice("Payment agent added locally.");
+      await reloadPaymentAgentData();
+      setNotice(openingBalance > 0 ? "Payment agent created with opening balance." : "Payment agent created locally.");
+      setCreateAgentOpen(false);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to add payment agent.");
+      setErrorMessage(error instanceof Error ? error.message : "Unable to create payment agent.");
+    } finally {
+      setSavingCreate(false);
     }
   };
 
-  const removePaymentAgent = async (agentId: string) => {
+  const requestRemovePaymentAgent = (agentId: string) => {
     const orderReferences = orders
-      .filter((order) => (order.payment_agent_allocations_json || []).some((allocation) => getAllocationAgentId(allocation) === agentId))
+      .filter((order) => getOrderPaymentGroups(order).some((group) => group.payment_agent_id === agentId))
       .map((order) => order.order_number || order.order_id)
       .slice(0, 5);
     const paymentReferences = paymentAgentPayments
@@ -362,7 +436,16 @@ export function PrototypePaymentAgentsPage() {
       setErrorMessage(`This payment agent cannot be deleted yet. ${reasons.join(" | ")}`);
       return;
     }
-    if (!window.confirm("Delete this payment agent? This cannot be undone from this screen.")) return;
+    setConfirmDialog({
+      type: "delete-agent",
+      agentId,
+      title: "Delete Payment Agent",
+      message: "Review this agent's current financial breakdown, then type the exact agent name to delete.",
+    });
+    setDeleteAgentNameInput("");
+  };
+
+  const removePaymentAgent = async (agentId: string) => {
     try {
       await deleteRecord("/api/payment-agents", agentId);
       await reloadPaymentAgentData();
@@ -391,7 +474,6 @@ export function PrototypePaymentAgentsPage() {
       wechat_id: textValue(agent.wechat_id),
       phone: textValue(agent.phone),
       notes: textValue(agent.notes),
-      status: textValue(agent.status) || "active",
     });
     setErrorMessage("");
   };
@@ -426,7 +508,6 @@ export function PrototypePaymentAgentsPage() {
       { formKey: "wechat_id" as const, agentKey: "wechat_id" as const },
       { formKey: "phone" as const, agentKey: "phone" as const },
       { formKey: "notes" as const, agentKey: "notes" as const },
-      { formKey: "status" as const, agentKey: "status" as const },
     ];
     fieldEntries.forEach(({ formKey, agentKey }) => {
       const nextValue = editForm[formKey].trim();
@@ -531,7 +612,7 @@ export function PrototypePaymentAgentsPage() {
     }
   };
 
-  const removePaymentRecord = async (row: LedgerRow) => {
+  const requestRemovePaymentRecord = (row: LedgerRow) => {
     if (!row.paymentRecordId) return;
     if (row.paymentRecordType === "opening_balance") {
       setErrorMessage("Opening balance records are protected and cannot be deleted from this modal.");
@@ -541,7 +622,16 @@ export function PrototypePaymentAgentsPage() {
       setErrorMessage("This payment record cannot be deleted from this modal.");
       return;
     }
-    if (!window.confirm("Delete this payment record?")) return;
+    setConfirmDialog({
+      type: "delete-payment",
+      row,
+      title: "Delete Payment Record",
+      message: "Delete this payment record? This cannot be undone from this screen.",
+    });
+  };
+
+  const removePaymentRecord = async (row: LedgerRow) => {
+    if (!row.paymentRecordId) return;
     try {
       await deleteRecord("/api/payment-agent-payments", row.paymentRecordId);
       await reloadPaymentAgentData();
@@ -552,10 +642,37 @@ export function PrototypePaymentAgentsPage() {
     }
   };
 
+  const confirmPaymentAgentAction = async () => {
+    if (!confirmDialog || confirmBusy) return;
+    if (confirmDialog.type === "delete-agent" && !deleteAgentNameMatches) {
+      setErrorMessage("Type the exact payment-agent name before deleting.");
+      return;
+    }
+    setConfirmBusy(true);
+    try {
+      if (confirmDialog.type === "delete-agent") {
+        await removePaymentAgent(confirmDialog.agentId);
+      } else {
+        await removePaymentRecord(confirmDialog.row);
+      }
+      setConfirmDialog(null);
+      setDeleteAgentNameInput("");
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  if (loadingMessage) {
+    return (
+      <PageShell title="Payment Agents">
+        <MainLoadingCircle />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell title="Payment Agents">
       <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-4 px-5 py-5 xl:px-6">
-        {loadingMessage ? <div className="rounded-2xl border border-border bg-bg-card px-4 py-3 text-[13px] text-fg-subtle">{loadingMessage}</div> : null}
         {errorMessage ? <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-medium text-rose-700">{errorMessage}</div> : null}
         <section className="rounded-[24px] border border-border bg-bg-card p-4 shadow-[0_16px_36px_rgba(15,23,42,0.05)]">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
@@ -570,14 +687,12 @@ export function PrototypePaymentAgentsPage() {
             <div className="grid gap-3 sm:grid-cols-3 xl:w-auto">
               <select
                 value={filterMode}
-                onChange={(event) => setFilterMode(event.target.value as "all" | "with_due" | "with_credit" | "active" | "inactive")}
+                onChange={(event) => setFilterMode(event.target.value as "all" | "with_due" | "with_credit")}
                 className="field-input h-10 text-[13px]"
               >
                 <option value="all">Filter: All agents</option>
                 <option value="with_due">Filter: With due / pending</option>
                 <option value="with_credit">Filter: With available credit</option>
-                <option value="active">Filter: Active only</option>
-                <option value="inactive">Filter: Inactive only</option>
               </select>
               <select
                 value={sortMode}
@@ -588,7 +703,7 @@ export function PrototypePaymentAgentsPage() {
                 <option value="credit">Sort: Highest credit first</option>
                 <option value="name">Sort: Agent name</option>
               </select>
-              <Button variant="primary" onClick={() => { void addPaymentAgent(); }} className="h-10 whitespace-nowrap">
+              <Button variant="primary" onClick={openCreateModal} className="h-10 whitespace-nowrap">
                 <Plus size={14} />
                 Add Payment Agent
               </Button>
@@ -637,7 +752,7 @@ export function PrototypePaymentAgentsPage() {
                 <button type="button" onClick={(event) => { event.stopPropagation(); openEditModal(view.agent); }} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-bg-card transition-colors hover:bg-bg-subtle" title="Edit">
                   <SquarePen size={15} />
                 </button>
-                <button type="button" onClick={(event) => { event.stopPropagation(); void removePaymentAgent(view.agent.agent_id); }} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-bg-card text-rose-500 transition-colors hover:bg-rose-50" title="Delete">
+                <button type="button" onClick={(event) => { event.stopPropagation(); requestRemovePaymentAgent(view.agent.agent_id); }} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-bg-card text-rose-500 transition-colors hover:bg-rose-50" title="Delete">
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -664,7 +779,7 @@ export function PrototypePaymentAgentsPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2 self-start">
-                <Button variant="secondary" className="h-10 px-4" onClick={() => setNotice("Export / Print is visual-only in the static prototype.")}>
+                <Button variant="secondary" className="h-10 px-4" onClick={() => setNotice("Export / Print is not available yet.")}>
                   <Download size={14} />
                   Export / Print
                 </Button>
@@ -678,13 +793,14 @@ export function PrototypePaymentAgentsPage() {
               </div>
             </div>
 
-            <div className="grid gap-3 border-b border-border/80 px-6 py-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-3 border-b border-border/80 px-6 py-4 sm:grid-cols-2 xl:grid-cols-6">
               {[
                 { label: "Advance Payments", value: activeView.opening, tone: "text-sky-700", bg: "bg-sky-50/70" },
-                { label: "Net Credit Used", value: activeView.totalUsed, tone: "text-fg", bg: "bg-bg-card" },
+                { label: "Order Payments", value: activeView.totalUsed, tone: "text-fg", bg: "bg-bg-card" },
                 { label: "Available Credit", value: activeView.creditBalance, tone: "text-emerald-700", bg: "bg-emerald-50/70" },
                 { label: "Due / Pending", value: activeView.duePending, tone: "text-rose-700", bg: "bg-rose-50/70" },
                 { label: "Total Orders", value: activeView.ordersCount, tone: "text-sky-700", bg: "bg-sky-50/70", count: true },
+                { label: "Ledger Entries", value: activeView.ledgerEntries, tone: "text-slate-700", bg: "bg-bg-card", count: true },
               ].map((card) => (
                 <div key={card.label} className={`flex min-h-[108px] flex-col justify-between rounded-[18px] border border-border/80 px-4 py-4 ${card.bg}`}>
                   <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">{card.label}</div>
@@ -702,7 +818,7 @@ export function PrototypePaymentAgentsPage() {
                   </div>
                 </div>
                 <div className="max-h-[52vh] overflow-y-auto overflow-x-hidden">
-                  <table className="w-full table-fixed text-[13px]">
+                  <table className="w-full table-fixed text-[15px]">
                     <thead className="sticky top-0 z-10 bg-bg-card shadow-[0_1px_0_rgba(15,23,42,0.08)]">
                       <tr className="text-[11px] uppercase tracking-[0.1em] text-fg-subtle">
                         <th className="w-[14%] px-6 py-3 text-left">Date</th>
@@ -714,9 +830,9 @@ export function PrototypePaymentAgentsPage() {
                     </thead>
                     <tbody>
                       {activeCreditRows.map((row) => (
-                        <tr key={row.id} className="border-t border-border/70 text-[13px] text-fg">
-                          <td className="px-6 py-3.5 align-top tabular-nums">{dateLabel(row.date)}</td>
-                          <td className="px-4 py-3.5 align-top">
+                        <tr key={row.id} className="border-t border-border/70 text-[15px] text-fg">
+                          <td className="px-6 py-4 align-top tabular-nums">{dateLabel(row.date)}</td>
+                          <td className="px-4 py-4 align-top">
                             <div className="flex items-center gap-3">
                               {row.thumbnailUrl ? (
                                 <img
@@ -732,9 +848,9 @@ export function PrototypePaymentAgentsPage() {
                               <div className="min-w-0 font-medium leading-tight break-words">{row.orderNumber}</div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 align-top leading-tight break-words">{row.customer}</td>
-                          <td className="px-4 py-3.5 align-top leading-tight break-words">{row.type}</td>
-                          <td className="px-6 py-3.5 text-right font-medium tabular-nums">{money(row.amount)}</td>
+                          <td className="px-4 py-4 align-top leading-tight break-words">{row.customer}</td>
+                          <td className="px-4 py-4 align-top leading-tight break-words">{row.type}</td>
+                          <td className="px-6 py-4 text-right font-medium tabular-nums">{money(row.amount)}</td>
                         </tr>
                       ))}
                       {activeCreditRows.length === 0 ? (
@@ -751,7 +867,7 @@ export function PrototypePaymentAgentsPage() {
                   <div className="text-right text-[20px] font-semibold tabular-nums text-fg">{money(activeAdvanceRows.reduce((sum, row) => sum + row.amount, 0))}</div>
                 </div>
                 <div className="max-h-[52vh] overflow-y-auto overflow-x-hidden">
-                  <table className="w-full table-fixed text-[13px]">
+                  <table className="w-full table-fixed text-[15px]">
                     <thead className="sticky top-0 z-10 bg-bg-card shadow-[0_1px_0_rgba(15,23,42,0.08)]">
                       <tr className="text-[11px] uppercase tracking-[0.1em] text-fg-subtle">
                         <th className="w-[24%] px-6 py-3 text-left">Date</th>
@@ -762,11 +878,11 @@ export function PrototypePaymentAgentsPage() {
                     </thead>
                     <tbody>
                       {activeAdvanceRows.map((row) => (
-                        <tr key={row.id} className="border-t border-border/70 text-[13px] text-fg">
-                          <td className="px-6 py-3.5 tabular-nums">{dateLabel(row.date)}</td>
-                          <td className="px-4 py-3.5 text-right font-medium tabular-nums">{money(row.amount)}</td>
-                          <td className="px-4 py-3.5 leading-tight break-words">{row.type || "-"}</td>
-                          <td className="px-6 py-3.5">
+                        <tr key={row.id} className="border-t border-border/70 text-[15px] text-fg">
+                          <td className="px-6 py-4 tabular-nums">{dateLabel(row.date)}</td>
+                          <td className="px-4 py-4 text-right font-medium tabular-nums">{money(row.amount)}</td>
+                          <td className="px-4 py-4 leading-tight break-words">{row.type || "-"}</td>
+                          <td className="px-6 py-4">
                             <div className="flex items-center justify-end gap-1.5 pr-1">
                               <button
                                 type="button"
@@ -785,7 +901,7 @@ export function PrototypePaymentAgentsPage() {
                                 type="button"
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  void removePaymentRecord(row);
+                                  requestRemovePaymentRecord(row);
                                 }}
                                 disabled={!row.canDelete}
                                 aria-label={`Delete payment ${row.id}`}
@@ -805,6 +921,62 @@ export function PrototypePaymentAgentsPage() {
                   </table>
                 </div>
               </section>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {createAgentOpen ? (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/45 p-4" onClick={() => setCreateAgentOpen(false)}>
+          <div className="w-full max-w-xl rounded-[24px] border border-border bg-bg-card p-5 shadow-[0_30px_90px_rgba(15,23,42,0.24)]" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+              <div>
+                <div className="text-[22px] font-semibold text-fg">Create Payment Agent</div>
+                {/* <div className="mt-1 text-[13px] text-fg-subtle">Fill details first, then save.</div> */}
+              </div>
+              <button type="button" onClick={() => setCreateAgentOpen(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-bg-card transition-colors hover:bg-bg-subtle">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+                Agent Name
+                <Input className="mt-1" value={createForm.agent_name} onChange={(event) => setCreateForm((current) => ({ ...current, agent_name: event.target.value }))} placeholder="Payment agent name" />
+              </label>
+              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+                Agent Code
+                <Input className="mt-1" value={createForm.agent_code} onChange={(event) => setCreateForm((current) => ({ ...current, agent_code: event.target.value }))} placeholder="Optional code" />
+              </label>
+              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+                WeChat ID
+                <Input className="mt-1" value={createForm.wechat_id} onChange={(event) => setCreateForm((current) => ({ ...current, wechat_id: event.target.value }))} placeholder="Optional WeChat ID" />
+              </label>
+              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+                Phone
+                <Input className="mt-1" value={createForm.phone} onChange={(event) => setCreateForm((current) => ({ ...current, phone: event.target.value }))} placeholder="Optional phone" />
+              </label>
+              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+                Balance
+                <Input
+                  className="mt-1"
+                  inputMode="decimal"
+                  value={createForm.balance}
+                  onChange={(event) => setCreateForm((current) => ({ ...current, balance: event.target.value }))}
+                  placeholder="Opening balance"
+                />
+              </label>
+              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle sm:col-span-2">
+                Notes
+                <Input className="mt-1" value={createForm.notes} onChange={(event) => setCreateForm((current) => ({ ...current, notes: event.target.value }))} placeholder="Optional notes" />
+              </label>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
+              <Button variant="secondary" onClick={() => setCreateAgentOpen(false)} disabled={savingCreate}>Cancel</Button>
+              <Button variant="primary" onClick={() => { void saveNewPaymentAgent(); }} disabled={savingCreate}>
+                {savingCreate ? "Saving..." : "Save Payment Agent"}
+              </Button>
             </div>
           </div>
         </div>
@@ -843,13 +1015,6 @@ export function PrototypePaymentAgentsPage() {
               <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle sm:col-span-2">
                 Notes
                 <Input className="mt-1" value={editForm.notes} onChange={(event) => setEditForm((current) => ({ ...current, notes: event.target.value }))} />
-              </label>
-              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
-                Status
-                <select className="field-input mt-1 h-10 text-[13px]" value={editForm.status} onChange={(event) => setEditForm((current) => ({ ...current, status: event.target.value }))}>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
               </label>
             </div>
 
@@ -947,6 +1112,61 @@ export function PrototypePaymentAgentsPage() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(confirmDialog)}
+        title={confirmDialog?.title || ""}
+        message={confirmDialog?.message || ""}
+        confirmLabel="Delete"
+        destructive
+        busy={confirmBusy}
+        confirmDisabled={confirmDialog?.type === "delete-agent" && !deleteAgentNameMatches}
+        onCancel={() => {
+          setConfirmDialog(null);
+          setDeleteAgentNameInput("");
+        }}
+        onConfirm={() => { void confirmPaymentAgentAction(); }}
+      >
+        {confirmDialog?.type === "delete-agent" && deleteAgentView ? (
+          <div className="space-y-4">
+            <div className="rounded-[18px] border border-border bg-bg-subtle/40 px-4 py-3">
+              <div className="text-[13px] font-semibold text-fg">{deleteAgentView.agent.agent_name}</div>
+              <div className="mt-1 text-[12px] text-fg-subtle">
+                {[deleteAgentView.agent.agent_code, deleteAgentView.agent.wechat_id].filter(Boolean).join(" | ") || "No code or WeChat ID"}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: "Advance Payments", value: money(deleteAgentView.opening), tone: "text-sky-700" },
+                { label: "Order Payments", value: money(deleteAgentView.totalUsed), tone: "text-fg" },
+                { label: "Available Credit", value: money(deleteAgentView.creditBalance), tone: deleteAgentView.creditBalance === 0 ? "text-amber-700" : "text-emerald-700" },
+                { label: "Due / Pending", value: money(deleteAgentView.duePending), tone: "text-rose-600" },
+                { label: "Total Orders", value: String(deleteAgentView.ordersCount), tone: "text-fg" },
+                { label: "Ledger Entries", value: String(deleteAgentView.ledgerEntries), tone: "text-fg" },
+              ].map((item) => (
+                <div key={item.label} className="rounded-2xl border border-border bg-bg-card px-3 py-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">{item.label}</div>
+                  <div className={`mt-2 text-[18px] font-bold tabular-nums ${item.tone}`}>{item.value}</div>
+                </div>
+              ))}
+            </div>
+            <label className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+              Type Agent Name To Delete
+              <Input
+                className="mt-1"
+                value={deleteAgentNameInput}
+                onChange={(event) => setDeleteAgentNameInput(event.target.value)}
+                placeholder={deleteAgentView.agent.agent_name}
+              />
+            </label>
+            {!deleteAgentNameMatches ? (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-800">
+                Delete unlocks only after the typed name exactly matches.
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </ConfirmDialog>
     </PageShell>
   );
 }

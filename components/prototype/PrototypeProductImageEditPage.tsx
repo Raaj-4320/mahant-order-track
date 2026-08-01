@@ -6,8 +6,9 @@ import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, ImagePlus, RefreshCc
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { MainLoadingCircle } from "@/components/ui/MainLoadingCircle";
 import { loadRecords, uploadImage } from "./localApi";
-import { type PrototypeProduct } from "./staticData";
+import { type PrototypeProduct } from "./liveData";
 import { textValue } from "@/lib/order-utils";
 
 type ProductEditorRecord = {
@@ -114,7 +115,7 @@ async function fetchProductEditorData(productRef: string): Promise<ProductEditor
   const response = await fetch(`/api/products/image-edit?id=${encodeURIComponent(productRef)}`, { cache: "no-store" });
   const payload = await response.json() as ProductEditorResponse & { error?: string };
   if (!response.ok) {
-    throw new Error(payload.error || "Unable to load product editor data.");
+    throw new Error("Unable to load product editor data.");
   }
   return payload;
 }
@@ -151,8 +152,8 @@ export function PrototypeProductImageEditPage() {
         if (cancelled) return;
         setProducts(rows);
         setProductsError("");
-        if (!selectedRef && rows[0]?.product_ref) {
-          setSelectedRef(textValue(rows[0].product_ref).trim());
+        if (rows[0]?.product_ref) {
+          setSelectedRef((current) => current || textValue(rows[0].product_ref).trim());
         }
       })
       .catch((error) => {
@@ -321,7 +322,7 @@ export function PrototypeProductImageEditPage() {
       });
       const payload = await response.json() as ProductEditorResponse & { error?: string };
       if (!response.ok) {
-        throw new Error(payload.error || "Unable to update product.");
+        throw new Error("Unable to update product.");
       }
       const normalized = normalizeProduct(payload.product);
       setOriginalRecord(normalized);
@@ -408,6 +409,14 @@ export function PrototypeProductImageEditPage() {
     </div>
   );
 
+  if (loadingProducts) {
+    return (
+      <PageShell title="Product Image Edit">
+        <MainLoadingCircle />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell title="Product Image Edit">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-5 py-5 xl:px-6">
@@ -443,13 +452,11 @@ export function PrototypeProductImageEditPage() {
               leadingIcon={<Search size={14} />}
             />
             <div className="mt-4 flex items-center justify-between text-[12px] text-fg-muted">
-              <div>{loadingProducts ? "Loading products..." : `${filteredProducts.length} products`}</div>
+              <div>{`${filteredProducts.length} products`}</div>
               <div>{selectedIndex >= 0 ? `${selectedIndex + 1} selected` : "No selection"}</div>
             </div>
             <div className="mt-4 max-h-[calc(100vh-320px)] space-y-2 overflow-y-auto pr-1">
-              {loadingProducts ? (
-                <div className="rounded-[18px] border border-dashed border-border px-4 py-8 text-center text-[13px] text-fg-muted">Loading product catalog...</div>
-              ) : filteredProducts.length === 0 ? (
+              {filteredProducts.length === 0 ? (
                 <div className="rounded-[18px] border border-dashed border-border px-4 py-8 text-center text-[13px] text-fg-muted">No products match the current search.</div>
               ) : filteredProducts.map((product) => {
                 const ref = textValue(product.product_ref).trim();
@@ -485,7 +492,7 @@ export function PrototypeProductImageEditPage() {
             {!selectedRef ? (
               <div className="grid min-h-[420px] place-items-center rounded-[20px] border border-dashed border-border text-[14px] text-fg-muted">Select a product to begin editing.</div>
             ) : loadingRecord || !originalRecord || !draftRecord ? (
-              <div className="grid min-h-[420px] place-items-center rounded-[20px] border border-dashed border-border text-[14px] text-fg-muted">Loading product record...</div>
+              <MainLoadingCircle />
             ) : (
               <div className="grid gap-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">

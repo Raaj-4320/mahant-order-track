@@ -4,8 +4,8 @@ import { ReactNode } from "react";
 import { AppAuthShell } from "@/components/auth/AppAuthShell";
 
 export const metadata: Metadata = {
-  title: "TradeFlow Static Prototype",
-  description: "Static UI prototype with no backend connectivity",
+  title: "TradeFlow",
+  description: "TradeFlow workspace for orders, customers, products, and payment operations",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

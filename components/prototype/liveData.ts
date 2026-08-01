@@ -1,4 +1,5 @@
 type PrototypeValue = string | number | null;
+
 export type PrototypeLoadingAllocation = {
   loading_id?: PrototypeValue;
   ctns?: PrototypeValue;
@@ -28,32 +29,27 @@ export type PrototypeOrderProduct = {
   dimension_photo_url?: PrototypeValue;
 };
 
-export type PrototypeOrderAllocationEvent = {
-  event_id?: PrototypeValue;
-  payment_agent_id?: PrototypeValue;
-  payment_agent_name?: PrototypeValue;
-  payment_by?: PrototypeValue;
-  amount?: PrototypeValue;
+export type PrototypePaymentEventSource = "order_create" | "order_edit" | "firebase_historical_import" | "admin_correction";
+
+export type PrototypeOrderPaymentEvent = {
+  payment_event_id: string;
+  sequence: number;
+  amount: number;
+  occurred_at: string;
+  created_at: string;
+  source: PrototypePaymentEventSource;
   note?: string;
+  idempotency_key?: string;
+  corrected_event_id?: string;
+  correction_reason?: string;
+  corrected_by?: string;
 };
 
-export type PrototypeOrderAllocation = {
-  allocation_id?: string;
-  source?: string;
-  payment_agent_id?: PrototypeValue;
-  payment_agent_name?: PrototypeValue;
-  payment_by?: PrototypeValue;
-  assigned_amount?: PrototypeValue;
-  paid_now?: PrototypeValue;
-  note?: string;
-  existing_credit?: PrototypeValue;
-  credit_used?: PrototypeValue;
-  new_credit_created?: PrototypeValue;
-  payable_after_credit?: PrototypeValue;
-  remaining_payable?: PrototypeValue;
-  resulting_credit_balance?: PrototypeValue;
-  settlement_status?: string;
-  events?: PrototypeOrderAllocationEvent[];
+export type PrototypeOrderPaymentGroup = {
+  schema_version: 1;
+  payment_group_id: string;
+  payment_agent_id: string;
+  payment_events: PrototypeOrderPaymentEvent[];
 };
 
 export type PrototypeOrder = {
@@ -83,7 +79,7 @@ export type PrototypeOrder = {
   customer_refs_json?: Array<{ customer_id?: PrototypeValue; customer_name?: PrototypeValue }>;
   product_refs_json?: PrototypeValue[];
   order_products_json?: PrototypeOrderProduct[];
-  payment_agent_allocations_json?: PrototypeOrderAllocation[];
+  payment_agent_payment_groups_json?: PrototypeOrderPaymentGroup[];
 };
 
 export type PrototypePaymentAgentPayment = {

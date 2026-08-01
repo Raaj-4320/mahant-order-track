@@ -40,9 +40,6 @@ export function TopBar({
       </div>
       <div className="flex items-center justify-center gap-2">
         <h1 className="text-center text-[18px] font-semibold tracking-tight">{title}</h1>
-        <span className="inline-flex items-center rounded-full border border-sky-300 bg-sky-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-sky-700">
-          Static Prototype
-        </span>
       </div>
       <div className="flex items-center justify-end gap-2">
         <button

@@ -192,7 +192,7 @@ const collectDeleteConflicts = async (collection: CollectionName, id: string) =>
   if (collection === "payment-agents") {
     const [orders, payments] = await Promise.all([
       db.collection<Record<string, unknown>>("orders").find({
-        "payment_agent_allocations_json.payment_agent_id": id,
+        "payment_agent_payment_groups_json.payment_agent_id": id,
       }).project({ order_id: 1, order_number: 1 }).toArray(),
       db.collection<Record<string, unknown>>("payment_agent_payments").find({
         agent_id: id,
